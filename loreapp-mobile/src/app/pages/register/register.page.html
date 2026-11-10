@@ -1,0 +1,37 @@
+<ion-content class="login-content">
+  <div class="login-container">
+    <div class="login-header">
+      <h1>LoreApp</h1>
+      <p>Crea el teu compte</p>
+    </div>
+
+    <div class="login-form">
+      <ion-item class="form-item">
+        <ion-label position="floating">Nom d'usuari</ion-label>
+        <ion-input type="text" [(ngModel)]="username" autocomplete="username"></ion-input>
+      </ion-item>
+
+      <ion-item class="form-item">
+        <ion-label position="floating">Email</ion-label>
+        <ion-input type="email" [(ngModel)]="email" autocomplete="email"></ion-input>
+      </ion-item>
+
+      <ion-item class="form-item">
+        <ion-label position="floating">Contrasenya (mínim 6 caràcters)</ion-label>
+        <ion-input type="password" [(ngModel)]="password"></ion-input>
+      </ion-item>
+
+      <div class="error-msg" *ngIf="error">{{ error }}</div>
+
+      <ion-button expand="block" class="login-btn" (click)="register()" [disabled]="loading">
+        <ion-spinner *ngIf="loading" name="crescent"></ion-spinner>
+        <span *ngIf="!loading">Registrar-se</span>
+      </ion-button>
+
+      <div class="register-link">
+        <span>Ja tens compte? </span>
+        <a (click)="goToLogin()">Entra</a>
+      </div>
+    </div>
+  </div>
+</ion-content>

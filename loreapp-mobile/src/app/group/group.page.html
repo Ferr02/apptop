@@ -1,0 +1,270 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">Grup</span></ion-title>
+    <ion-buttons slot="end">
+      <ion-button *ngIf="groups.length > 0" class="group-selector" (click)="openGroupPicker()">
+        <app-avatar slot="start" class="group-selector-photo" [name]="group?.name"
+                    [photo]="group?.photoUrl" [size]="26" shape="rounded"></app-avatar>
+        <span class="group-selector-name">{{ group?.name }}</span>
+        <ion-icon name="chevron-down-outline" slot="end"></ion-icon>
+      </ion-button>
+      <ion-button (click)="showCreateGroup = true">
+        <ion-icon name="add-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="group-content">
+
+  <div *ngIf="connectionError" class="empty-state">
+    <ion-icon name="cloud-offline-outline"></ion-icon>
+    <p>No es pot connectar amb el servidor.</p>
+    <p>Comprova que el backend està en marxa.</p>
+    <ion-button fill="outline" size="small" (click)="reload()">Reintentar</ion-button>
+  </div>
+
+  <div *ngIf="loaded && !connectionError && groups.length === 0" class="empty-state">
+    <ion-icon name="people-outline"></ion-icon>
+    <p>No pertanys a cap grup encara.</p>
+    <p>Crea'n un amb el <strong>+</strong> de dalt, o busca'n un a <strong>Buscar</strong>.</p>
+  </div>
+
+  <div *ngIf="group" class="group-page">
+
+    <div class="group-hero">
+      <div class="group-photo" (click)="viewingPhoto = true">
+        <img *ngIf="group.photoUrl" [src]="group.photoUrl" alt="" class="group-photo-img">
+        <span *ngIf="!group.photoUrl" class="group-photo-initial">{{ group.name?.charAt(0)?.toUpperCase() }}</span>
+        <ion-spinner *ngIf="uploadingPhoto" name="crescent" class="group-photo-spinner"></ion-spinner>
+      </div>
+
+      <div class="group-title-row">
+        <h1 class="group-title">{{ group.name }}</h1>
+        <button type="button" class="chat-btn" (click)="openChat()" aria-label="Xat del grup">
+          <ion-icon name="chatbubbles-outline"></ion-icon>
+        </button>
+      </div>
+      <p class="group-description" *ngIf="group.description">{{ group.description }}</p>
+      <p class="group-description empty" *ngIf="!group.description">Sense descripció</p>
+
+      <button type="button" class="wrapped-btn" (click)="openWrapped()">
+        <ion-icon name="sparkles-outline"></ion-icon>
+        Wrapped {{ currentYear }}
+      </button>
+    </div>
+
+    <!-- Pestanyes: Membres (esquerra) | Adoptats (dreta) -->
+    <div class="group-tabs" role="tablist">
+      <button type="button" role="tab" class="group-tab" [class.active]="tab === 'members'"
+              [attr.aria-selected]="tab === 'members'" (click)="tab = 'members'">
+        Membres <span class="tab-count" *ngIf="members.length">{{ members.length }}</span>
+      </button>
+      <button type="button" role="tab" class="group-tab" [class.active]="tab === 'adoptees'"
+              [attr.aria-selected]="tab === 'adoptees'" (click)="tab = 'adoptees'">
+        Adoptats
+      </button>
+    </div>
+
+    <!-- Membres -->
+    <div *ngIf="tab === 'members'">
+      <div class="requests" *ngIf="isAdmin && joinRequests.length > 0">
+        <div class="requests-title">Sol·licituds d'entrada <span>{{ joinRequests.length }}</span></div>
+        <div class="request-row" *ngFor="let r of joinRequests">
+          <app-avatar [name]="r.username" [photo]="r.photoUrl" [size]="40"></app-avatar>
+          <div class="request-name">{{ r.username }}</div>
+          <button type="button" class="request-btn reject" [disabled]="decidingRequest === r.id"
+                  (click)="decideRequest(r, false)" aria-label="Rebutjar">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+          <button type="button" class="request-btn accept" [disabled]="decidingRequest === r.id"
+                  (click)="decideRequest(r, true)" aria-label="Acceptar">
+            <ion-icon name="checkmark-outline"></ion-icon>
+          </button>
+        </div>
+        <p class="photo-error" *ngIf="joinError">{{ joinError }}</p>
+      </div>
+
+      <div class="members-header">
+        <ion-button fill="outline" size="small" class="invite-btn" (click)="openInvite()">
+          <ion-icon name="person-add-outline" slot="start"></ion-icon>
+          Convidar
+        </ion-button>
+      </div>
+
+      <div class="member-card" *ngFor="let m of members" (click)="openMember(m)">
+        <app-avatar [name]="m.username" [photo]="m.photoUrl" [size]="44"></app-avatar>
+        <div class="member-info">
+          <div class="member-name">
+            {{ m.username }}
+            <span class="member-role" *ngIf="m.role === 'ADMIN'">Admin</span>
+          </div>
+          <div class="member-desc" *ngIf="m.description">{{ m.description }}</div>
+        </div>
+        <ion-icon name="chevron-forward-outline" class="member-chevron"></ion-icon>
+      </div>
+    </div>
+
+    <!-- Adoptats: rànquing de més a menys punts -->
+    <div *ngIf="tab === 'adoptees'">
+      <div class="members-header">
+        <ion-button fill="outline" size="small" class="invite-btn" (click)="openAdopt()">
+          <ion-icon name="paw-outline" slot="start"></ion-icon>
+          Adoptar
+        </ion-button>
+      </div>
+
+      <p class="adopt-notice" *ngIf="adopteeNotice">{{ adopteeNotice }}</p>
+
+      <!-- Propostes d'adopció en votació: tots els membres hi voten; cal més de la meitat de "sí" -->
+      <div class="adopt-vote-card" *ngFor="let v of adopteeVotes">
+        <div class="adopt-vote-head">
+          <app-avatar [name]="v.name" [photo]="v.photoUrl" [size]="48" shape="rounded"></app-avatar>
+          <div class="adopt-vote-info">
+            <div class="adoptee-name">{{ v.name }}</div>
+            <div class="adoptee-desc" *ngIf="v.description">{{ v.description }}</div>
+          </div>
+        </div>
+        <p class="adopt-vote-meta">
+          En votació · proposat per {{ v.proposedByName }} · {{ v.inFavor }} sí · {{ v.against }} no
+          · calen {{ neededYes(v) }} "sí" de {{ v.voters }} · acaba {{ v.endsAt | date:'dd/MM HH:mm' }}
+        </p>
+        <div class="adopt-vote-buttons">
+          <button type="button" class="adopt-vote-btn" [class.chosen]="v.myVote === true" (click)="castAdopteeVote(v, true)">Sí</button>
+          <button type="button" class="adopt-vote-btn" [class.chosen]="v.myVote === false" (click)="castAdopteeVote(v, false)">No</button>
+        </div>
+      </div>
+
+      <div class="adoptees-empty" *ngIf="adopteesLoaded && adoptees.length === 0 && adopteeVotes.length === 0">
+        <ion-icon name="paw-outline"></ion-icon>
+        <p>Encara no hi ha adoptats.</p>
+        <p class="sub">Adopta algú amb el botó de dalt.</p>
+      </div>
+
+      <div class="adoptee-card" *ngFor="let a of adoptees; let i = index">
+        <div class="adoptee-main" [class.zoomable]="a.photoFullUrl" (click)="a.photoFullUrl && (viewingAdopteePhoto = a)">
+          <app-avatar [name]="a.name" [photo]="a.photoUrl" [size]="52"></app-avatar>
+        </div>
+        <div class="adoptee-info">
+          <div class="adoptee-name">{{ a.name }}</div>
+          <div class="adoptee-desc" *ngIf="a.description">{{ a.description }}</div>
+          <div class="adoptee-points"><span class="rank">#{{ i + 1 }}</span> {{ a.points }} {{ a.points === 1 ? 'punt' : 'punts' }}</div>
+        </div>
+        <div class="adoptee-actions">
+          <button type="button" class="action-btn" [disabled]="actingOn === a.id" (click)="act(a, 'SIGHTING')">
+            <span>Avistament</span><b>+1</b>
+          </button>
+          <button type="button" class="action-btn" [disabled]="actingOn === a.id" (click)="act(a, 'INTERACTION')">
+            <span>Interacció</span><b>+2</b>
+          </button>
+          <button type="button" class="action-btn" [disabled]="actingOn === a.id" (click)="act(a, 'MASTERCLASS')">
+            <span>Masterclass</span><b>+3</b>
+          </button>
+        </div>
+      </div>
+      <p class="photo-error adoptee-error" *ngIf="adopteeError">{{ adopteeError }}</p>
+    </div>
+  </div>
+
+  <!-- Foto d'un adoptat a pantalla completa -->
+  <app-photo-viewer [open]="!!viewingAdopteePhoto" [src]="viewingAdopteePhoto?.photoFullUrl"
+                    [alt]="viewingAdopteePhoto?.name || ''" (closed)="viewingAdopteePhoto = null"></app-photo-viewer>
+
+  <!-- Modal adoptar -->
+  <div class="modal-overlay" *ngIf="showAdopt" (click)="showAdopt = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Proposar adopció</h2>
+        <ion-button fill="clear" (click)="showAdopt = false">
+          <ion-icon name="close-outline"></ion-icon>
+        </ion-button>
+      </div>
+
+      <div class="adopt-photo-row">
+        <label class="adopt-photo">
+          <img *ngIf="adoptPhotoPreview" [src]="adoptPhotoPreview" alt="">
+          <ion-icon *ngIf="!adoptPhotoPreview" name="camera-outline"></ion-icon>
+          <input type="file" accept="image/*" (change)="onAdoptPhotoChosen($event)">
+        </label>
+        <span class="adopt-photo-hint">{{ adoptPhotoPreview ? 'Toca per canviar la foto' : 'Afegeix una foto (opcional)' }}</span>
+      </div>
+
+      <ion-item class="form-item">
+        <ion-label position="floating">Nom *</ion-label>
+        <ion-input [(ngModel)]="adoptForm.name" maxlength="60"></ion-input>
+      </ion-item>
+
+      <ion-item class="form-item">
+        <ion-label position="floating">Descripció</ion-label>
+        <ion-textarea [(ngModel)]="adoptForm.description" rows="3" maxlength="500"></ion-textarea>
+      </ion-item>
+
+      <div class="invite-msg" *ngIf="adoptError">{{ adoptError }}</div>
+
+      <p class="adopt-rule">Tot el grup ho votarà durant 24 hores. Perquè s'adopte, més de la meitat dels membres han de dir que sí.</p>
+
+      <ion-button expand="block" class="save-btn" [disabled]="adopting" (click)="adopt()">
+        {{ adopting ? 'Enviant...' : 'Proposar adopció' }}
+      </ion-button>
+    </div>
+  </div>
+
+  <!-- Foto del grup a pantalla completa -->
+  <app-photo-viewer [open]="viewingPhoto" [src]="group?.photoFullUrl" [alt]="group?.name || ''"
+                    [canChange]="true" [busy]="uploadingPhoto" [error]="photoError"
+                    (photoChosen)="onPhotoChosen($event)" (closed)="viewingPhoto = false"></app-photo-viewer>
+
+  <!-- Modal crear grup -->
+  <div class="modal-overlay" *ngIf="showCreateGroup" (click)="showCreateGroup = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Nou grup</h2>
+        <ion-button fill="clear" (click)="showCreateGroup = false">
+          <ion-icon name="close-outline"></ion-icon>
+        </ion-button>
+      </div>
+
+      <ion-item class="form-item">
+        <ion-label position="floating">Nom del grup *</ion-label>
+        <ion-input [(ngModel)]="newGroup.name"></ion-input>
+      </ion-item>
+
+      <ion-item class="form-item">
+        <ion-label position="floating">Descripció</ion-label>
+        <ion-textarea [(ngModel)]="newGroup.description" rows="3"></ion-textarea>
+      </ion-item>
+
+      <div class="invite-msg" *ngIf="createError">{{ createError }}</div>
+
+      <ion-button expand="block" class="save-btn" (click)="createGroup()">
+        Crear grup
+      </ion-button>
+    </div>
+  </div>
+
+  <!-- Modal convidar -->
+  <div class="modal-overlay" *ngIf="showInvite" (click)="showInvite = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Convidar a {{ group?.name }}</h2>
+        <ion-button fill="clear" (click)="showInvite = false">
+          <ion-icon name="close-outline"></ion-icon>
+        </ion-button>
+      </div>
+
+      <ion-item class="form-item">
+        <ion-label position="floating">Nom d'usuari</ion-label>
+        <ion-input [(ngModel)]="inviteUsername"></ion-input>
+      </ion-item>
+
+      <div class="invite-msg" *ngIf="inviteMsg" [class.success]="inviteMsg.includes('correctament')">
+        {{ inviteMsg }}
+      </div>
+
+      <ion-button expand="block" class="save-btn" (click)="sendInvite()">
+        Convidar
+      </ion-button>
+    </div>
+  </div>
+
+</ion-content>

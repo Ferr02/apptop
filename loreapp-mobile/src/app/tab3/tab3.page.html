@@ -1,0 +1,91 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">Perfil</span></ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="logout()" fill="clear">
+        <ion-icon name="log-out-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="profile-content">
+  <div *ngIf="profile" class="profile-container">
+    <div class="avatar-wrap">
+      <div class="avatar-photo zoomable" (click)="viewingPhoto = true">
+        <app-avatar [name]="profile.username" [photo]="profile.photoUrl" [size]="130" shape="rounded"></app-avatar>
+        <ion-spinner *ngIf="uploadingPhoto" name="crescent" class="avatar-spinner"></ion-spinner>
+      </div>
+    </div>
+    <app-photo-viewer [open]="viewingPhoto" [src]="profile.photoFullUrl" [alt]="profile.username"
+                      [canChange]="true" [busy]="uploadingPhoto" [error]="photoError"
+                      (photoChosen)="onPhotoChosen($event)" (closed)="viewingPhoto = false"></app-photo-viewer>
+    <h2 class="username">{{ profile.username }}</h2>
+    <p class="email">{{ profile.email }}</p>
+
+    <div class="votes-section" *ngIf="voteNotice.pending.length">
+      <div class="nicknames-label">Votacions pendents</div>
+      <div class="vote-item" *ngFor="let v of voteNotice.pending">
+        <!-- Adopció: foto, nom, descripció i qui ho proposa -->
+        <div class="vote-adoptee" *ngIf="v.kind === 'adoptee'">
+          <app-avatar [name]="v.name" [photo]="v.photoUrl" [size]="52" shape="rounded"></app-avatar>
+          <div class="vote-adoptee-info">
+            <p class="vote-text">
+              <strong>{{ v.proposedByName }}</strong> proposa adoptar <strong>{{ v.name }}</strong>
+            </p>
+            <p class="vote-adoptee-desc" *ngIf="v.description">{{ v.description }}</p>
+          </div>
+        </div>
+        <!-- Malnom -->
+        <p class="vote-text" *ngIf="v.kind !== 'adoptee'">
+          <strong>{{ v.proposedByName }}</strong> ha iniciat posar a <strong>{{ v.targetName }}</strong>
+          el malnom «<strong>{{ v.text }}</strong>»
+        </p>
+        <p class="vote-meta">
+          {{ v.groupName }} · {{ v.inFavor }} sí · {{ v.against }} no
+          <ng-container *ngIf="v.kind === 'adoptee'"> · cal majoria de {{ v.voters }}</ng-container>
+          · acaba {{ v.endsAt | date:'dd/MM HH:mm' }}
+        </p>
+        <div class="vote-buttons">
+          <button class="vote-btn" (click)="vote(v, true)">Sí</button>
+          <button class="vote-btn" (click)="vote(v, false)">No</button>
+        </div>
+      </div>
+      <p class="vote-error" *ngIf="voteError">{{ voteError }}</p>
+    </div>
+
+    <div class="description-section">
+      <div *ngIf="!editing">
+        <p class="description" *ngIf="profile.description">{{ profile.description }}</p>
+        <p class="description empty" *ngIf="!profile.description">Sense descripció</p>
+        <ion-button fill="outline" size="small" class="edit-btn" (click)="startEdit()">
+          <ion-icon name="pencil-outline" slot="start"></ion-icon>
+          Editar descripció
+        </ion-button>
+      </div>
+
+      <div *ngIf="editing">
+        <ion-item class="form-item">
+          <ion-label position="floating">Descripció</ion-label>
+          <ion-textarea [(ngModel)]="editDescription" rows="4"></ion-textarea>
+        </ion-item>
+        <div class="edit-actions">
+          <ion-button fill="outline" size="small" (click)="editing = false">Cancel·lar</ion-button>
+          <ion-button size="small" class="save-btn" (click)="saveProfile()">Guardar</ion-button>
+        </div>
+      </div>
+    </div>
+
+    <div class="nicknames-section">
+      <div class="nicknames-label">Els teus malnoms</div>
+      <p class="nicknames-empty" *ngIf="nicknameGroups.length === 0">Encara no t'han posat cap malnom.</p>
+      <div class="nicknames-group" *ngFor="let g of nicknameGroups">
+        <div class="nicknames-group-name">{{ g.groupName }}</div>
+        <div class="nicknames-chips">
+          <span class="nickname-chip" *ngFor="let n of g.nicknames">{{ n.text }}</span>
+        </div>
+      </div>
+      <p class="nicknames-note">Només els pot canviar la resta del grup.</p>
+    </div>
+  </div>
+</ion-content>

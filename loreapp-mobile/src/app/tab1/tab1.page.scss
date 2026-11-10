@@ -1,0 +1,463 @@
+.timeline-content {
+  --background: #f5f5f5;
+}
+
+.group-selector {
+  --color: #111;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.group-selector-photo {
+  margin-right: 8px;
+}
+
+.group-selector-name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 32px;
+  text-align: center;
+  color: #999;
+
+  ion-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    color: #ccc;
+  }
+
+  p { margin: 4px 0; font-size: 14px; }
+  strong { color: #555; }
+}
+
+
+$line-width: 4px;
+$connector: 16px;   // gap between the line and the first lane
+$lane-gap: 6px;     // gap between the two lanes of a side
+$edge: 8px;         // margin to the screen edge
+
+.timeline {
+  position: relative;
+  width: 100%;
+  // Two cards side by side fit between the line and the screen edge.
+  --card-w: calc((50% - #{$connector} - #{$lane-gap} - #{$edge}) / 2);
+}
+
+.tl-line {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: $line-width;
+  transform: translateX(-50%);
+  background: #222;
+  border-radius: 2px;
+}
+
+.tl-now {
+  position: absolute;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #000;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+}
+
+.tl-year {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed #ccc;
+
+  span {
+    position: absolute;
+    left: 12px;
+    top: 4px;
+    color: #999;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+}
+
+.tl-zoom-bar {
+  position: absolute;
+  left: 50%;
+  height: 3px;
+  background: #222;
+  border-radius: 2px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 10;
+}
+
+// Stays at the top of the screen when "today" has scrolled away; tapping it goes back to the present.
+.tl-today-pin {
+  position: absolute;
+  top: 6px;            // the centre stays at the same height as before
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  transform: translateX(-50%);   // exactly over the line, which is centred the same way
+  border-radius: 50%;
+  background: #000;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 4px #f5f5f5, 0 2px 6px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  z-index: 20;
+
+  ion-icon { font-size: 22px; }
+}
+
+.tl-tick {
+  position: absolute;
+  left: 50%;
+  width: 14px;
+  height: 2px;
+  background: #b5b5b5;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+}
+
+.tl-marker {
+  position: absolute;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: #000;
+  border: 2px solid #f5f5f5;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  transition: transform 0.4s ease;
+
+  &.active { transform: translate(-50%, -50%) scale(1.5); }
+}
+
+// Distance from the line to the near edge of a card: lane 0 is next to the line, lane 1 further out.
+.tl-connector, .tl-card {
+  --reach: #{$connector};
+
+  &.lane1 { --reach: calc(#{$connector} + var(--card-w) + #{$lane-gap}); }
+}
+
+.tl-connector {
+  position: absolute;
+  left: 50%;
+  width: var(--reach);
+  height: 2px;
+  background: #222;
+  transform: translateY(-50%);
+
+  &.left { left: calc(50% - var(--reach)); }
+}
+
+.tl-card {
+  position: absolute;
+  left: calc(50% + var(--reach));
+  width: var(--card-w);
+  aspect-ratio: 1 / 0.82;   // height = 82% of the width (CARD_HEIGHT_RATIO in the ts)
+  transform: translateY(-50%);
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  cursor: pointer;
+  transition: background 0.6s ease;
+
+  // Cards partly hidden by the one in front.
+  &.behind { background: #ececec; }
+
+  &.left {
+    left: auto;
+    right: calc(50% + var(--reach));
+  }
+
+  &:active { transform: translateY(-50%) scale(0.97); }
+}
+
+// One slide per event; the active one fades in over the others.
+.tl-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+
+  &.active { opacity: 1; }
+}
+
+.tl-card.left .tl-slide {
+  text-align: right;
+}
+
+.tl-dots {
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  pointer-events: none;
+
+  span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #ddd;
+    transition: background 0.6s ease;
+
+    &.on { background: #222; }
+  }
+}
+
+.tl-card-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 7px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+// First photo of the event as the card background, darkened so the text stays readable.
+.tl-slide-photo {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  transition: opacity 0.6s ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.2));
+  }
+}
+
+.tl-slide.has-photo .tl-card-text { position: relative; }
+.tl-slide.has-photo .tl-card-date { color: rgba(255, 255, 255, 0.8); }
+.tl-slide.has-photo .tl-card-title { color: #fff; }
+.tl-card.behind .tl-slide-photo { opacity: 0.45; }
+
+// Collapsed while the cards are this narrow.
+.tl-card-media {
+  display: none;
+}
+
+.tl-card-date {
+  font-size: 9px;
+  line-height: 11px;
+  color: #999;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+  margin-bottom: 2px;
+  white-space: nowrap;
+}
+
+.tl-card-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #111;
+  line-height: 13px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+.tl-empty {
+  position: absolute;
+  left: calc(50% + 24px);
+  right: 16px;
+  font-size: 13px;
+  color: #999;
+  line-height: 1.5;
+
+  strong { color: #333; }
+}
+
+/* Modal crear event */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+}
+
+.modal-card {
+  background: #fff;
+  border-radius: 20px 20px 0 0;
+  padding: 24px 20px 40px;
+  width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0;
+    color: #111;
+  }
+}
+
+.form-item {
+  --background: #f8f8f8;
+  --border-radius: 10px;
+  --highlight-color-focused: #111;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+.participants-section {
+  margin: 8px 0;
+}
+
+.section-label {
+  font-size: 13px;
+  color: #666;
+  margin: 0 0 8px 4px;
+}
+
+.participant-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: #f0f0f0;
+  color: #555;
+  font-size: 13px;
+  cursor: pointer;
+  border: 2px solid transparent;
+
+  &.selected {
+    background: #111;
+    color: #fff;
+    border-color: #111;
+  }
+}
+
+.hint-inline {
+  color: #aaa;
+  font-size: 12px;
+}
+
+.new-photos {
+  margin: 12px 0 4px;
+}
+
+.new-photos-count {
+  float: right;
+  font-weight: 600;
+}
+
+.new-photos-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.new-photo {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #eee;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  &.add {
+    background: #f5f5f5;
+    border: 2px dashed #ccc;
+    color: #666;
+    cursor: pointer;
+
+    ion-icon { font-size: 26px; }
+  }
+}
+
+.new-photo-remove {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+
+  ion-icon { font-size: 14px; }
+}
+
+.create-error {
+  margin-top: 10px;
+  color: #c00;
+  font-size: 13px;
+}
+
+// Short message at the top, e.g. when an event was created but its photos could not be uploaded.
+.tl-notice {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  right: 12px;
+  z-index: 30;
+  background: #111;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 10px 14px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.save-btn {
+  --background: #111;
+  --border-radius: 12px;
+  margin-top: 16px;
+  height: 50px;
+  font-size: 15px;
+  font-weight: 600;
+}

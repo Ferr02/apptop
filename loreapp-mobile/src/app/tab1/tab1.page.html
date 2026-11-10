@@ -1,0 +1,157 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">Timeline</span></ion-title>
+    <ion-buttons slot="end">
+      <ion-button *ngIf="groups.length > 0" class="group-selector" (click)="openGroupPicker()">
+        <app-avatar slot="start" class="group-selector-photo" [name]="selectedGroup?.name"
+                    [photo]="selectedGroup?.photoUrl" [size]="26" shape="rounded"></app-avatar>
+        <span class="group-selector-name">{{ selectedGroup?.name }}</span>
+        <ion-icon name="chevron-down-outline" slot="end"></ion-icon>
+      </ion-button>
+      <ion-button (click)="showCreateEvent = true" *ngIf="selectedGroup">
+        <ion-icon name="add-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="timeline-content" #contentEl>
+
+  <div *ngIf="connectionError" class="empty-state">
+    <ion-icon name="cloud-offline-outline"></ion-icon>
+    <p>No es pot connectar amb el servidor.</p>
+    <p>Comprova que el backend està en marxa.</p>
+    <ion-button fill="outline" size="small" (click)="loadGroups()">Reintentar</ion-button>
+  </div>
+
+  <div *ngIf="groupsLoaded && !connectionError && groups.length === 0" class="empty-state">
+    <ion-icon name="people-outline"></ion-icon>
+    <p>No pertanys a cap grup encara.</p>
+    <p>Crea un grup des de la pestanya <strong>Grup</strong> o busca'n un a <strong>Buscar</strong>.</p>
+  </div>
+
+  <div *ngIf="selectedGroup" slot="fixed" class="tl-zoom-bar"
+       [style.top.px]="zoomBarY" [style.width.%]="zoomBarPct"></div>
+
+  <div *ngIf="notice" slot="fixed" class="tl-notice" (click)="notice = ''">{{ notice }}</div>
+
+  <div *ngIf="selectedGroup && todayHidden" slot="fixed" class="tl-today-pin" (click)="scrollToToday()">
+    <ion-icon name="chevron-up"></ion-icon>
+  </div>
+
+  <div *ngIf="selectedGroup" class="timeline" [style.height.px]="timelineHeight"
+       (touchstart)="onTouchStart($event)"
+       (touchmove)="onTouchMove($event)"
+       (touchend)="onTouchEnd($event)"
+       (touchcancel)="onTouchEnd($event)">
+    <div class="tl-line" [style.top.px]="nowY"></div>
+
+    <div class="tl-tick" *ngFor="let y of ticks" [style.top.px]="y"></div>
+
+    <div class="tl-now" [style.top.px]="nowY"></div>
+
+    <div class="tl-year" *ngFor="let m of yearMarks" [style.top.px]="m.y"><span>{{ m.year }}</span></div>
+
+    <ng-container *ngFor="let c of cards">
+      <div class="tl-marker" [class.active]="c.highlight" [style.top.px]="c.y"></div>
+      <div class="tl-connector" [class.left]="c.side === 'left'" [class.lane1]="c.lane === 1"
+           [style.top.px]="c.y"></div>
+      <div class="tl-card" [class.left]="c.side === 'left'" [class.lane1]="c.lane === 1" [class.behind]="!c.front"
+           [style.top.px]="c.y" [style.zIndex]="c.z + 2" (click)="onCardTap(c)">
+        <div class="tl-slide" *ngFor="let ev of c.members; let i = index"
+             [class.active]="i === c.shown" [class.has-photo]="!!ev.coverUrl">
+          <div class="tl-slide-photo" *ngIf="ev.coverUrl"
+               [style.backgroundImage]="'url(&quot;' + ev.coverUrl + '&quot;)'"></div>
+          <div class="tl-card-text">
+            <div class="tl-card-date">{{ shortDate(ev.eventDate) }}</div>
+            <div class="tl-card-title">{{ ev.title }}</div>
+          </div>
+          <div class="tl-card-media"></div>
+        </div>
+        <div class="tl-dots" *ngIf="c.members.length > 1">
+          <span *ngFor="let ev of c.members; let i = index" [class.on]="i === c.shown"></span>
+        </div>
+      </div>
+    </ng-container>
+
+    <div class="tl-empty" *ngIf="events.length === 0" [style.top.px]="nowY + 60">
+      Encara no hi ha events.<br>Prem el <strong>+</strong> per afegir el primer!
+    </div>
+  </div>
+
+  <!-- Modal crear event -->
+  <div class="modal-overlay" *ngIf="showCreateEvent" (click)="closeCreateEvent()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Nou event</h2>
+        <ion-button fill="clear" (click)="closeCreateEvent()">
+          <ion-icon name="close-outline"></ion-icon>
+        </ion-button>
+      </div>
+
+      <ion-item class="form-item">
+        <ion-label position="floating">Títol *</ion-label>
+        <ion-input [(ngModel)]="newEvent.title"></ion-input>
+      </ion-item>
+
+      <ion-item class="form-item">
+        <ion-label position="floating">Descripció</ion-label>
+        <ion-textarea [(ngModel)]="newEvent.description" rows="3"></ion-textarea>
+      </ion-item>
+
+      <ion-item class="form-item">
+        <ion-label position="floating">Data *</ion-label>
+        <ion-input type="date" [(ngModel)]="newEvent.eventDate"></ion-input>
+      </ion-item>
+
+      <div class="participants-section" *ngIf="members.length > 0">
+        <p class="section-label">Participants</p>
+        <div class="participant-chips">
+          <div class="chip" *ngFor="let m of members"
+               [class.selected]="isMemberSelected(m.id)"
+               (click)="toggleMember(m.id)">
+            {{ m.username }}
+          </div>
+        </div>
+      </div>
+
+      <div class="participants-section" *ngIf="adoptees.length > 0">
+        <p class="section-label">Adoptats <span class="hint-inline">(compta com a masterclass, +3)</span></p>
+        <div class="participant-chips">
+          <div class="chip adoptee-chip" *ngFor="let a of adoptees"
+               [class.selected]="isAdopteeSelected(a.id)"
+               (click)="toggleAdoptee(a.id)">
+            {{ a.name }}
+          </div>
+        </div>
+      </div>
+
+      <div class="new-photos">
+        <p class="section-label">Fotos (opcional) <span class="new-photos-count">{{ newPhotos.length }}/{{ maxPhotos }}</span></p>
+        <div class="new-photos-grid">
+          <div class="new-photo" *ngFor="let p of newPhotos; let i = index">
+            <img [src]="p.preview" alt="">
+            <button class="new-photo-remove" (click)="removeNewPhoto(i)" [disabled]="creating">
+              <ion-icon name="close"></ion-icon>
+            </button>
+          </div>
+          <div class="new-photo" *ngIf="preparing">
+            <ion-spinner name="crescent"></ion-spinner>
+          </div>
+          <label class="new-photo add" *ngIf="newPhotos.length < maxPhotos && !creating && !preparing">
+            <ion-icon name="add"></ion-icon>
+            <input type="file" accept="image/*" multiple (change)="onNewPhotos($event)" hidden>
+          </label>
+        </div>
+      </div>
+
+      <div class="create-error" *ngIf="createError">{{ createError }}</div>
+
+      <ion-button expand="block" class="save-btn" (click)="createEvent()" [disabled]="creating || preparing">
+        <ion-spinner *ngIf="creating" name="crescent"></ion-spinner>
+        <span *ngIf="!creating">Crear event</span>
+      </ion-button>
+    </div>
+  </div>
+
+</ion-content>

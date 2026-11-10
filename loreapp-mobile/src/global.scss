@@ -1,0 +1,48 @@
+/*
+ * App Global CSS
+ * ----------------------------------------------------------------------------
+ * Put style rules here that you want to apply globally. These styles are for
+ * the entire app and not just one component. Additionally, this file can be
+ * used as an entry point to import other CSS/Sass files to be included in the
+ * output CSS.
+ * For more information on global stylesheets, visit the documentation:
+ * https://ionicframework.com/docs/layout/global-stylesheets
+ */
+
+/* Core CSS required for Ionic components to work properly */
+@import "@ionic/angular/css/core.css";
+
+/* Basic CSS for apps built with Ionic */
+@import "@ionic/angular/css/normalize.css";
+@import "@ionic/angular/css/structure.css";
+@import "@ionic/angular/css/typography.css";
+@import "@ionic/angular/css/display.css";
+
+/* Optional CSS utils that can be commented out */
+@import "@ionic/angular/css/padding.css";
+@import "@ionic/angular/css/float-elements.css";
+@import "@ionic/angular/css/text-alignment.css";
+@import "@ionic/angular/css/text-transformation.css";
+@import "@ionic/angular/css/flex-utils.css";
+
+/**
+ * The app is designed for the light theme only (white, grey and black), so the Ionic dark palette is
+ * not loaded and the browser is told not to darken pages on its own, whatever the phone's setting is.
+ */
+:root {
+  color-scheme: light;
+}
+
+/* Header title of the four tabs: the small app mark first, then the title a bit further to the right. */
+.brand-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 6px;
+}
+
+.brand-icon {
+  height: 26px;
+  width: auto;
+  flex-shrink: 0;
+}
