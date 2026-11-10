@@ -1,0 +1,54 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/group" text="" icon="arrow-back-outline"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ groupName }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content #content class="chat-content">
+
+  <div *ngIf="loadError" class="chat-state">
+    <p>{{ loadError }}</p>
+    <ion-button fill="outline" size="small" (click)="loadLatest()">Reintentar</ion-button>
+  </div>
+
+  <div *ngIf="loaded && messages.length === 0 && !loadError" class="chat-state">
+    <ion-icon name="chatbubbles-outline"></ion-icon>
+    <p>Encara no hi ha missatges.</p>
+    <p class="sub">Escriu el primer.</p>
+  </div>
+
+  <div class="chat-list" *ngIf="messages.length > 0">
+    <button type="button" class="older-btn" *ngIf="hasMore" [disabled]="loadingOlder" (click)="loadOlder()">
+      {{ loadingOlder ? 'Carregant...' : 'Carregar missatges anteriors' }}
+    </button>
+
+    <ng-container *ngFor="let m of messages; let i = index">
+      <div class="day-sep" *ngIf="startsDay(i)"><span>{{ dayLabel(m) }}</span></div>
+
+      <div class="row" [class.mine]="isMine(m)" [class.run-start]="startsRun(i)">
+        <div class="side" *ngIf="!isMine(m)">
+          <app-avatar *ngIf="startsRun(i)" [name]="m.username" [photo]="m.userPhotoUrl" [size]="50"></app-avatar>
+        </div>
+        <div class="bubble">
+          <div class="author" *ngIf="!isMine(m) && startsRun(i)">{{ m.username }}</div>
+          <span class="text">{{ m.content }}</span>
+          <span class="time">{{ time(m) }}</span>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</ion-content>
+
+<ion-footer class="chat-footer">
+  <div class="send-error" *ngIf="sendError">{{ sendError }}</div>
+  <div class="composer">
+    <ion-textarea class="composer-input" [(ngModel)]="draft" [autoGrow]="true" rows="1" [maxlength]="maxLength"
+                  placeholder="Escriu un missatge"></ion-textarea>
+    <button type="button" class="send-btn" [disabled]="!draft.trim() || sending" (click)="send()" aria-label="Enviar">
+      <ion-icon name="send"></ion-icon>
+    </button>
+  </div>
+</ion-footer>

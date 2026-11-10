@@ -1,0 +1,154 @@
+.chat-content {
+  --background: #ececec;
+}
+
+.chat-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 80px 32px;
+  text-align: center;
+  color: #999;
+
+  ion-icon { font-size: 48px; margin-bottom: 12px; color: #ccc; }
+  p { margin: 3px 0; font-size: 14px; }
+  .sub { color: #bbb; font-size: 13px; }
+}
+
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 12px;
+}
+
+.older-btn {
+  align-self: center;
+  margin: 4px 0 10px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  color: #555;
+  font-size: 12px;
+  font-weight: 600;
+
+  &:disabled { opacity: 0.6; }
+}
+
+.day-sep {
+  text-align: center;
+  margin: 14px 0 8px;
+
+  span {
+    padding: 3px 12px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.08);
+    color: #666;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: capitalize;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 2px;
+
+  &.run-start { margin-top: 8px; }
+  &.mine { justify-content: flex-end; }
+}
+
+// Same width for the picture or for nothing, so a run of messages lines up. 50px is the height of the
+// first bubble of a run with a single line of text (name + line), so the picture is as tall as it.
+.side {
+  display: flex;   // no line-box gap under the picture: the column is exactly as tall as the picture
+  width: 50px;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.bubble {
+  position: relative;
+  max-width: 78%;
+  padding: 7px 10px 6px;
+  border-radius: 14px;
+  background: #fff;
+  color: #111;
+  font-size: 15px;
+  line-height: 1.35;
+  word-break: break-word;
+  white-space: pre-wrap;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
+
+  .mine & {
+    background: #111;
+    color: #fff;
+  }
+}
+
+.author {
+  margin-bottom: 1px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+}
+
+.time {
+  margin-left: 8px;
+  font-size: 10px;
+  color: #aaa;
+  float: right;
+  margin-top: 6px;
+
+  .mine & { color: #999; }
+}
+
+.chat-footer {
+  background: #fff;
+  border-top: 1px solid #e4e4e4;
+}
+
+.send-error {
+  padding: 6px 14px 0;
+  font-size: 12px;
+  color: #c00;
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  // Room under the bar, so it does not touch the system gesture line at the bottom of the screen.
+  padding: 8px 10px max(30px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+}
+
+.composer-input {
+  flex: 1;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  --padding-top: 8px;
+  --padding-bottom: 8px;
+  min-height: 40px;
+  max-height: 120px;
+  background: #f2f2f2;
+  border-radius: 20px;
+  font-size: 15px;
+}
+
+.send-btn {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: #111;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  ion-icon { font-size: 18px; }
+  &:disabled { opacity: 0.35; }
+}

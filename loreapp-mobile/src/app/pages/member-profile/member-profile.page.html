@@ -1,0 +1,78 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/group"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ profile?.username }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="member-content">
+
+  <div *ngIf="loadError" class="empty-state">
+    <p>{{ loadError }}</p>
+    <ion-button fill="outline" size="small" (click)="load()">Reintentar</ion-button>
+  </div>
+
+  <div *ngIf="profile" class="member-container">
+
+    <div class="avatar-wrap" [class.zoomable]="profile.photoFullUrl" (click)="viewingPhoto = !!profile.photoFullUrl">
+      <app-avatar [name]="profile.username" [photo]="profile.photoUrl" [size]="110" shape="rounded"></app-avatar>
+    </div>
+    <app-photo-viewer [open]="viewingPhoto" [src]="profile.photoFullUrl" [alt]="profile.username"
+                      (closed)="viewingPhoto = false"></app-photo-viewer>
+    <h2 class="username">
+      {{ profile.username }}
+      <span class="role" *ngIf="profile.role === 'ADMIN'">Admin</span>
+    </h2>
+    <div class="real-name" *ngIf="profile.realName">
+      {{ profile.realName }} · malnom fins {{ profile.nicknameUntil | date:'dd/MM HH:mm' }}
+    </div>
+
+    <div class="card vote-card" *ngIf="vote">
+      <div class="card-label">Votació oberta</div>
+      <p class="vote-text">Que s'use «<strong>{{ vote.text }}</strong>» en lloc del nom.</p>
+      <p class="vote-meta">
+        Proposat per {{ vote.proposedByName }} · {{ vote.inFavor }} sí · {{ vote.against }} no
+        · {{ vote.voters }} votants · acaba {{ vote.endsAt | date:'dd/MM HH:mm' }}
+      </p>
+      <div class="vote-buttons">
+        <button class="vote-btn" [class.chosen]="vote.myVote === true" (click)="cast(true)">Sí</button>
+        <button class="vote-btn" [class.chosen]="vote.myVote === false" (click)="cast(false)">No</button>
+      </div>
+    </div>
+    <p class="error vote-error" *ngIf="voteError">{{ voteError }}</p>
+
+    <div class="card">
+      <p class="description" *ngIf="profile.description">{{ profile.description }}</p>
+      <p class="description empty" *ngIf="!profile.description">Sense descripció</p>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Malnoms <span class="count" *ngIf="profile.nicknames.length">{{ profile.nicknames.length }}</span></div>
+
+      <p class="hint empty" *ngIf="profile.nicknames.length === 0">Encara no té cap malnom.</p>
+
+      <div class="nickname" *ngFor="let n of profile.nicknames">
+        <div class="nickname-text">
+          <span class="nickname-name">{{ n.text }}</span>
+          <span class="nickname-author" *ngIf="n.authorUsername">per {{ n.authorUsername }}</span>
+        </div>
+        <button *ngIf="canPropose" class="nickname-vote" (click)="propose(n)">Votar</button>
+        <button *ngIf="n.canDelete" class="nickname-remove" (click)="deleteNickname(n)" aria-label="Esborrar malnom">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+
+      <div class="nickname-add" *ngIf="!profile.self">
+        <ion-input class="nickname-input" [(ngModel)]="newNickname" [maxlength]="maxLength"
+                   placeholder="Afegir un malnom" (keyup.enter)="addNickname()"></ion-input>
+        <ion-button size="small" class="add-btn" [disabled]="!newNickname.trim() || saving" (click)="addNickname()">
+          Afegir
+        </ion-button>
+      </div>
+      <p class="error" *ngIf="nicknameError">{{ nicknameError }}</p>
+    </div>
+
+  </div>
+</ion-content>

@@ -1,0 +1,144 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/tab1"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ event?.title }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="event-content">
+
+  <div *ngIf="event" class="event-container">
+    <div class="event-header-card">
+      <div class="event-date">{{ formatDate(event.eventDate) }}</div>
+      <h1 class="event-title">{{ event.title }}</h1>
+      <p class="event-desc" *ngIf="event.description">{{ event.description }}</p>
+      <div class="event-creator">
+        <ion-icon name="person-circle-outline"></ion-icon>
+        Creat per {{ event.createdByUsername }}
+      </div>
+    </div>
+
+    <div class="photos-card">
+      <div class="card-label">Fotos <span class="photo-count">{{ media.length }}/{{ maxPhotos }}</span></div>
+
+      <div class="photo-grid">
+        <button class="photo-tile" *ngFor="let m of media; let i = index" (click)="openViewer(i)">
+          <img [src]="m.thumbUrl" alt="" loading="lazy">
+          <span class="tile-comments" *ngIf="m.commentCount > 0">
+            <ion-icon name="chatbubble"></ion-icon>{{ m.commentCount }}
+          </span>
+        </button>
+
+        <div class="photo-tile uploading" *ngIf="uploading">
+          <ion-spinner name="crescent"></ion-spinner>
+        </div>
+
+        <label class="photo-tile add-tile" *ngIf="!uploading && media.length < maxPhotos">
+          <ion-icon name="add"></ion-icon>
+          <span>Afegir</span>
+          <input type="file" accept="image/*" multiple (change)="onFilesSelected($event)" hidden>
+        </label>
+      </div>
+
+      <div class="photo-error" *ngIf="uploadError">{{ uploadError }}</div>
+    </div>
+
+    <div class="participants-card" *ngIf="event.participants?.length > 0">
+      <div class="card-label">Participants</div>
+      <div class="participant-list">
+        <div class="participant-chip" *ngFor="let p of event.participants">
+          <app-avatar [name]="p.username" [photo]="p.photoUrl" [size]="28"></app-avatar>
+          <span>{{ p.username }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="participants-card" *ngIf="event.adoptees?.length > 0">
+      <div class="card-label">Adoptats <span class="masterclass-note">Masterclass +3</span></div>
+      <div class="participant-list">
+        <div class="participant-chip" *ngFor="let a of event.adoptees">
+          <app-avatar [name]="a.name" [photo]="a.photoUrl" [size]="28"></app-avatar>
+          <span>{{ a.name }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="comments-section">
+      <div class="card-label">Comentaris</div>
+
+      <div *ngIf="comments.length === 0" class="no-comments">
+        Sigues el primer a comentar!
+      </div>
+
+      <div class="comment-card" *ngFor="let c of comments">
+        <div class="comment-header">
+          <app-avatar [name]="c.username" [photo]="c.userPhotoUrl" [size]="34"></app-avatar>
+          <div>
+            <div class="comment-username">{{ c.username }}</div>
+            <div class="comment-time">{{ formatTime(c.createdAt) }}</div>
+          </div>
+        </div>
+        <div class="comment-content">{{ c.content }}</div>
+      </div>
+    </div>
+  </div>
+
+</ion-content>
+
+<ion-footer class="comment-footer">
+  <ion-toolbar>
+    <div class="comment-input-row">
+      <ion-input
+        [(ngModel)]="newComment"
+        placeholder="Escriu un comentari..."
+        class="comment-input"
+        (keyup.enter)="addComment()">
+      </ion-input>
+      <ion-button fill="clear" (click)="addComment()" [disabled]="!newComment.trim()">
+        <ion-icon name="send-outline"></ion-icon>
+      </ion-button>
+    </div>
+  </ion-toolbar>
+</ion-footer>
+
+<!-- Visor de fotos: foto a pantalla gran i els seus comentaris -->
+<div class="viewer" *ngIf="current">
+  <div class="viewer-top">
+    <button class="viewer-btn" (click)="closeViewer()"><ion-icon name="close-outline"></ion-icon></button>
+    <span class="viewer-counter">{{ viewerIndex! + 1 }} / {{ media.length }}</span>
+    <button class="viewer-btn" *ngIf="current.canDelete" (click)="confirmDelete()">
+      <ion-icon name="trash-outline"></ion-icon>
+    </button>
+    <span class="viewer-btn" *ngIf="!current.canDelete"></span>
+  </div>
+
+  <div class="viewer-image" (touchstart)="onSwipeStart($event)" (touchend)="onSwipeEnd($event)">
+    <button class="viewer-nav prev" *ngIf="viewerIndex! > 0" (click)="step(-1)">
+      <ion-icon name="chevron-back"></ion-icon>
+    </button>
+    <img [src]="current.fullUrl" alt="">
+    <button class="viewer-nav next" *ngIf="viewerIndex! < media.length - 1" (click)="step(1)">
+      <ion-icon name="chevron-forward"></ion-icon>
+    </button>
+  </div>
+
+  <div class="viewer-panel">
+    <div class="viewer-meta">Pujada per {{ current.uploadedBy }}</div>
+    <div class="viewer-comments">
+      <div class="viewer-empty" *ngIf="viewerComments.length === 0">Cap comentari encara</div>
+      <div class="viewer-comment" *ngFor="let c of viewerComments">
+        <app-avatar class="viewer-comment-avatar" [name]="c.username" [photo]="c.userPhotoUrl" [size]="22"></app-avatar>
+        <strong>{{ c.username }}</strong> {{ c.content }}
+      </div>
+    </div>
+    <div class="viewer-input-row">
+      <input class="viewer-input" [(ngModel)]="viewerComment"
+             placeholder="Comenta aquesta foto..." (keyup.enter)="addViewerComment()">
+      <button class="viewer-send" (click)="addViewerComment()" [disabled]="!viewerComment.trim()">
+        <ion-icon name="send-outline"></ion-icon>
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,40 @@
+package com.loreapp.loreapp.dto.response;
+
+import com.loreapp.loreapp.entity.Event;
+import com.loreapp.loreapp.service.DisplayNameService;
+import com.loreapp.loreapp.service.MediaStorage;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+public record EventResponse(
+    Long id,
+    String title,
+    String description,
+    LocalDate eventDate,
+    String createdByUsername,
+    List<UserSummaryResponse> participants,
+    List<AdopteeSummaryResponse> adoptees,
+    LocalDateTime createdAt,
+    String coverUrl,
+    int mediaCount
+) {
+    /** {@code names}: the group's active nicknames, from DisplayNameService.names. */
+    public static EventResponse from(Event event, String coverUrl, int mediaCount, MediaStorage storage,
+                                     Map<Long, String> names) {
+        return new EventResponse(
+            event.getId(),
+            event.getTitle(),
+            event.getDescription(),
+            event.getEventDate(),
+            DisplayNameService.of(event.getCreatedBy(), names),
+            event.getParticipants().stream()
+                .map(user -> UserSummaryResponse.from(user, storage, DisplayNameService.of(user, names))).toList(),
+            event.getAdoptees().stream().map(a -> AdopteeSummaryResponse.from(a, storage)).toList(),
+            event.getCreatedAt(),
+            coverUrl,
+            mediaCount
+        );
+    }
+}

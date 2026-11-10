@@ -1,0 +1,65 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/group" text="" icon="arrow-back-outline"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Wrapped</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="changeYear(-1)" aria-label="Any anterior">
+        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+      <span class="year">{{ year }}</span>
+      <ion-button (click)="changeYear(1)" aria-label="Any següent">
+        <ion-icon name="chevron-forward-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="wrapped-content">
+
+  <ion-spinner *ngIf="loading && !data" name="crescent" class="center-spinner"></ion-spinner>
+
+  <div *ngIf="loadError" class="state">
+    <p>{{ loadError }}</p>
+    <ion-button fill="outline" size="small" (click)="load()">Reintentar</ion-button>
+  </div>
+
+  <div *ngIf="data && !loadError" class="wrapped" [class.stale]="loading">
+
+    <div class="hero">
+      <div class="hero-year">{{ data.year }}</div>
+      <div class="hero-group">{{ data.groupName }}</div>
+    </div>
+
+    <div class="state" *ngIf="isEmpty">
+      <ion-icon name="sparkles-outline"></ion-icon>
+      <p>Encara no hi ha res a comptar de {{ data.year }}.</p>
+    </div>
+
+    <!-- Xifres del grup -->
+    <div class="totals" *ngIf="data.totals.length > 0">
+      <div class="total" *ngFor="let t of data.totals">
+        <div class="total-value">{{ t.value }}</div>
+        <div class="total-label">{{ t.label }}</div>
+      </div>
+    </div>
+
+    <!-- Una targeta per categoria; només n'hi ha si algú hi ha participat -->
+    <div class="category" *ngFor="let c of data.categories">
+      <div class="category-title">{{ c.title }}</div>
+
+      <div class="winners">
+        <div class="winner" *ngFor="let w of c.winners" [class.clickable]="w.eventId" (click)="openEvent(w)">
+          <img *ngIf="c.key === 'photo' && w.photoUrl" [src]="w.photoUrl" alt="" class="winner-photo">
+          <app-avatar *ngIf="c.key !== 'photo' && c.key !== 'busiest_month'"
+                      [name]="w.name" [photo]="w.photoUrl" [size]="64"></app-avatar>
+          <div class="winner-name" [class.big]="c.key === 'busiest_month'">{{ w.name }}</div>
+        </div>
+      </div>
+
+      <div class="category-value"><b>{{ c.value }}</b> {{ c.unit }}</div>
+    </div>
+
+  </div>
+</ion-content>
