@@ -1,12 +1,15 @@
 .group-content {
-  --background: #f5f5f5;
+  --background: var(--lore-bg);
 }
 
-.group-selector {
-  --color: #111;
+// The name of the group in the header: only a label (the group is changed from Perfil).
+.group-label {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  color: #111;
   font-size: 14px;
   font-weight: 600;
-  text-transform: none;
 }
 
 .group-selector-photo {
@@ -27,7 +30,7 @@
   justify-content: center;
   padding: 60px 32px;
   text-align: center;
-  color: #999;
+  color: #6b6b6b;
 
   ion-icon {
     font-size: 48px;
@@ -59,12 +62,13 @@
 }
 
 .chat-btn {
+  position: relative;
   flex-shrink: 0;
   width: 50px;
   height: 50px;
   border: 0;
   border-radius: 50%;
-  background: #111;
+  background: var(--lore-accent);
   color: #fff;
   display: flex;
   align-items: center;
@@ -72,15 +76,34 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
 
   ion-icon { font-size: 26px; }
-  &:active { background: #333; }
+  &:active { background: var(--lore-accent-press); }
+}
+
+// Red counter on the corner of the chat button: unread messages.
+.chat-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 11px;
+  border: 2px solid var(--lore-bg);
+  background: #d32f2f;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
 }
 
 .group-photo {
   position: relative;
-  width: 220px;
-  height: 220px;
-  border-radius: 40px;
-  background: #111;
+  width: 170px;
+  height: 170px;
+  border-radius: 32px;
+  background: var(--lore-accent);
   color: #fff;
   display: flex;
   align-items: center;
@@ -92,13 +115,13 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    border-radius: 40px;
+    border-radius: 32px;
     display: block;
   }
 }
 
 .group-photo-initial {
-  font-size: 92px;
+  font-size: 72px;
   font-weight: 700;
 }
 
@@ -163,7 +186,7 @@
   border-bottom: 3px solid transparent;
   margin-bottom: -1px;
   background: transparent;
-  color: #999;
+  color: #6b6b6b;
   font-size: 14px;
   font-weight: 600;
   text-transform: uppercase;
@@ -171,13 +194,13 @@
 
   &.active {
     color: #111;
-    border-bottom-color: #111;
+    border-bottom-color: var(--lore-accent);
   }
 }
 
 .tab-count {
   margin-left: 4px;
-  color: #bbb;
+  color: #757575;
   font-weight: 500;
 }
 
@@ -187,7 +210,7 @@
   align-items: center;
   padding: 48px 32px;
   text-align: center;
-  color: #999;
+  color: #6b6b6b;
 
   ion-icon { font-size: 44px; margin-bottom: 12px; color: #ccc; }
   p { margin: 2px 0; font-size: 14px; }
@@ -205,13 +228,13 @@
 .adopt-rule {
   margin: 4px 0 12px;
   font-size: 12px;
-  color: #999;
+  color: #6b6b6b;
   line-height: 1.4;
 }
 
 .adopt-vote-card {
   background: #fff;
-  border: 1px solid #111;
+  border: 1px solid var(--lore-accent);
   margin: 0 12px 8px;
   border-radius: 12px;
   padding: 12px;
@@ -228,7 +251,7 @@
 .adopt-vote-meta {
   margin: 8px 0 10px;
   font-size: 12px;
-  color: #999;
+  color: #6b6b6b;
   line-height: 1.4;
 }
 
@@ -243,7 +266,7 @@
   color: #333;
   font-weight: 600;
 
-  &.chosen { background: #111; border-color: #111; color: #fff; }
+  &.chosen { background: var(--lore-accent); border-color: var(--lore-accent); color: #fff; }
 }
 
 // ---------- Adoptees ----------
@@ -289,33 +312,31 @@
   font-weight: 600;
   color: #333;
 
-  .rank { color: #aaa; margin-right: 4px; }
+  .rank { color: #6b6b6b; margin-right: 4px; }
 }
 
 .adoptee-actions {
   flex-shrink: 0;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
 }
 
-.action-btn {
+// One button per adoptee; the kinds of points are chosen in the sheet it opens.
+.score-btn {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 112px;
-  height: 30px;
-  padding: 0 10px;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 8px;
-  background: #111;
+  border-radius: 10px;
+  background: var(--lore-accent);
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 
-  b { font-size: 12px; color: #ffd24d; }
-  &:active { background: #333; }
+  ion-icon { font-size: 16px; }
+  &:active { background: var(--lore-accent-press); }
   &:disabled { opacity: 0.5; }
 }
 
@@ -366,15 +387,15 @@
 .section-title {
   font-size: 12px;
   font-weight: 600;
-  color: #999;
+  color: #6b6b6b;
   text-transform: uppercase;
   letter-spacing: 1px;
   padding: 16px 16px 8px;
 }
 
 .invite-btn {
-  --color: #333;
-  --border-color: #ddd;
+  --color: var(--lore-accent);
+  --border-color: var(--lore-accent);
 }
 
 .member-card {
@@ -403,7 +424,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #111;
+  background: var(--lore-accent);
   color: #fff;
   font-size: 17px;
   font-weight: 700;
@@ -443,7 +464,7 @@
 }
 
 .modal-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
   z-index: 1000;
@@ -456,7 +477,7 @@
   border-radius: 20px 20px 0 0;
   padding: 24px 20px 40px;
   width: 100%;
-  max-height: 85vh;
+  max-height: 100%;
   overflow-y: auto;
 }
 
@@ -497,7 +518,7 @@
 }
 
 .save-btn {
-  --background: #111;
+  --background: var(--lore-accent);
   --border-radius: 12px;
   margin-top: 16px;
   height: 50px;
@@ -518,7 +539,7 @@
   margin-bottom: 8px;
   font-size: 12px;
   font-weight: 600;
-  color: #999;
+  color: #6b6b6b;
   text-transform: uppercase;
   letter-spacing: 1px;
 
@@ -556,6 +577,6 @@
 
   ion-icon { font-size: 22px; }
   &:disabled { opacity: 0.4; }
-  &.accept { background: #111; color: #fff; }
+  &.accept { background: var(--lore-accent); color: #fff; }
   &.reject { background: #f0f0f0; color: #555; }
 }

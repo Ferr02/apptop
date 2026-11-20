@@ -6,7 +6,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
   template: `
     <span class="avatar" [class.rounded]="shape === 'rounded'"
           [style.width.px]="size" [style.height.px]="size" [style.fontSize.px]="size * 0.45">
-      <img *ngIf="photo" [src]="photo" alt="">
+      <img *ngIf="photo" [src]="photo" alt="" [style.transform]="zoom !== 1 ? 'scale(' + zoom + ')' : null">
       <ng-container *ngIf="!photo">{{ initial }}</ng-container>
     </span>
   `,
@@ -17,7 +17,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
       align-items: center;
       justify-content: center;
       border-radius: 50%;
-      background: #111;
+      background: var(--lore-accent);
       color: #fff;
       font-weight: 700;
       overflow: hidden;
@@ -34,6 +34,8 @@ export class AvatarComponent {
   @Input() photo: string | null | undefined = null;
   @Input() size = 40;
   @Input() shape: 'circle' | 'rounded' = 'circle';
+  /** Magnifies the picture inside its box (the box crops it), to show only the centre of the photo. */
+  @Input() zoom = 1;
 
   get initial(): string {
     return (this.name ?? '').charAt(0).toUpperCase();

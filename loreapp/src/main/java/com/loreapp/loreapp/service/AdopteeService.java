@@ -16,6 +16,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class AdopteeService {
@@ -37,10 +38,7 @@ public class AdopteeService {
         LoreGroup group = groupService.getGroupEntity(groupId);
         requireMember(email, group);
 
-        Map<Long, Long> points = new HashMap<>();
-        for (Object[] row : actionRepository.pointsByAdoptee(group)) {
-            points.put((Long) row[0], ((Number) row[1]).longValue());
-        }
+        Map<Long, Long> points = pointsByAdoptee(group);
         Map<Long, String> names = displayNames.names(group);
         return adopteeRepository.findByGroup(group).stream()
             .map(a -> toResponse(a, points.getOrDefault(a.getId(), 0L), names))
@@ -48,6 +46,24 @@ public class AdopteeService {
                 .thenComparing(AdopteeResponse::createdAt)
                 .thenComparing(AdopteeResponse::id))
             .toList();
+    }
+
+    /** Name of the group's leading adoptee (most points; ties: the oldest adoption), or empty if it has none. */
+    public Optional<String> topName(LoreGroup group) {
+        Map<Long, Long> points = pointsByAdoptee(group);
+        return adopteeRepository.findByGroup(group).stream()
+            .max(Comparator.comparingLong((Adoptee a) -> points.getOrDefault(a.getId(), 0L))
+                .thenComparing(Comparator.comparing(Adoptee::getCreatedAt).reversed())
+                .thenComparing(Comparator.comparing(Adoptee::getId).reversed()))
+            .map(Adoptee::getName);
+    }
+
+    private Map<Long, Long> pointsByAdoptee(LoreGroup group) {
+        Map<Long, Long> points = new HashMap<>();
+        for (Object[] row : actionRepository.pointsByAdoptee(group)) {
+            points.put((Long) row[0], ((Number) row[1]).longValue());
+        }
+        return points;
     }
 
     /** Sighting (+1), interaction (+2) or masterclass (+3). Returns the adoptee with its new total. */

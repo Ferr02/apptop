@@ -94,7 +94,9 @@ export class ChatPage {
     yesterday.setDate(today.getDate() - 1);
     if (date.toDateString() === today.toDateString()) return 'Avui';
     if (date.toDateString() === yesterday.toDateString()) return 'Ahir';
-    return date.toLocaleDateString('ca', { weekday: 'long', day: 'numeric', month: 'long' });
+    // Only the first letter in capitals ("Dimarts, 10 de novembre"), not every word.
+    const label = date.toLocaleDateString('ca', { weekday: 'long', day: 'numeric', month: 'long' });
+    return label.charAt(0).toUpperCase() + label.slice(1);
   }
 
   private dayKey(message: any): string {

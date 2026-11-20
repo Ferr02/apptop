@@ -3,7 +3,6 @@
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/tabs/tab1"></ion-back-button>
     </ion-buttons>
-    <ion-title>{{ event?.title }}</ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -18,6 +17,20 @@
         <ion-icon name="person-circle-outline"></ion-icon>
         Creat per {{ event.createdByUsername }}
       </div>
+      <!-- Cors de totes les fotos de l'event, de tots els membres -->
+      <div class="event-hearts">
+        <ion-icon name="heart"></ion-icon>
+        <b>{{ event.totalHearts || 0 }}</b> {{ event.totalHearts === 1 ? 'cor' : 'cors' }} en total
+      </div>
+      <!-- Cançó de l'event: només s'avisa si n'hi ha -->
+      <div class="event-music" *ngIf="event.music">
+        <ion-icon name="musical-notes-outline"></ion-icon>
+        <span>{{ event.music.title }} · {{ event.music.artist }}</span>
+      </div>
+      <button type="button" class="music-add-btn" *ngIf="event.canSetMusic" (click)="openMusicPicker()">
+        <ion-icon name="musical-notes-outline"></ion-icon>
+        {{ event.music ? 'Canviar la cançó' : 'Afegir una cançó' }}
+      </button>
     </div>
 
     <div class="photos-card">
@@ -26,6 +39,10 @@
       <div class="photo-grid">
         <button class="photo-tile" *ngFor="let m of media; let i = index" (click)="openViewer(i)">
           <img [src]="m.thumbUrl" alt="" loading="lazy">
+          <!-- Total de cors de la foto; ple i roig si n'has posat algun tu -->
+          <span class="tile-hearts" *ngIf="m.totalHearts > 0 || m.myHearts > 0" [class.mine]="m.myHearts > 0">
+            <ion-icon [name]="m.myHearts > 0 ? 'heart' : 'heart-outline'"></ion-icon>{{ m.totalHearts }}
+          </span>
           <span class="tile-comments" *ngIf="m.commentCount > 0">
             <ion-icon name="chatbubble"></ion-icon>{{ m.commentCount }}
           </span>
@@ -103,15 +120,38 @@
   </ion-toolbar>
 </ion-footer>
 
+<!-- Triar la cançó de l'event (només qui l'ha creat, fins a 48 h després) -->
+<div class="music-overlay" *ngIf="showMusicPicker" (click)="showMusicPicker = false">
+  <div class="music-sheet" (click)="$event.stopPropagation()">
+    <div class="music-sheet-head">
+      <h2>Cançó de l'event</h2>
+      <button type="button" class="music-close" (click)="showMusicPicker = false" aria-label="Tancar">
+        <ion-icon name="close-outline"></ion-icon>
+      </button>
+    </div>
+    <app-music-picker [selected]="pendingSong" [removable]="false" (selectedChange)="onMusicChosen($event)"></app-music-picker>
+    <p class="music-status" *ngIf="savingMusic">Guardant...</p>
+    <p class="music-status error" *ngIf="musicError">{{ musicError }}</p>
+    <p class="music-hint">Sona en veure les fotos. Només es pot triar o canviar fins a 48 hores després de crear l'event.</p>
+  </div>
+</div>
+
 <!-- Visor de fotos: foto a pantalla gran i els seus comentaris -->
 <div class="viewer" *ngIf="current">
   <div class="viewer-top">
-    <button class="viewer-btn" (click)="closeViewer()"><ion-icon name="close-outline"></ion-icon></button>
+    <span class="viewer-side">
+      <button class="viewer-btn" (click)="closeViewer()"><ion-icon name="close-outline"></ion-icon></button>
+    </span>
     <span class="viewer-counter">{{ viewerIndex! + 1 }} / {{ media.length }}</span>
-    <button class="viewer-btn" *ngIf="current.canDelete" (click)="confirmDelete()">
-      <ion-icon name="trash-outline"></ion-icon>
-    </button>
-    <span class="viewer-btn" *ngIf="!current.canDelete"></span>
+    <span class="viewer-side end">
+      <button class="viewer-btn" *ngIf="event?.music" (click)="toggleMute()"
+              [attr.aria-label]="musicMuted ? 'Activar la música' : 'Silenciar la música'">
+        <ion-icon [name]="musicMuted ? 'volume-mute-outline' : 'volume-high-outline'"></ion-icon>
+      </button>
+      <button class="viewer-btn" *ngIf="current.canDelete" (click)="confirmDelete()">
+        <ion-icon name="trash-outline"></ion-icon>
+      </button>
+    </span>
   </div>
 
   <div class="viewer-image" (touchstart)="onSwipeStart($event)" (touchend)="onSwipeEnd($event)">
@@ -126,6 +166,24 @@
 
   <div class="viewer-panel">
     <div class="viewer-meta">Pujada per {{ current.uploadedBy }}</div>
+
+    <!-- Els meus cors (1 o 2) i el total entre tots -->
+    <div class="viewer-hearts">
+      <div class="heart-buttons" role="group" aria-label="Els teus cors">
+        <button type="button" class="heart-btn" [class.on]="current.myHearts >= 1" [disabled]="savingHeart"
+                (click)="setHearts(1)" aria-label="Posar un cor">
+          <ion-icon [name]="current.myHearts >= 1 ? 'heart' : 'heart-outline'"></ion-icon>
+        </button>
+        <button type="button" class="heart-btn" [class.on]="current.myHearts >= 2" [disabled]="savingHeart"
+                (click)="setHearts(2)" aria-label="Posar dos cors">
+          <ion-icon [name]="current.myHearts >= 2 ? 'heart' : 'heart-outline'"></ion-icon>
+        </button>
+      </div>
+      <div class="heart-numbers">
+        <span>Els teus: <b>{{ current.myHearts }}</b></span>
+        <span>Total: <b>{{ current.totalHearts }}</b></span>
+      </div>
+    </div>
     <div class="viewer-comments">
       <div class="viewer-empty" *ngIf="viewerComments.length === 0">Cap comentari encara</div>
       <div class="viewer-comment" *ngFor="let c of viewerComments">

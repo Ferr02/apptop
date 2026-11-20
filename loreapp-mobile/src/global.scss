@@ -31,18 +31,48 @@
  */
 :root {
   color-scheme: light;
+
+  /* Base values of the look. New styles should use these instead of writing the colour again. */
+  --lore-ink: #111;        /* text */
+  --lore-ink-soft: #333;
+  --lore-muted: #6b6b6b;   /* secondary text: 4.5:1 or more on white */
+
+  /* Blue look: the pages are light blue, the cards and labels stay white, and what used to be black (buttons, the
+     timeline line, own chat bubbles) is a medium-dark blue. Change the palette here. */
+  --lore-bg: #eaf2fc;            /* page background */
+  --lore-accent: #1f5fbf;        /* buttons, line, markers, selected things */
+  --lore-accent-press: #174b99;  /* the same, while pressed */
+  --lore-band: #dbe8f8;          /* the darker month on the timeline */
+  --lore-behind: #cfe0f4;        /* timeline cards hidden behind another one */
+  --lore-tick: #a6bfdf;          /* the weekly ticks of the timeline */
+  --lore-chat-bg: #e0ebf9;       /* the chat page */
+  --lore-radius-sm: 8px;
+  --lore-radius: 12px;
+  --lore-radius-lg: 20px;
 }
 
-/* Header title of the four tabs: the small app mark first, then the title a bit further to the right. */
+/* Secondary buttons (outline): one look everywhere, with a blue border instead of Ionic's pale grey. */
+ion-button[fill='outline'] {
+  --border-color: var(--lore-accent);
+  --color: var(--lore-accent);
+  --border-width: 1.5px;
+  --border-radius: 10px;
+}
+
+/* Header of the four tabs: the app icon (the whole icon, with a thin blue outline so its shape shows on the
+   white bar), then the title. */
 .brand-title {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding-left: 6px;
+  gap: 10px;
+  padding-left: 4px;
 }
 
 .brand-icon {
-  height: 26px;
-  width: auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--lore-accent);
+  border-radius: 22%;
   flex-shrink: 0;
+  display: block;
 }

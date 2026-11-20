@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AlertController } from '@ionic/angular/lazy';
 import { EventService } from '../../services/event.service';
@@ -14,7 +14,7 @@ const SWIPE_MIN_PX = 50;
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager
 })
-export class EventDetailPage implements OnInit {
+export class EventDetailPage implements OnInit, OnDestroy {
   readonly maxPhotos = MAX_PHOTOS;
 
   event: any = null;
@@ -29,6 +29,14 @@ export class EventDetailPage implements OnInit {
   viewerComments: any[] = [];
   viewerComment = '';
   private swipeStartX = 0;
+
+  // The event's song (a 30 s clip) plays, in a loop, while the photo viewer is open.
+  musicMuted = false;
+  showMusicPicker = false;
+  pendingSong: any = null;
+  savingMusic = false;
+  musicError = '';
+  private audio: HTMLAudioElement | null = null;
 
   constructor(
     private route: ActivatedRoute,
@@ -76,6 +84,30 @@ export class EventDetailPage implements OnInit {
     });
   }
 
+  // ---------- Hearts ----------
+
+  savingHeart = false;
+
+  /**
+   * Tap the first heart for one, the second for two. Tapping the heart you already reached takes one away, so a heart
+   * that was given can also be taken back.
+   */
+  setHearts(count: 1 | 2) {
+    const photo = this.current;
+    if (!photo || this.savingHeart) return;
+    const hearts = photo.myHearts === count ? count - 1 : count;
+    this.savingHeart = true;
+    this.eventService.setHearts(photo.id, hearts).subscribe({
+      next: (r) => {
+        photo.myHearts = r.myHearts;
+        photo.totalHearts = r.totalHearts;
+        if (this.event) this.event.totalHearts = r.eventHearts;
+        this.savingHeart = false;
+      },
+      error: () => { this.savingHeart = false; }
+    });
+  }
+
   // ---------- Photos ----------
 
   async onFilesSelected(ev: Event) {
@@ -115,12 +147,69 @@ export class EventDetailPage implements OnInit {
   openViewer(index: number) {
     this.viewerIndex = index;
     this.loadViewerComments();
+    this.startMusic();   // opening the viewer is a tap, so the phone lets the sound start
   }
 
   closeViewer() {
     this.viewerIndex = null;
     this.viewerComments = [];
     this.viewerComment = '';
+    this.stopMusic();
+  }
+
+  // ---------- Music ----------
+
+  private startMusic() {
+    const song = this.event?.music;
+    if (!song) return;
+    if (!this.audio) {
+      this.audio = new Audio(song.previewUrl);
+      this.audio.loop = true;
+    }
+    this.audio.muted = this.musicMuted;
+    this.audio.play().catch(() => { /* the phone refused to play: the person can still use the rest */ });
+  }
+
+  private stopMusic() {
+    if (!this.audio) return;
+    this.audio.pause();
+    this.audio.currentTime = 0;
+  }
+
+  toggleMute() {
+    this.musicMuted = !this.musicMuted;
+    if (this.audio) this.audio.muted = this.musicMuted;
+  }
+
+  // Leaving the page (back button, another tab) must silence it; coming back with the viewer open resumes it.
+  ionViewWillLeave() { this.stopMusic(); }
+  ionViewWillEnter() { if (this.viewerIndex !== null) this.startMusic(); }
+  ngOnDestroy() { this.stopMusic(); this.audio = null; }
+
+  openMusicPicker() {
+    this.musicError = '';
+    this.pendingSong = null;
+    this.showMusicPicker = true;
+  }
+
+  onMusicChosen(song: any) {
+    if (!song || !this.event || this.savingMusic) return;
+    this.pendingSong = song;
+    this.savingMusic = true;
+    this.musicError = '';
+    this.eventService.setMusic(this.event.id, song.trackId).subscribe({
+      next: (updated) => {
+        this.event = updated;
+        this.audio = null;   // the next time the viewer opens it plays the new song
+        this.savingMusic = false;
+        this.showMusicPicker = false;
+      },
+      error: (err) => {
+        this.musicError = apiErrorMessage(err, 'No s\'ha pogut guardar la cançó');
+        this.pendingSong = null;   // back to the search so another song can be chosen
+        this.savingMusic = false;
+      }
+    });
   }
 
   step(direction: 1 | -1) {

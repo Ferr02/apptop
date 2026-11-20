@@ -43,8 +43,9 @@ public class GroupController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<GroupResponse> getGroup(@PathVariable Long id) {
-        return ResponseEntity.ok(groupService.getGroup(id));
+    public ResponseEntity<GroupResponse> getGroup(
+            @AuthenticationPrincipal UserDetails userDetails, @PathVariable Long id) {
+        return ResponseEntity.ok(groupService.getGroup(userDetails.getUsername(), id));
     }
 
     @GetMapping("/{id}/members")

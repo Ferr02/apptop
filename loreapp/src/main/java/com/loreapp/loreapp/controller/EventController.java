@@ -2,6 +2,7 @@ package com.loreapp.loreapp.controller;
 
 import com.loreapp.loreapp.dto.request.CreateCommentRequest;
 import com.loreapp.loreapp.dto.request.CreateEventRequest;
+import com.loreapp.loreapp.dto.request.SetEventMusicRequest;
 import com.loreapp.loreapp.dto.response.CommentResponse;
 import com.loreapp.loreapp.dto.response.EventResponse;
 import com.loreapp.loreapp.service.EventService;
@@ -40,6 +41,15 @@ public class EventController {
             @AuthenticationPrincipal UserDetails userDetails,
             @PathVariable Long eventId) {
         return ResponseEntity.ok(eventService.getEvent(userDetails.getUsername(), eventId));
+    }
+
+    /** Sets the event's song: only its creator, and only during the first 48 hours. */
+    @PutMapping("/events/{eventId}/music")
+    public ResponseEntity<EventResponse> setMusic(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @PathVariable Long eventId,
+            @RequestBody @Valid SetEventMusicRequest request) {
+        return ResponseEntity.ok(eventService.setMusic(userDetails.getUsername(), eventId, request.trackId()));
     }
 
     @PostMapping("/events/{eventId}/comments")

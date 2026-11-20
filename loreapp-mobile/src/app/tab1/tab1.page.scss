@@ -1,12 +1,15 @@
 .timeline-content {
-  --background: #f5f5f5;
+  --background: var(--lore-bg);
 }
 
-.group-selector {
-  --color: #111;
+// The name of the group in the header: only a label (the group is changed from Perfil).
+.group-label {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  color: #111;
   font-size: 14px;
   font-weight: 600;
-  text-transform: none;
 }
 
 .group-selector-photo {
@@ -27,7 +30,7 @@
   justify-content: center;
   padding: 60px 32px;
   text-align: center;
-  color: #999;
+  color: #6b6b6b;
 
   ion-icon {
     font-size: 48px;
@@ -42,14 +45,28 @@
 
 $line-width: 4px;
 $connector: 16px;   // gap between the line and the first lane
-$lane-gap: 6px;     // gap between the two lanes of a side
-$edge: 8px;         // margin to the screen edge
+// There are no margins between cards or to the screen edge: the inner card is widened by $lane-gap (it fills the space
+// that used to separate the two lanes) and the outer card by $edge (it reaches the screen edge). Where each card starts
+// does not change, and neither does its height, which comes from the base width --card-w.
+$lane-gap: 6px;
+$edge: 8px;
 
 .timeline {
   position: relative;
   width: 100%;
-  // Two cards side by side fit between the line and the screen edge.
-  --card-w: calc((50% - #{$connector} - #{$lane-gap} - #{$edge}) / 2);
+  // Base width of a card. In vw (not %) so it also works for the height, where a percentage would refer to the
+  // height of the container.
+  --card-w: calc((50vw - #{$connector} - #{$lane-gap} - #{$edge}) / 2);
+}
+
+// Background of each month: the page colour, and every other month a slightly darker grey.
+.tl-month {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+
+  &.shaded { background: var(--lore-band); }
 }
 
 .tl-line {
@@ -58,7 +75,7 @@ $edge: 8px;         // margin to the screen edge
   bottom: 0;
   width: $line-width;
   transform: translateX(-50%);
-  background: #222;
+  background: var(--lore-accent);
   border-radius: 2px;
 }
 
@@ -68,7 +85,7 @@ $edge: 8px;         // margin to the screen edge
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #000;
+  background: var(--lore-accent);
   transform: translate(-50%, -50%);
   z-index: 3;
 }
@@ -83,7 +100,7 @@ $edge: 8px;         // margin to the screen edge
     position: absolute;
     left: 12px;
     top: 4px;
-    color: #999;
+    color: #6b6b6b;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.5px;
@@ -94,7 +111,7 @@ $edge: 8px;         // margin to the screen edge
   position: absolute;
   left: 50%;
   height: 3px;
-  background: #222;
+  background: var(--lore-accent);
   border-radius: 2px;
   transform: translateX(-50%);
   pointer-events: none;
@@ -102,6 +119,31 @@ $edge: 8px;         // margin to the screen edge
 }
 
 // Stays at the top of the screen when "today" has scrolled away; tapping it goes back to the present.
+.tl-fab {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--lore-accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  z-index: 30;
+
+  ion-icon { font-size: 30px; }
+
+  &.left {
+    right: auto;
+    left: 16px;
+    ion-icon { font-size: 26px; }
+  }
+}
+
 .tl-today-pin {
   position: absolute;
   top: 6px;            // the centre stays at the same height as before
@@ -110,12 +152,12 @@ $edge: 8px;         // margin to the screen edge
   height: 34px;
   transform: translateX(-50%);   // exactly over the line, which is centred the same way
   border-radius: 50%;
-  background: #000;
+  background: var(--lore-accent);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 0 4px #f5f5f5, 0 2px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
   cursor: pointer;
   z-index: 20;
 
@@ -127,7 +169,7 @@ $edge: 8px;         // margin to the screen edge
   left: 50%;
   width: 14px;
   height: 2px;
-  background: #b5b5b5;
+  background: var(--lore-tick);
   transform: translate(-50%, -50%);
   z-index: 1;
 }
@@ -138,13 +180,14 @@ $edge: 8px;         // margin to the screen edge
   width: 12px;
   height: 12px;
   border-radius: 3px;
-  background: #000;
-  border: 2px solid #f5f5f5;
+  background: var(--lore-accent);
+  border: 2px solid var(--lore-bg);
   transform: translate(-50%, -50%);
   z-index: 2;
   transition: transform 0.4s ease;
 
-  &.active { transform: translate(-50%, -50%) scale(1.5); }
+  // Same size for every event that is shown; only the ones hidden behind another card are a bit smaller.
+  &.small { transform: translate(-50%, -50%) scale(0.72); }
 }
 
 // Distance from the line to the near edge of a card: lane 0 is next to the line, lane 1 further out.
@@ -159,17 +202,18 @@ $edge: 8px;         // margin to the screen edge
   left: 50%;
   width: var(--reach);
   height: 2px;
-  background: #222;
+  background: var(--lore-accent);
   transform: translateY(-50%);
 
   &.left { left: calc(50% - var(--reach)); }
 }
 
 .tl-card {
+  --card-wide: calc(var(--card-w) + #{$lane-gap});   // inner lane: takes the gap that separated the two lanes
   position: absolute;
   left: calc(50% + var(--reach));
-  width: var(--card-w);
-  aspect-ratio: 1 / 0.82;   // height = 82% of the width (CARD_HEIGHT_RATIO in the ts)
+  width: var(--card-wide);
+  height: calc(var(--card-w) * 0.82);   // 82% of the base width (CARD_HEIGHT_RATIO in the ts), not of the wider card
   transform: translateY(-50%);
   background: #fff;
   border-radius: 8px;
@@ -178,8 +222,11 @@ $edge: 8px;         // margin to the screen edge
   cursor: pointer;
   transition: background 0.6s ease;
 
+  // Outer lane: takes the margin to the screen edge.
+  &.lane1 { --card-wide: calc(var(--card-w) + #{$edge}); }
+
   // Cards partly hidden by the one in front.
-  &.behind { background: #ececec; }
+  &.behind { background: var(--lore-behind); }
 
   &.left {
     left: auto;
@@ -222,7 +269,7 @@ $edge: 8px;         // margin to the screen edge
     background: #ddd;
     transition: background 0.6s ease;
 
-    &.on { background: #222; }
+    &.on { background: var(--lore-accent); }
   }
 }
 
@@ -247,7 +294,7 @@ $edge: 8px;         // margin to the screen edge
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.2));
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.36));
   }
 }
 
@@ -264,7 +311,7 @@ $edge: 8px;         // margin to the screen edge
 .tl-card-date {
   font-size: 9px;
   line-height: 11px;
-  color: #999;
+  color: #6b6b6b;
   text-transform: uppercase;
   letter-spacing: 0.2px;
   margin-bottom: 2px;
@@ -287,29 +334,25 @@ $edge: 8px;         // margin to the screen edge
   left: calc(50% + 24px);
   right: 16px;
   font-size: 13px;
-  color: #999;
+  color: #6b6b6b;
   line-height: 1.5;
 
   strong { color: #333; }
 }
 
 /* Modal crear event */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.5);
-  z-index: 1000;
-  display: flex;
-  align-items: flex-end;
+// Full-screen "pop-up": covers the header and the tab bar.
+ion-modal.event-modal {
+  --width: 100%;
+  --height: 100%;
+  --border-radius: 0;
 }
+
+.event-modal-content { --background: #fff; }
 
 .modal-card {
   background: #fff;
-  border-radius: 20px 20px 0 0;
-  padding: 24px 20px 40px;
-  width: 100%;
-  max-height: 85vh;
-  overflow-y: auto;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(32px + env(safe-area-inset-bottom, 0px));
 }
 
 .modal-header {
@@ -360,14 +403,14 @@ $edge: 8px;         // margin to the screen edge
   border: 2px solid transparent;
 
   &.selected {
-    background: #111;
+    background: var(--lore-accent);
     color: #fff;
-    border-color: #111;
+    border-color: var(--lore-accent);
   }
 }
 
 .hint-inline {
-  color: #aaa;
+  color: #6b6b6b;
   font-size: 12px;
 }
 
@@ -404,7 +447,7 @@ $edge: 8px;         // margin to the screen edge
   }
 
   &.add {
-    background: #f5f5f5;
+    background: var(--lore-bg);
     border: 2px dashed #ccc;
     color: #666;
     cursor: pointer;
@@ -444,7 +487,7 @@ $edge: 8px;         // margin to the screen edge
   left: 12px;
   right: 12px;
   z-index: 30;
-  background: #111;
+  background: var(--lore-accent);
   color: #fff;
   font-size: 13px;
   line-height: 1.4;
@@ -454,10 +497,16 @@ $edge: 8px;         // margin to the screen edge
 }
 
 .save-btn {
-  --background: #111;
+  --background: var(--lore-accent);
   --border-radius: 12px;
   margin-top: 16px;
   height: 50px;
   font-size: 15px;
   font-weight: 600;
+}
+
+// Visualization mode: no header, so the content keeps clear of the status bar and the gesture bar.
+.timeline-content.view-mode {
+  --padding-top: var(--ion-safe-area-top, 0px);
+  --padding-bottom: var(--ion-safe-area-bottom, 0px);
 }

@@ -3,8 +3,8 @@ import { GroupService } from './group.service';
 
 /**
  * Votes waiting for my answer, in all my groups: nicknames and adoptions. The "Perfil" tab shows a badge with the
- * count and the profile page lists them. There are no push notifications, so the app simply asks the server every
- * now and then. Every item carries a `kind` ('nickname' or 'adoptee') so the page knows how to draw it.
+ * count and the profile page lists them. Votes do not send push notifications yet, so the app simply asks the
+ * server every now and then. Every item carries a `kind` ('nickname' or 'adoptee') so the page knows how to draw it.
  */
 @Injectable({ providedIn: 'root' })
 export class VoteNoticeService {

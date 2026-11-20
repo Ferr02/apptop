@@ -8,6 +8,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * {@code music} is null when the event has no song. {@code canSetMusic} tells the viewer whether they may still
+ * choose the song: only who created the event, and only during the first 48 hours after creating it.
+ */
 public record EventResponse(
     Long id,
     String title,
@@ -18,11 +22,20 @@ public record EventResponse(
     List<AdopteeSummaryResponse> adoptees,
     LocalDateTime createdAt,
     String coverUrl,
-    int mediaCount
+    int mediaCount,
+    MusicResponse music,
+    boolean canSetMusic,
+    long totalHearts
 ) {
-    /** {@code names}: the group's active nicknames, from DisplayNameService.names. */
+    /**
+     * {@code names}: the group's active nicknames, from DisplayNameService.names. {@code totalHearts}: the hearts of all
+     * the event's photos together.
+     */
     public static EventResponse from(Event event, String coverUrl, int mediaCount, MediaStorage storage,
-                                     Map<Long, String> names) {
+                                     Map<Long, String> names, boolean canSetMusic, long totalHearts) {
+        MusicResponse music = event.getMusicTrackId() == null ? null : new MusicResponse(
+            event.getMusicTrackId(), event.getMusicTitle(), event.getMusicArtist(),
+            event.getMusicCoverUrl(), event.getMusicPreviewUrl(), event.getMusicLink());
         return new EventResponse(
             event.getId(),
             event.getTitle(),
@@ -34,7 +47,10 @@ public record EventResponse(
             event.getAdoptees().stream().map(a -> AdopteeSummaryResponse.from(a, storage)).toList(),
             event.getCreatedAt(),
             coverUrl,
-            mediaCount
+            mediaCount,
+            music,
+            canSetMusic,
+            totalHearts
         );
     }
 }

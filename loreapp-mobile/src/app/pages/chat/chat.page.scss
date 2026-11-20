@@ -1,5 +1,5 @@
 .chat-content {
-  --background: #ececec;
+  --background: var(--lore-chat-bg);
 }
 
 .chat-state {
@@ -8,7 +8,7 @@
   align-items: center;
   padding: 80px 32px;
   text-align: center;
-  color: #999;
+  color: #6b6b6b;
 
   ion-icon { font-size: 48px; margin-bottom: 12px; color: #ccc; }
   p { margin: 3px 0; font-size: 14px; }
@@ -46,7 +46,6 @@
     color: #666;
     font-size: 11px;
     font-weight: 600;
-    text-transform: capitalize;
   }
 }
 
@@ -83,7 +82,7 @@
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
 
   .mine & {
-    background: #111;
+    background: var(--lore-accent);
     color: #fff;
   }
 }
@@ -98,7 +97,7 @@
 .time {
   margin-left: 8px;
   font-size: 10px;
-  color: #aaa;
+  color: #6b6b6b;
   float: right;
   margin-top: 6px;
 
@@ -143,7 +142,7 @@
   height: 40px;
   border: 0;
   border-radius: 50%;
-  background: #111;
+  background: var(--lore-accent);
   color: #fff;
   display: flex;
   align-items: center;

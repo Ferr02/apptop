@@ -43,7 +43,7 @@ export class SelectedGroupService {
   }
 
   /** Shows the list of groups; resolves to true if a different group was chosen. */
-  async pick(): Promise<boolean> {
+  async pick(onCreate?: () => void): Promise<boolean> {
     let changed = false;
     const sheet = await this.actionSheetCtrl.create({
       header: 'Tria un grup',
@@ -55,6 +55,7 @@ export class SelectedGroupService {
             this.select(g);
           }
         })),
+        ...(onCreate ? [{ text: '+ Crear un grup nou', handler: () => { setTimeout(onCreate); } }] : []),
         { text: 'Cancel·lar', role: 'cancel' }
       ]
     });

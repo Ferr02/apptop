@@ -2,35 +2,42 @@ package com.loreapp.loreapp.service;
 
 import com.loreapp.loreapp.dto.request.CreateCommentRequest;
 import com.loreapp.loreapp.dto.response.CommentResponse;
+import com.loreapp.loreapp.dto.response.HeartsResponse;
 import com.loreapp.loreapp.dto.response.MediaResponse;
 import com.loreapp.loreapp.entity.Comment;
 import com.loreapp.loreapp.entity.Event;
 import com.loreapp.loreapp.entity.EventMedia;
+import com.loreapp.loreapp.entity.PhotoHeart;
 import com.loreapp.loreapp.entity.User;
 import com.loreapp.loreapp.repository.CommentRepository;
 import com.loreapp.loreapp.repository.EventMediaRepository;
 import com.loreapp.loreapp.repository.EventRepository;
 import com.loreapp.loreapp.repository.GroupMemberRepository;
+import com.loreapp.loreapp.repository.PhotoHeartRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class MediaService {
 
     public static final int MAX_PER_EVENT = 10;
 
-    public record Summary(String coverUrl, int count) {}
+    /** The cover, the photo count and the hearts of all an event's photos together. */
+    public record Summary(String coverUrl, int count, long hearts) {}
 
     @Autowired private EventMediaRepository mediaRepository;
+    @Autowired private PhotoHeartRepository heartRepository;
     @Autowired private CommentRepository commentRepository;
     @Autowired private EventRepository eventRepository;
     @Autowired private GroupMemberRepository groupMemberRepository;
@@ -43,8 +50,48 @@ public class MediaService {
         Event event = eventAsMember(email, eventId);
         User viewer = userService.getByEmail(email);
         Map<Long, String> names = displayNames.names(event.getGroup());
-        return mediaRepository.findByEventOrderByIdAsc(event).stream()
-            .map(media -> toResponse(media, viewer, names)).toList();
+        List<EventMedia> photos = mediaRepository.findByEventOrderByIdAsc(event);
+
+        // The hearts of all the event's photos in one query: everybody's total and the viewer's own, per photo.
+        Map<Long, Long> totals = new HashMap<>();
+        Map<Long, Integer> mine = new HashMap<>();
+        if (!photos.isEmpty()) {
+            for (PhotoHeart h : heartRepository.findByMediaIn(photos)) {
+                totals.merge(h.getMedia().getId(), (long) h.getHearts(), Long::sum);
+                if (h.getUser().getId().equals(viewer.getId())) mine.put(h.getMedia().getId(), h.getHearts());
+            }
+        }
+        return photos.stream()
+            .map(media -> toResponse(media, viewer, names,
+                mine.getOrDefault(media.getId(), 0), totals.getOrDefault(media.getId(), 0L)))
+            .toList();
+    }
+
+    /**
+     * Sets the viewer's hearts on a photo: 1 or 2, or 0 to take them back. Any member of the group can give hearts, to
+     * any photo (their own included). Returns the new numbers so the screen can update.
+     */
+    @Transactional
+    public HeartsResponse setHearts(String email, Long mediaId, int hearts) {
+        if (hearts < 0 || hearts > PhotoHeart.MAX_HEARTS) {
+            throw new RuntimeException("Pots posar 1 o 2 cors");
+        }
+        EventMedia media = mediaAsMember(email, mediaId);
+        User user = userService.getByEmail(email);
+
+        Optional<PhotoHeart> existing = heartRepository.findByMediaAndUser(media, user);
+        if (hearts == 0) {
+            existing.ifPresent(heartRepository::delete);
+        } else {
+            PhotoHeart heart = existing.orElseGet(PhotoHeart::new);
+            heart.setMedia(media);
+            heart.setUser(user);
+            heart.setHearts(hearts);
+            heart.setUpdatedAt(LocalDateTime.now());
+            heartRepository.save(heart);
+        }
+        heartRepository.flush();
+        return new HeartsResponse(hearts, heartRepository.totalOfPhoto(media), heartRepository.totalOfEvent(media.getEvent()));
     }
 
     public List<MediaResponse> upload(String email, Long eventId, List<MultipartFile> files) {
@@ -94,7 +141,7 @@ public class MediaService {
             throw e;
         }
         Map<Long, String> names = displayNames.names(event.getGroup());
-        return saved.stream().map(media -> toResponse(media, uploader, names)).toList();
+        return saved.stream().map(media -> toResponse(media, uploader, names, 0, 0L)).toList();
     }
 
     @Transactional
@@ -105,6 +152,7 @@ public class MediaService {
             throw new RuntimeException("Només pot esborrar-la qui l'ha pujada o l'administrador del grup");
         }
         commentRepository.deleteByMedia(media);
+        heartRepository.deleteByMedia(media);
         mediaRepository.delete(media);
         storage.delete(media.getPublicId());   // if this fails the whole deletion is rolled back
     }
@@ -127,20 +175,25 @@ public class MediaService {
             displayNames.names(media.getEvent().getGroup()));
     }
 
-    /** Cover picture and photo count of each event, in one query, for the timeline. */
+    /** Cover picture, photo count and hearts of each event, in two queries, for the timeline. */
     public Map<Long, Summary> summaries(Collection<Event> events) {
         Map<Long, Summary> result = new HashMap<>();
         if (events.isEmpty()) return result;
 
+        Map<Long, Long> hearts = new HashMap<>();
+        for (Object[] row : heartRepository.totalsByEvent(events)) {
+            hearts.put((Long) row[0], ((Number) row[1]).longValue());
+        }
         Map<Long, List<EventMedia>> byEvent = new HashMap<>();
         for (EventMedia media : mediaRepository.findByEventInOrderByIdAsc(events)) {
             byEvent.computeIfAbsent(media.getEvent().getId(), id -> new ArrayList<>()).add(media);
         }
-        byEvent.forEach((eventId, list) -> result.put(eventId, new Summary(storage.thumbUrl(list.get(0)), list.size())));
+        byEvent.forEach((eventId, list) -> result.put(eventId,
+            new Summary(storage.thumbUrl(list.get(0)), list.size(), hearts.getOrDefault(eventId, 0L))));
         return result;
     }
 
-    private MediaResponse toResponse(EventMedia media, User viewer, Map<Long, String> names) {
+    private MediaResponse toResponse(EventMedia media, User viewer, Map<Long, String> names, int myHearts, long totalHearts) {
         return new MediaResponse(
             media.getId(),
             media.getEvent().getId(),
@@ -151,6 +204,8 @@ public class MediaService {
             DisplayNameService.of(media.getUploadedBy(), names),
             canDelete(media, viewer),
             commentRepository.countByMedia(media),
+            myHearts,
+            totalHearts,
             media.getCreatedAt());
     }
 

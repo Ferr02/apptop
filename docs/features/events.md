@@ -1,0 +1,71 @@
+# Events
+
+> An event is something the group did on a given day: a title, a description, who was there, optionally the adoptees
+> involved, a song and photos. Events are the content of the timeline.
+
+**Status:** Implemented
+**Related decisions:** [0013 Timeline positions are true to time](../decisions/0013-timeline-positions-true-to-time.md)
+
+## What the user sees
+
+- The "+" in the Timeline header opens a **new event** form: title (required), description, date (required),
+  participants (chips of the group's members), adoptees (chips), an optional song and up to 10 photos.
+- Tapping an event on the timeline opens its **detail page**: date, title, description, "created by", the **total hearts**
+  of its photos ([photos](photos.md#hearts)), the song (if any), the photos grid, the participants and the **comments** thread.
+  A comment box is pinned at the bottom.
+- The creator can add or change the song during the first 48 hours ([music](music.md)).
+
+## Rules
+
+- Only **members** of the group can create or see its events.
+- The event date is a calendar day (no time), and may be any day, past or future.
+- **Participants** are users chosen when creating the event; nobody can be added afterwards (there is no edit or delete
+  for events yet).
+- **Adoptees** chosen on an event are validated to belong to the same group. Each one immediately earns
+  **+3 points** (`MASTERCLASS`), credited to the person who created the event
+  ([adoptees](adoptees.md#how-points-are-earned)).
+- If a song is requested, it is looked up **before** anything is saved, so a failure of the music service never leaves
+  half an event behind.
+- Comments on the event itself are kept separate from comments on a single photo: the event thread only lists comments
+  with no photo ([photos](photos.md#comments-on-photos)).
+- Comment text may not be blank. All names shown (creator, commenters) go through the nickname system
+  ([nicknames](nicknames.md)).
+
+## How it works
+
+- [EventService](../../loreapp/src/main/java/com/loreapp/loreapp/service/EventService.java).`createEvent` validates
+  membership, builds the event, resolves participants and adoptees, looks up the song, saves, then writes the
+  masterclass actions. All in one transaction.
+- `getGroupTimeline` returns **every event of the group** oldest first, each with a cover thumbnail and photo count that
+  [MediaService](../../loreapp/src/main/java/com/loreapp/loreapp/service/MediaService.java).`summaries` computes for all
+  events in a single query.
+- On the phone, the form is in the [Timeline page](../../loreapp-mobile/src/app/tab1/tab1.page.ts). Photos chosen in the
+  form are prepared on the device first, then uploaded **after** the event exists; if the upload fails the event is kept
+  and a notice says the photos were not uploaded. The detail page is
+  [event-detail](../../loreapp-mobile/src/app/pages/event-detail/event-detail.page.ts).
+
+## Data
+
+Tables `events`, `event_participants`, `event_adoptees`, `comments`
+([data-model.md](../data-model.md)). Endpoints `/groups/{id}/events`, `/events/{id}`, `/events/{id}/comments`
+([api.md](../api.md)).
+
+## Code
+
+- Backend: [EventController](../../loreapp/src/main/java/com/loreapp/loreapp/controller/EventController.java),
+  [EventService](../../loreapp/src/main/java/com/loreapp/loreapp/service/EventService.java),
+  [Event](../../loreapp/src/main/java/com/loreapp/loreapp/entity/Event.java),
+  [Comment](../../loreapp/src/main/java/com/loreapp/loreapp/entity/Comment.java),
+  [EventResponse](../../loreapp/src/main/java/com/loreapp/loreapp/dto/response/EventResponse.java),
+  [CreateEventRequest](../../loreapp/src/main/java/com/loreapp/loreapp/dto/request/CreateEventRequest.java)
+- App: [Timeline page](../../loreapp-mobile/src/app/tab1/tab1.page.ts),
+  [event-detail page](../../loreapp-mobile/src/app/pages/event-detail/event-detail.page.ts),
+  [EventService](../../loreapp-mobile/src/app/services/event.service.ts)
+
+## Known limitations
+
+- **Events cannot be edited or deleted**, and participants cannot be changed after creation.
+- **No pagination**: the whole timeline of a group is returned at once. Fine for hundreds of events, not for tens of
+  thousands.
+- Event comments cannot be edited or deleted.
+- The comments of an event and of its photos are loaded one request at a time; there is no live update.

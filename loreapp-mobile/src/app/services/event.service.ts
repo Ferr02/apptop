@@ -19,6 +19,11 @@ export class EventService {
     return this.http.get<any>(`${environment.apiUrl}/events/${eventId}`);
   }
 
+  /** Sets the event's song: only its creator, and only during the first 48 hours. */
+  setMusic(eventId: number, trackId: number) {
+    return this.http.put<any>(`${environment.apiUrl}/events/${eventId}/music`, { trackId });
+  }
+
   getComments(eventId: number) {
     return this.http.get<any[]>(`${environment.apiUrl}/events/${eventId}/comments`);
   }
@@ -35,6 +40,12 @@ export class EventService {
     const form = new FormData();
     photos.forEach((photo, i) => form.append('files', photo, `foto-${i + 1}.jpg`));
     return this.http.post<any[]>(`${environment.apiUrl}/events/${eventId}/media`, form);
+  }
+
+  /** The viewer's hearts on a photo: 1 or 2, or 0 to take them back. Returns my hearts, the photo's total and the event's. */
+  setHearts(mediaId: number, hearts: number) {
+    return this.http.put<{ myHearts: number; totalHearts: number; eventHearts: number }>(
+      `${environment.apiUrl}/media/${mediaId}/hearts`, { hearts });
   }
 
   deleteMedia(mediaId: number) {
