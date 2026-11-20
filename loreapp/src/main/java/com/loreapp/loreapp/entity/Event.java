@@ -51,6 +51,25 @@ public class Event {
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    // The event's song (optional, one per event). Everything comes from the music service, never from the client.
+    @Column(name = "music_track_id")
+    private Long musicTrackId;
+
+    @Column(name = "music_title", length = 200)
+    private String musicTitle;
+
+    @Column(name = "music_artist", length = 200)
+    private String musicArtist;
+
+    @Column(name = "music_cover_url", length = 500)
+    private String musicCoverUrl;
+
+    @Column(name = "music_preview_url", length = 500)
+    private String musicPreviewUrl;
+
+    @Column(name = "music_link", length = 500)
+    private String musicLink;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public LoreGroup getGroup() { return group; }
@@ -69,4 +88,16 @@ public class Event {
     public void setAdoptees(List<Adoptee> adoptees) { this.adoptees = adoptees; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public Long getMusicTrackId() { return musicTrackId; }
+    public void setMusicTrackId(Long musicTrackId) { this.musicTrackId = musicTrackId; }
+    public String getMusicTitle() { return musicTitle; }
+    public void setMusicTitle(String musicTitle) { this.musicTitle = musicTitle; }
+    public String getMusicArtist() { return musicArtist; }
+    public void setMusicArtist(String musicArtist) { this.musicArtist = musicArtist; }
+    public String getMusicCoverUrl() { return musicCoverUrl; }
+    public void setMusicCoverUrl(String musicCoverUrl) { this.musicCoverUrl = musicCoverUrl; }
+    public String getMusicPreviewUrl() { return musicPreviewUrl; }
+    public void setMusicPreviewUrl(String musicPreviewUrl) { this.musicPreviewUrl = musicPreviewUrl; }
+    public String getMusicLink() { return musicLink; }
+    public void setMusicLink(String musicLink) { this.musicLink = musicLink; }
 }

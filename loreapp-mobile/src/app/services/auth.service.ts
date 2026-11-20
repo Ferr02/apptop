@@ -4,11 +4,17 @@ import { Router } from '@angular/router';
 import { tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { SelectedGroupService } from './selected-group.service';
+import { PushService } from './push.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
 
-  constructor(private http: HttpClient, private router: Router, private selectedGroups: SelectedGroupService) {}
+  constructor(
+    private http: HttpClient,
+    private router: Router,
+    private selectedGroups: SelectedGroupService,
+    private push: PushService
+  ) {}
 
   register(username: string, email: string, password: string) {
     return this.http.post<any>(`${environment.apiUrl}/auth/register`, { username, email, password }).pipe(
@@ -37,6 +43,7 @@ export class AuthService {
   }
 
   logout() {
+    this.push.forgetThisDevice();   // while the session still exists
     localStorage.clear();
     this.selectedGroups.reset();
     this.router.navigate(['/login']);

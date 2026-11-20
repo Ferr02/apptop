@@ -2,15 +2,9 @@
   <ion-toolbar>
     <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">Grup</span></ion-title>
     <ion-buttons slot="end">
-      <ion-button *ngIf="groups.length > 0" class="group-selector" (click)="openGroupPicker()">
-        <app-avatar slot="start" class="group-selector-photo" [name]="group?.name"
-                    [photo]="group?.photoUrl" [size]="26" shape="rounded"></app-avatar>
+      <div *ngIf="group" class="group-label">
         <span class="group-selector-name">{{ group?.name }}</span>
-        <ion-icon name="chevron-down-outline" slot="end"></ion-icon>
-      </ion-button>
-      <ion-button (click)="showCreateGroup = true">
-        <ion-icon name="add-outline"></ion-icon>
-      </ion-button>
+      </div>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -27,7 +21,7 @@
   <div *ngIf="loaded && !connectionError && groups.length === 0" class="empty-state">
     <ion-icon name="people-outline"></ion-icon>
     <p>No pertanys a cap grup encara.</p>
-    <p>Crea'n un amb el <strong>+</strong> de dalt, o busca'n un a <strong>Buscar</strong>.</p>
+    <p>Crea'n un o busca'n un des de <strong>Perfil</strong>.</p>
   </div>
 
   <div *ngIf="group" class="group-page">
@@ -43,12 +37,13 @@
         <h1 class="group-title">{{ group.name }}</h1>
         <button type="button" class="chat-btn" (click)="openChat()" aria-label="Xat del grup">
           <ion-icon name="chatbubbles-outline"></ion-icon>
+          <span class="chat-badge" *ngIf="chatUnread.count(group.id) > 0">{{ chatUnread.count(group.id) > 99 ? '99+' : chatUnread.count(group.id) }}</span>
         </button>
       </div>
       <p class="group-description" *ngIf="group.description">{{ group.description }}</p>
       <p class="group-description empty" *ngIf="!group.description">Sense descripció</p>
 
-      <button type="button" class="wrapped-btn" (click)="openWrapped()">
+      <button type="button" class="wrapped-btn" *ngIf="isAdmin" (click)="openWrapped()">
         <ion-icon name="sparkles-outline"></ion-icon>
         Wrapped {{ currentYear }}
       </button>
@@ -87,7 +82,8 @@
 
       <div class="members-header">
         <ion-button fill="outline" size="small" class="invite-btn" (click)="openInvite()">
-          <ion-icon name="person-add-outline" slot="start"></ion-icon>
+          <ion-icon name="add" slot="start"></ion-icon>
+          <ion-icon name="person-outline" slot="start"></ion-icon>
           Convidar
         </ion-button>
       </div>
@@ -109,6 +105,7 @@
     <div *ngIf="tab === 'adoptees'">
       <div class="members-header">
         <ion-button fill="outline" size="small" class="invite-btn" (click)="openAdopt()">
+          <ion-icon name="add" slot="start"></ion-icon>
           <ion-icon name="paw-outline" slot="start"></ion-icon>
           Adoptar
         </ion-button>
@@ -151,14 +148,9 @@
           <div class="adoptee-points"><span class="rank">#{{ i + 1 }}</span> {{ a.points }} {{ a.points === 1 ? 'punt' : 'punts' }}</div>
         </div>
         <div class="adoptee-actions">
-          <button type="button" class="action-btn" [disabled]="actingOn === a.id" (click)="act(a, 'SIGHTING')">
-            <span>Avistament</span><b>+1</b>
-          </button>
-          <button type="button" class="action-btn" [disabled]="actingOn === a.id" (click)="act(a, 'INTERACTION')">
-            <span>Interacció</span><b>+2</b>
-          </button>
-          <button type="button" class="action-btn" [disabled]="actingOn === a.id" (click)="act(a, 'MASTERCLASS')">
-            <span>Masterclass</span><b>+3</b>
+          <button type="button" class="score-btn" [disabled]="actingOn === a.id" (click)="openScore(a)">
+            <ion-icon name="star-outline"></ion-icon>
+            <span>Puntuar</span>
           </button>
         </div>
       </div>
@@ -171,7 +163,7 @@
                     [alt]="viewingAdopteePhoto?.name || ''" (closed)="viewingAdopteePhoto = null"></app-photo-viewer>
 
   <!-- Modal adoptar -->
-  <div class="modal-overlay" *ngIf="showAdopt" (click)="showAdopt = false">
+  <div slot="fixed" class="modal-overlay" *ngIf="showAdopt" (click)="showAdopt = false">
     <div class="modal-card" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h2>Proposar adopció</h2>
@@ -214,36 +206,8 @@
                     [canChange]="true" [busy]="uploadingPhoto" [error]="photoError"
                     (photoChosen)="onPhotoChosen($event)" (closed)="viewingPhoto = false"></app-photo-viewer>
 
-  <!-- Modal crear grup -->
-  <div class="modal-overlay" *ngIf="showCreateGroup" (click)="showCreateGroup = false">
-    <div class="modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h2>Nou grup</h2>
-        <ion-button fill="clear" (click)="showCreateGroup = false">
-          <ion-icon name="close-outline"></ion-icon>
-        </ion-button>
-      </div>
-
-      <ion-item class="form-item">
-        <ion-label position="floating">Nom del grup *</ion-label>
-        <ion-input [(ngModel)]="newGroup.name"></ion-input>
-      </ion-item>
-
-      <ion-item class="form-item">
-        <ion-label position="floating">Descripció</ion-label>
-        <ion-textarea [(ngModel)]="newGroup.description" rows="3"></ion-textarea>
-      </ion-item>
-
-      <div class="invite-msg" *ngIf="createError">{{ createError }}</div>
-
-      <ion-button expand="block" class="save-btn" (click)="createGroup()">
-        Crear grup
-      </ion-button>
-    </div>
-  </div>
-
   <!-- Modal convidar -->
-  <div class="modal-overlay" *ngIf="showInvite" (click)="showInvite = false">
+  <div slot="fixed" class="modal-overlay" *ngIf="showInvite" (click)="showInvite = false">
     <div class="modal-card" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h2>Convidar a {{ group?.name }}</h2>

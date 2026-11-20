@@ -1,7 +1,9 @@
 package com.loreapp.loreapp.controller;
 
 import com.loreapp.loreapp.dto.request.CreateCommentRequest;
+import com.loreapp.loreapp.dto.request.SetHeartsRequest;
 import com.loreapp.loreapp.dto.response.CommentResponse;
+import com.loreapp.loreapp.dto.response.HeartsResponse;
 import com.loreapp.loreapp.dto.response.MediaResponse;
 import com.loreapp.loreapp.service.MediaService;
 import jakarta.validation.Valid;
@@ -40,6 +42,15 @@ public class MediaController {
             @AuthenticationPrincipal UserDetails user, @PathVariable Long mediaId) {
         mediaService.delete(user.getUsername(), mediaId);
         return ResponseEntity.noContent().build();
+    }
+
+    /** The viewer's hearts on a photo: 1 or 2, or 0 to take them back. */
+    @PutMapping("/media/{mediaId}/hearts")
+    public ResponseEntity<HeartsResponse> setHearts(
+            @AuthenticationPrincipal UserDetails user,
+            @PathVariable Long mediaId,
+            @RequestBody @Valid SetHeartsRequest request) {
+        return ResponseEntity.ok(mediaService.setHearts(user.getUsername(), mediaId, request.hearts()));
     }
 
     @GetMapping("/media/{mediaId}/comments")

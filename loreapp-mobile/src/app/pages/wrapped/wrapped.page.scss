@@ -1,5 +1,7 @@
+$slide-seconds: 6s;
+
 .wrapped-content {
-  --background: #f5f5f5;
+  --background: var(--lore-bg);
 }
 
 .year {
@@ -21,132 +23,169 @@
   align-items: center;
   padding: 48px 32px;
   text-align: center;
-  color: #999;
+  color: #6b6b6b;
 
   ion-icon { font-size: 44px; margin-bottom: 10px; color: #ccc; }
   p { margin: 3px 0; font-size: 14px; }
 }
 
-.wrapped {
-  padding: 0 14px 40px;
-  transition: opacity 0.15s;
+// ---------- The slideshow ----------
 
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.35s ease, color 0.35s ease, opacity 0.15s;
+
+  background: #000;
+  color: #fff;
   &.stale { opacity: 0.5; }
 }
 
-.hero {
-  margin: 14px 0;
-  padding: 28px 20px;
-  border-radius: 20px;
-  background: #111;
-  color: #fff;
-  text-align: center;
-}
-
-.hero-year {
-  font-size: 54px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 1px;
-}
-
-.hero-group {
-  margin-top: 8px;
-  font-size: 16px;
-  color: #ccc;
-}
-
-.totals {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.total {
-  padding: 16px 12px;
-  border-radius: 16px;
-  background: #fff;
-  text-align: center;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
-}
-
-.total-value {
-  font-size: 32px;
-  font-weight: 800;
-  color: #111;
-  line-height: 1.1;
-}
-
-.total-label {
-  margin-top: 4px;
-  font-size: 12px;
-  color: #888;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-}
-
-.category {
-  margin-bottom: 10px;
-  padding: 18px 16px;
-  border-radius: 16px;
-  background: #fff;
-  text-align: center;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
-}
-
-.category-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: #999;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 14px;
-}
-
-.winners {
+// One bar per slide at the top: the current one fills in 6 seconds, then the next slide comes.
+.bars {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  z-index: 4;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 16px;
+  gap: 4px;
+  pointer-events: none;
 }
 
-.winner {
+.bar {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(127, 127, 127, 0.35);
+
+  .fill {
+    width: 0;
+    height: 100%;
+    border-radius: 2px;
+    background: currentColor;
+  }
+
+  &.done .fill { width: 100%; }
+  &.active .fill { animation: fill $slide-seconds linear forwards; }
+  &.paused .fill { animation-play-state: paused; }
+}
+
+@keyframes fill {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  padding: 56px 24px 64px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  max-width: 130px;
-
-  &.clickable { cursor: pointer; }
+  justify-content: center;
+  text-align: center;
+  gap: 14px;
 }
 
-.winner-photo {
-  width: 110px;
-  height: 110px;
-  border-radius: 16px;
+// Taps: the left third goes back, the rest goes forward. They sit above the content;
+// the buttons inside a slide are raised above them.
+.zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+
+  &.left { left: 0; width: 32%; }
+  &.right { left: 32%; right: 0; }
+}
+
+// ---------- Photo slides ----------
+
+// A photo slide: the picture fills the screen, the event it belongs to is at the top left.
+.photo-full {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 
-.winner-name {
+// Darkens the top (so the bars and the event name can be read) and the bottom (for the hearts).
+.photo-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.6) 0, rgba(0, 0, 0, 0) 22%),
+    linear-gradient(to top, rgba(0, 0, 0, 0.5) 0, rgba(0, 0, 0, 0) 18%);
+}
+
+.photo-event {
+  position: absolute;
+  top: 26px;
+  left: 14px;
+  right: 14px;
+  z-index: 6;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: max-content;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+
+  ion-icon { flex-shrink: 0; }
+  span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.photo-stats {
+  position: absolute;
+  left: 16px;
+  bottom: 40px;
+  display: flex;
+  gap: 12px;
   font-size: 16px;
   font-weight: 700;
-  color: #111;
-  word-break: break-word;
-
-  &.big {
-    font-size: 28px;
-    text-transform: capitalize;
-  }
+  color: #fff;
+  pointer-events: none;
 }
 
-.category-value {
-  margin-top: 12px;
-  font-size: 14px;
-  color: #777;
-
-  b {
-    font-size: 20px;
-    color: #111;
-  }
+.now-playing {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 4;
+  text-align: center;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
 }
+
+
+// ---------- Entrance animations ----------
+
+.rise { animation: rise 0.55s ease both; }
+.rise.late { animation-delay: 0.25s; }
+.rise.later { animation-delay: 0.5s; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+

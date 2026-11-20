@@ -4,6 +4,7 @@ import com.loreapp.loreapp.dto.request.CreateCommentRequest;
 import com.loreapp.loreapp.dto.request.CreateEventRequest;
 import com.loreapp.loreapp.dto.response.CommentResponse;
 import com.loreapp.loreapp.dto.response.EventResponse;
+import com.loreapp.loreapp.dto.response.MusicResponse;
 import com.loreapp.loreapp.entity.Adoptee;
 import com.loreapp.loreapp.entity.AdopteeAction;
 import com.loreapp.loreapp.entity.AdopteeActionType;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -38,6 +40,10 @@ public class EventService {
     @Autowired private MediaService mediaService;
     @Autowired private MediaStorage storage;
     @Autowired private DisplayNameService displayNames;
+    @Autowired private MusicService musicService;
+
+    /** After this long since the event was created, nobody can set or change its song any more. */
+    public static final long MUSIC_WINDOW_HOURS = 48;
 
     @Transactional
     public EventResponse createEvent(String creatorEmail, Long groupId, CreateEventRequest request) {
@@ -73,6 +79,9 @@ public class EventService {
         }
         event.setAdoptees(adoptees);
 
+        // Look the song up before anything is saved: if the music service fails, no event is left half made.
+        if (request.musicTrackId() != null) applyMusic(event, musicService.lookup(request.musicTrackId()));
+
         eventRepository.save(event);
 
         for (Adoptee adoptee : adoptees) {
@@ -84,7 +93,7 @@ public class EventService {
             action.setPoints(AdopteeActionType.MASTERCLASS.getPoints());
             adopteeActionRepository.save(action);
         }
-        return EventResponse.from(event, null, 0, storage, displayNames.names(group));
+        return EventResponse.from(event, null, 0, storage, displayNames.names(group), true, 0);
     }
 
     public List<EventResponse> getGroupTimeline(String email, Long groupId) {
@@ -95,13 +104,48 @@ public class EventService {
         List<Event> events = eventRepository.findByGroupOrderByEventDateAsc(group);
         Map<Long, MediaService.Summary> media = mediaService.summaries(events);
         Map<Long, String> names = displayNames.names(group);
-        return events.stream().map(event -> toResponse(event, media.get(event.getId()), names)).toList();
+        User viewer = userService.getByEmail(email);
+        return events.stream().map(event -> toResponse(event, media.get(event.getId()), names, viewer)).toList();
     }
 
     public EventResponse getEvent(String email, Long eventId) {
         Event event = eventAsMember(email, eventId);
         return toResponse(event, mediaService.summaries(List.of(event)).get(event.getId()),
-            displayNames.names(event.getGroup()));
+            displayNames.names(event.getGroup()), userService.getByEmail(email));
+    }
+
+    /**
+     * Sets (or replaces) the event's song. Only who created the event, and only during the first
+     * {@link #MUSIC_WINDOW_HOURS} hours after creating it; after that nobody can touch it.
+     */
+    @Transactional
+    public EventResponse setMusic(String email, Long eventId, Long trackId) {
+        Event event = eventAsMember(email, eventId);
+        User viewer = userService.getByEmail(email);
+        if (event.getCreatedBy() == null || !event.getCreatedBy().getId().equals(viewer.getId())) {
+            throw new RuntimeException("Només qui ha creat l'event hi pot posar música");
+        }
+        if (!withinMusicWindow(event)) {
+            throw new RuntimeException("Han passat més de " + MUSIC_WINDOW_HOURS
+                + " hores des que es va crear l'event: la música ja no es pot canviar");
+        }
+        applyMusic(event, musicService.lookup(trackId));
+        eventRepository.save(event);
+        return toResponse(event, mediaService.summaries(List.of(event)).get(event.getId()),
+            displayNames.names(event.getGroup()), viewer);
+    }
+
+    private void applyMusic(Event event, MusicResponse song) {
+        event.setMusicTrackId(song.trackId());
+        event.setMusicTitle(song.title());
+        event.setMusicArtist(song.artist());
+        event.setMusicCoverUrl(song.coverUrl());
+        event.setMusicPreviewUrl(song.previewUrl());
+        event.setMusicLink(song.link());
+    }
+
+    private boolean withinMusicWindow(Event event) {
+        return LocalDateTime.now().isBefore(event.getCreatedAt().plusHours(MUSIC_WINDOW_HOURS));
     }
 
     public CommentResponse addComment(String userEmail, Long eventId, CreateCommentRequest request) {
@@ -133,8 +177,10 @@ public class EventService {
         return event;
     }
 
-    private EventResponse toResponse(Event event, MediaService.Summary media, Map<Long, String> names) {
+    private EventResponse toResponse(Event event, MediaService.Summary media, Map<Long, String> names, User viewer) {
+        boolean canSetMusic = event.getCreatedBy() != null
+            && event.getCreatedBy().getId().equals(viewer.getId()) && withinMusicWindow(event);
         return EventResponse.from(event, media == null ? null : media.coverUrl(), media == null ? 0 : media.count(),
-            storage, names);
+            storage, names, canSetMusic, media == null ? 0 : media.hearts());
     }
 }

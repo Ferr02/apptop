@@ -70,8 +70,13 @@ public class GroupService {
             .stream().map(gm -> toResponse(gm.getGroup())).toList();
     }
 
-    public GroupResponse getGroup(Long groupId) {
-        return toResponse(getGroupEntity(groupId));
+    /** Members only: the group's data (including who created it) is not for anybody who knows its id. */
+    public GroupResponse getGroup(String email, Long groupId) {
+        LoreGroup group = getGroupEntity(groupId);
+        if (!isMember(email, groupId)) {
+            throw new RuntimeException("No ets membre d'aquest grup");
+        }
+        return toResponse(group);
     }
 
     public void inviteMember(String requesterEmail, Long groupId, String usernameToInvite) {

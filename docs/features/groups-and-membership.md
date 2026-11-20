@@ -1,0 +1,83 @@
+# Groups and membership
+
+> A group is a private space for a set of friends. People are members, one of them administers it, and others can ask to
+> join. Each person also has a profile.
+
+**Status:** Implemented
+**Related decisions:** [0002 Layered backend](../decisions/0002-layered-backend-and-dto-records.md),
+[0003 Private photos on Cloudinary](../decisions/0003-private-photos-on-cloudinary.md)
+
+## What the user sees
+
+- **Grup tab**: the selected group's photo, name, chat button (with an unread badge), a link to Wrapped, and two tabs:
+  *Membres* and *Adoptats* ([adoptees](adoptees.md)).
+- **Choosing the group**: a drop-down at the top of the Timeline and Group tabs; the choice is shared by both.
+- **Creating a group**: the "+" in the Group tab header. The creator becomes its administrator.
+- **Inviting**: the *Convidar* button adds a person **by exact username**, immediately.
+- **Joining**: in the Perfil tab's search box, groups appear with a button to ask to join; the administrator sees the
+  pending requests in the Group tab and accepts or rejects them.
+- **Group photo**: tap the photo (any member can change it).
+
+## Rules
+
+- A member can see who else is in the group; a non-member cannot.
+- Two roles, stored as text on the membership: `ADMIN` (the creator) and `MEMBER`. There is currently **one admin per group**
+  and no way to transfer or add admins.
+- **Administrators** handle join requests and can delete anyone's photos. Everything else is open to every member.
+- One pending join request per person and group; the requester can cancel it.
+- Search results show a group's name, description and photo, plus the searcher's relation to it
+  (`MEMBER`, `PENDING` or `NONE`), and **not** who created it.
+- Names shown inside a group go through the nickname system ([nicknames](nicknames.md)).
+
+## Profile and search
+
+- Every user has a **username** (unique), an optional **description** and an optional **photo**, edited in the
+  Perfil tab. Tapping another member in the list opens their profile (with the nicknames the group gave them) with a
+  back arrow; tapping yourself opens the Perfil tab, also with a back arrow.
+- The search box in the Perfil tab searches **groups** by name and **people** by username (up to 20), and lets you add a
+  found person to the currently selected group.
+
+## How it works
+
+- [GroupService](../../loreapp/src/main/java/com/loreapp/loreapp/service/GroupService.java) creates groups (and the
+  creator's `ADMIN` membership), lists them, searches, invites, lists members and replaces the group photo
+  (uploading the new picture first, then deleting the old one, so a failure never leaves the group without a photo).
+- [JoinRequestService](../../loreapp/src/main/java/com/loreapp/loreapp/service/JoinRequestService.java) handles requests;
+  accepting creates the membership and deletes the request in one transaction.
+- Photos go through [MediaStorage](../../loreapp/src/main/java/com/loreapp/loreapp/service/MediaStorage.java) and
+  [ImageNormalizer](../../loreapp/src/main/java/com/loreapp/loreapp/service/ImageNormalizer.java) ([photos](photos.md)).
+- On the phone, [SelectedGroupService](../../loreapp-mobile/src/app/services/selected-group.service.ts) keeps the group list
+  and the current choice (also saved in `localStorage`) so the Timeline and Group tabs always agree.
+
+## Data
+
+Tables `lore_groups`, `group_members`, `join_requests`, `users` ([data-model.md](../data-model.md)).
+Endpoints under `/groups` and `/users` ([api.md](../api.md#groups-and-membership--featuresgroups-and-membershipmd)).
+
+## Code
+
+- Backend: [GroupController](../../loreapp/src/main/java/com/loreapp/loreapp/controller/GroupController.java),
+  [GroupService](../../loreapp/src/main/java/com/loreapp/loreapp/service/GroupService.java),
+  [JoinRequestController](../../loreapp/src/main/java/com/loreapp/loreapp/controller/JoinRequestController.java),
+  [JoinRequestService](../../loreapp/src/main/java/com/loreapp/loreapp/service/JoinRequestService.java),
+  [UserController](../../loreapp/src/main/java/com/loreapp/loreapp/controller/UserController.java),
+  [UserService](../../loreapp/src/main/java/com/loreapp/loreapp/service/UserService.java),
+  entities [LoreGroup](../../loreapp/src/main/java/com/loreapp/loreapp/entity/LoreGroup.java),
+  [GroupMember](../../loreapp/src/main/java/com/loreapp/loreapp/entity/GroupMember.java),
+  [JoinRequest](../../loreapp/src/main/java/com/loreapp/loreapp/entity/JoinRequest.java),
+  [User](../../loreapp/src/main/java/com/loreapp/loreapp/entity/User.java)
+- App: [group page](../../loreapp-mobile/src/app/group/group.page.ts),
+  [profile + search page](../../loreapp-mobile/src/app/tab3/tab3.page.ts),
+  [member profile page](../../loreapp-mobile/src/app/pages/member-profile/member-profile.page.ts),
+  [GroupService](../../loreapp-mobile/src/app/services/group.service.ts),
+  [UserService](../../loreapp-mobile/src/app/services/user.service.ts),
+  [SelectedGroupService](../../loreapp-mobile/src/app/services/selected-group.service.ts),
+  [AvatarComponent](../../loreapp-mobile/src/app/shared/avatar.component.ts)
+
+## Known limitations
+
+- **Inviting needs no consent**: `POST /groups/{id}/invite` adds the person straight away. Fine among friends, not for
+  a public app (a stranger could add you to a group).
+- There is **no way to leave a group, remove a member, delete a group, or change who administers it**.
+- Any member can invite and change the group photo; there is no finer permission model.
+- Group names are not unique, so search can return several groups with the same name.

@@ -1,21 +1,17 @@
-<ion-header>
+<ion-header *ngIf="!viewMode.active">
   <ion-toolbar>
     <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">Timeline</span></ion-title>
     <ion-buttons slot="end">
-      <ion-button *ngIf="groups.length > 0" class="group-selector" (click)="openGroupPicker()">
-        <app-avatar slot="start" class="group-selector-photo" [name]="selectedGroup?.name"
-                    [photo]="selectedGroup?.photoUrl" [size]="26" shape="rounded"></app-avatar>
+      <div *ngIf="selectedGroup" class="group-label">
+        <app-avatar class="group-selector-photo" [name]="selectedGroup?.name"
+                    [photo]="selectedGroup?.photoUrl" [size]="34" [zoom]="1.4" shape="rounded"></app-avatar>
         <span class="group-selector-name">{{ selectedGroup?.name }}</span>
-        <ion-icon name="chevron-down-outline" slot="end"></ion-icon>
-      </ion-button>
-      <ion-button (click)="showCreateEvent = true" *ngIf="selectedGroup">
-        <ion-icon name="add-outline"></ion-icon>
-      </ion-button>
+      </div>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="timeline-content" #contentEl>
+<ion-content class="timeline-content" [class.view-mode]="viewMode.active" #contentEl>
 
   <div *ngIf="connectionError" class="empty-state">
     <ion-icon name="cloud-offline-outline"></ion-icon>
@@ -27,23 +23,38 @@
   <div *ngIf="groupsLoaded && !connectionError && groups.length === 0" class="empty-state">
     <ion-icon name="people-outline"></ion-icon>
     <p>No pertanys a cap grup encara.</p>
-    <p>Crea un grup des de la pestanya <strong>Grup</strong> o busca'n un a <strong>Buscar</strong>.</p>
+    <p>Crea un grup des de la pestanya <strong>Grup</strong> o busca'n un des del buscador de <strong>Perfil</strong>.</p>
   </div>
 
-  <div *ngIf="selectedGroup" slot="fixed" class="tl-zoom-bar"
+  <div *ngIf="selectedGroup && !showCreateEvent" slot="fixed" class="tl-zoom-bar"
        [style.top.px]="zoomBarY" [style.width.%]="zoomBarPct"></div>
 
   <div *ngIf="notice" slot="fixed" class="tl-notice" (click)="notice = ''">{{ notice }}</div>
 
-  <div *ngIf="selectedGroup && todayHidden" slot="fixed" class="tl-today-pin" (click)="scrollToToday()">
+  <div *ngIf="selectedGroup && todayHidden && !showCreateEvent" slot="fixed" class="tl-today-pin" (click)="scrollToToday()">
     <ion-icon name="chevron-up"></ion-icon>
   </div>
+
+  <!-- Crear event: botó flotant a baix a la dreta -->
+  <!-- Mode visualització: amaga capçalera i barra de pestanyes fins que tires arrere -->
+  <button *ngIf="selectedGroup && !showCreateEvent && !viewMode.active" type="button" slot="fixed"
+          class="tl-fab left" aria-label="Mode visualització" (click)="enterViewMode()">
+    <ion-icon name="scan-outline"></ion-icon>
+  </button>
+
+  <button *ngIf="selectedGroup && !showCreateEvent && !viewMode.active" type="button" slot="fixed" class="tl-fab" aria-label="Nou event"
+          (click)="showCreateEvent = true">
+    <ion-icon name="add"></ion-icon>
+  </button>
 
   <div *ngIf="selectedGroup" class="timeline" [style.height.px]="timelineHeight"
        (touchstart)="onTouchStart($event)"
        (touchmove)="onTouchMove($event)"
        (touchend)="onTouchEnd($event)"
        (touchcancel)="onTouchEnd($event)">
+    <div class="tl-month" *ngFor="let b of monthBands" [class.shaded]="b.shaded"
+         [style.top.px]="b.y" [style.height.px]="b.h"></div>
+
     <div class="tl-line" [style.top.px]="nowY"></div>
 
     <div class="tl-tick" *ngFor="let y of ticks" [style.top.px]="y"></div>
@@ -53,7 +64,7 @@
     <div class="tl-year" *ngFor="let m of yearMarks" [style.top.px]="m.y"><span>{{ m.year }}</span></div>
 
     <ng-container *ngFor="let c of cards">
-      <div class="tl-marker" [class.active]="c.highlight" [style.top.px]="c.y"></div>
+      <div class="tl-marker" [class.small]="!c.front" [style.top.px]="c.y"></div>
       <div class="tl-connector" [class.left]="c.side === 'left'" [class.lane1]="c.lane === 1"
            [style.top.px]="c.y"></div>
       <div class="tl-card" [class.left]="c.side === 'left'" [class.lane1]="c.lane === 1" [class.behind]="!c.front"
@@ -80,8 +91,10 @@
   </div>
 
   <!-- Modal crear event -->
-  <div class="modal-overlay" *ngIf="showCreateEvent" (click)="closeCreateEvent()">
-    <div class="modal-card" (click)="$event.stopPropagation()">
+  <ion-modal class="event-modal" [isOpen]="showCreateEvent" [canDismiss]="!creating" (didDismiss)="closeCreateEvent()">
+   <ng-template>
+    <ion-content class="event-modal-content">
+    <div class="modal-card">
       <div class="modal-header">
         <h2>Nou event</h2>
         <ion-button fill="clear" (click)="closeCreateEvent()">
@@ -126,6 +139,11 @@
         </div>
       </div>
 
+      <div class="participants-section">
+        <p class="section-label">Música (opcional) <span class="hint-inline">sona en veure les fotos</span></p>
+        <app-music-picker [selected]="newEventSong" (selectedChange)="onSongPicked($event)"></app-music-picker>
+      </div>
+
       <div class="new-photos">
         <p class="section-label">Fotos (opcional) <span class="new-photos-count">{{ newPhotos.length }}/{{ maxPhotos }}</span></p>
         <div class="new-photos-grid">
@@ -152,6 +170,8 @@
         <span *ngIf="!creating">Crear event</span>
       </ion-button>
     </div>
-  </div>
+    </ion-content>
+   </ng-template>
+  </ion-modal>
 
 </ion-content>

@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component } from '@angular/core';
 import { Router } from '@angular/router';
+import { ActionSheetController } from '@ionic/angular';
 import { AuthService } from '../services/auth.service';
 import { GroupService } from '../services/group.service';
 import { SelectedGroupService } from '../services/selected-group.service';
 import { VoteNoticeService } from '../services/vote-notice.service';
+import { ChatUnreadService } from '../services/chat-unread.service';
 import { apiErrorMessage } from '../utils/errors';
 import { resizeToJpeg } from '../utils/image';
 
@@ -24,9 +26,6 @@ export class GroupPage {
   joinError = '';
   decidingRequest: number | null = null;
 
-  showCreateGroup = false;
-  newGroup = { name: '', description: '' };
-  createError = '';
 
   showInvite = false;
   inviteUsername = '';
@@ -60,7 +59,9 @@ export class GroupPage {
     private auth: AuthService,
     private router: Router,
     private cdr: ChangeDetectorRef,
-    private voteNotice: VoteNoticeService
+    private voteNotice: VoteNoticeService,
+    private actionSheet: ActionSheetController,
+    public chatUnread: ChatUnreadService
   ) {}
 
   get groups() { return this.groupsState.groups; }
@@ -74,19 +75,12 @@ export class GroupPage {
   }
 
   ionViewWillEnter() {
+    this.chatUnread.refresh();   // coming back from the chat: what was read there must not stay as "new"
     this.groupsState.refresh(() => this.loadMembers());
   }
 
   reload() {
     this.groupsState.refresh(() => this.loadMembers());
-  }
-
-  async openGroupPicker() {
-    if (await this.groupsState.pick()) {
-      this.photoError = '';
-      this.loadMembers();
-      this.cdr.detectChanges();
-    }
   }
 
   private loadMembers() {
@@ -185,6 +179,22 @@ export class GroupPage {
     });
   }
 
+  /** "Puntuar": a small sheet with the three kinds of points; the chosen one is registered. */
+  async openScore(adoptee: any) {
+    if (this.actingOn !== null) return;
+    const sheet = await this.actionSheet.create({
+      header: `Puntuar ${adoptee.name}`,
+      subHeader: 'Quants punts vols donar-li?',
+      buttons: [
+        { text: 'Avistament  ·  +1 punt', handler: () => { this.act(adoptee, 'SIGHTING'); } },
+        { text: 'Interacció  ·  +2 punts', handler: () => { this.act(adoptee, 'INTERACTION'); } },
+        { text: 'Masterclass  ·  +3 punts', handler: () => { this.act(adoptee, 'MASTERCLASS'); } },
+        { text: 'Cancel·lar', role: 'cancel' },
+      ],
+    });
+    await sheet.present();
+  }
+
   act(adoptee: any, type: 'SIGHTING' | 'INTERACTION' | 'MASTERCLASS') {
     if (this.actingOn !== null) return;
     this.actingOn = adoptee.id;
@@ -269,9 +279,10 @@ export class GroupPage {
   }
 
   // Your own profile is the Perfil tab; the others open the read-only profile (where nicknames are added).
+  // The state tells the Perfil tab to show the back arrow, like the other profiles have.
   openMember(member: any) {
     if (member.id === this.auth.getUserId()) {
-      this.router.navigate(['/tabs/tab3']);
+      this.router.navigate(['/tabs/tab3'], { state: { fromGroup: true } });
     } else if (this.group) {
       this.router.navigate(['/tabs/member', this.group.id, member.id]);
     }
@@ -309,23 +320,6 @@ export class GroupPage {
   }
 
   // ---------- Create ----------
-
-  createGroup() {
-    if (!this.newGroup.name.trim()) return;
-    this.createError = '';
-    this.groupService.createGroup(this.newGroup.name.trim(), this.newGroup.description).subscribe({
-      next: (created) => {
-        this.showCreateGroup = false;
-        this.newGroup = { name: '', description: '' };
-        // The new group becomes the selected one.
-        this.groupsState.select(created);
-        this.groupsState.refresh(() => this.loadMembers());
-      },
-      error: (err) => {
-        this.createError = apiErrorMessage(err, 'No s\'ha pogut crear el grup');
-      }
-    });
-  }
 
   // ---------- Invite ----------
 

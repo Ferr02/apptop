@@ -2,3 +2,8 @@
   --background: #d32f2f;
   --color: #fff;
 }
+
+// The selected tab uses the app's blue.
+ion-tab-bar {
+  --color-selected: var(--lore-accent);
+}

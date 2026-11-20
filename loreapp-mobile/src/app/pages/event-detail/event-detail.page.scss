@@ -1,5 +1,5 @@
 .event-content {
-  --background: #f5f5f5;
+  --background: var(--lore-bg);
 }
 
 .event-container {
@@ -18,7 +18,7 @@
 
 .event-date {
   font-size: 12px;
-  color: #999;
+  color: #6b6b6b;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 6px;
@@ -58,7 +58,7 @@
 .card-label {
   font-size: 12px;
   font-weight: 600;
-  color: #999;
+  color: #6b6b6b;
   text-transform: uppercase;
   letter-spacing: 1px;
   margin-bottom: 12px;
@@ -66,7 +66,7 @@
 
 .masterclass-note {
   margin-left: 6px;
-  color: #bbb;
+  color: #757575;
   font-weight: 600;
   letter-spacing: 0.5px;
 }
@@ -81,7 +81,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #f5f5f5;
+  background: var(--lore-bg);
   border-radius: 20px;
   padding: 6px 12px 6px 6px;
 }
@@ -90,7 +90,7 @@
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: #333;
+  background: var(--lore-accent);
   color: #fff;
   font-size: 14px;
   font-weight: 700;
@@ -108,7 +108,7 @@
 
 .no-comments {
   text-align: center;
-  color: #bbb;
+  color: #757575;
   font-size: 14px;
   padding: 16px 0;
 }
@@ -128,7 +128,7 @@
   width: 32px;
   height: 32px;
   border-radius: 10px;
-  background: #222;
+  background: var(--lore-accent);
   color: #fff;
   font-size: 15px;
   font-weight: 700;
@@ -146,7 +146,7 @@
 
 .comment-time {
   font-size: 11px;
-  color: #aaa;
+  color: #6b6b6b;
 }
 
 .comment-content {
@@ -169,7 +169,7 @@
 }
 
 .comment-input {
-  --background: #f5f5f5;
+  --background: var(--lore-bg);
   --border-radius: 20px;
   --padding-start: 16px;
   --padding-end: 16px;
@@ -220,13 +220,75 @@
 .add-tile {
   flex-direction: column;
   gap: 2px;
-  background: #f5f5f5;
+  background: var(--lore-bg);
   border: 2px dashed #ccc;
   color: #666;
   font-size: 12px;
   font-weight: 600;
 
   ion-icon { font-size: 26px; }
+}
+
+// Hearts: the event's total, a photo's total on its tile, and the viewer's own buttons.
+.event-hearts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: #6b6b6b;
+
+  ion-icon { font-size: 16px; color: #d32f2f; }
+  b { font-size: 15px; color: #111; }
+}
+
+.tile-hearts {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 10px;
+
+  ion-icon { font-size: 11px; }
+  &.mine ion-icon { color: #ff5a6e; }
+}
+
+.viewer-hearts {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+
+.heart-buttons { display: flex; gap: 2px; }
+
+.heart-btn {
+  border: 0;
+  background: transparent;
+  padding: 4px;
+  line-height: 1;
+
+  ion-icon { font-size: 32px; color: #9a9a9a; transition: transform 0.15s ease, color 0.15s ease; }
+  &.on ion-icon { color: #d32f2f; }
+  &:active ion-icon { transform: scale(0.85); }
+  &:disabled { opacity: 0.6; }
+}
+
+.heart-numbers {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12px;
+  color: #6b6b6b;
+
+  b { font-size: 14px; color: #111; }
 }
 
 .tile-comments {
@@ -269,6 +331,85 @@
   padding: max(env(safe-area-inset-top), 28px) 8px 4px;
   color: #fff;
 }
+
+// Both sides have the same width so the counter stays in the middle whatever buttons there are.
+.viewer-side {
+  display: flex;
+  width: 96px;
+
+  &.end { justify-content: flex-end; }
+}
+
+// ---------- Song of the event ----------
+.event-music {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: #666;
+
+  ion-icon { font-size: 16px; flex-shrink: 0; }
+  span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.music-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--lore-accent);
+  border-radius: 16px;
+  background: #fff;
+  color: #111;
+  font-size: 13px;
+  font-weight: 600;
+
+  ion-icon { font-size: 16px; }
+}
+
+.music-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-end;
+}
+
+.music-sheet {
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 18px 18px 0 0;
+  padding: 16px 16px max(env(safe-area-inset-bottom), 20px);
+}
+
+.music-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+
+  h2 { margin: 0; font-size: 18px; color: #111; }
+}
+
+.music-close {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: #111;
+
+  ion-icon { font-size: 24px; }
+}
+
+.music-status { margin: 8px 2px 0; font-size: 13px; color: #999; &.error { color: #c00; } }
+
+.music-hint { margin: 12px 2px 0; font-size: 12px; color: #aaa; line-height: 1.4; }
 
 .viewer-btn {
   width: 44px;
@@ -334,7 +475,7 @@
 
 .viewer-meta {
   font-size: 12px;
-  color: #999;
+  color: #6b6b6b;
   margin-bottom: 6px;
 }
 
@@ -362,7 +503,7 @@
   height: 40px;
   border: 0;
   border-radius: 20px;
-  background: #f5f5f5;
+  background: var(--lore-bg);
   padding: 0 16px;
   font-size: 14px;
   outline: none;
@@ -373,7 +514,7 @@
   height: 40px;
   border: 0;
   border-radius: 50%;
-  background: #111;
+  background: var(--lore-accent);
   color: #fff;
   display: flex;
   align-items: center;

@@ -52,7 +52,7 @@
 }
 
 .login-btn {
-  --background: #111;
+  --background: var(--lore-accent);
   --border-radius: 12px;
   margin-top: 8px;
   height: 52px;

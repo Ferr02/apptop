@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
+import { ViewModeService } from '../services/view-mode.service';
 import { GroupService } from '../services/group.service';
 import { SelectedGroupService } from '../services/selected-group.service';
 import { EventService } from '../services/event.service';
@@ -20,9 +21,8 @@ interface Card {
   members: any[];
   cluster: Cluster;
   shown: number;       // member currently displayed
-  front: boolean;      // on top of its cluster
+  front: boolean;      // on top of its cluster (its marker is the normal size; the ones behind are smaller)
   z: number;
-  highlight: boolean;  // enlarge its marker: it is the front card of an overlapping group
 }
 
 // Cards of the same side that overlap each other.
@@ -43,6 +43,8 @@ const DAY_MS = 86_400_000;
 // The card width depends on the screen (see --card-w in the scss); the height is a fixed share of it.
 const DEFAULT_CARD_HEIGHT = 72;
 const CARD_HEIGHT_RATIO = 0.82;   // height / width, same as aspect-ratio in the scss
+// These three give the BASE card width, from which the card height comes (it must match --card-w in the scss). The cards
+// themselves have no margins: the inner one is LANE_GAP_X wider and the outer one EDGE wider, filling those spaces.
 const CONNECTOR = 16;          // same as $connector in the scss
 const LANE_GAP_X = 6;          // same as $lane-gap in the scss
 const EDGE = 8;                // same as $edge in the scss
@@ -83,6 +85,8 @@ export class Tab1Page implements OnInit, OnDestroy {
   cards: Card[] = [];
   ticks: number[] = [];
   yearMarks: { year: number; y: number }[] = [];
+  /** One band per calendar month behind the timeline; every other month is a bit darker. */
+  monthBands: { y: number; h: number; shaded: boolean }[] = [];
   timelineHeight = 600;
 
   private clusters: Cluster[] = [];
@@ -100,7 +104,11 @@ export class Tab1Page implements OnInit, OnDestroy {
 
   todayHidden = false;   // the "today" dot has scrolled out of view: show the shortcut back to it
 
-  newEvent = { title: '', description: '', eventDate: '', participantIds: [] as number[], adopteeIds: [] as number[] };
+  newEvent = {
+    title: '', description: '', eventDate: '',
+    participantIds: [] as number[], adopteeIds: [] as number[], musicTrackId: null as number | null
+  };
+  newEventSong: any = null;   // the song chosen in the form (optional, one per event)
   adoptees: any[] = [];
   members: any[] = [];
   showCreateEvent = false;
@@ -118,10 +126,27 @@ export class Tab1Page implements OnInit, OnDestroy {
     private groupsState: SelectedGroupService,
     private eventService: EventService,
     private router: Router,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    public viewMode: ViewModeService
   ) {}
 
   ngOnInit() {}
+
+  // ---------- Visualization mode: header and tab bar hidden until you go back ----------
+
+  enterViewMode() {
+    this.viewMode.active = true;
+    this.viewMode.onExit = () => this.exitViewMode();
+    this.cdr.detectChanges();
+    setTimeout(() => this.measureViewport(), 50);
+  }
+
+  exitViewMode() {
+    if (!this.viewMode.active) return;
+    this.viewMode.active = false;
+    this.cdr.detectChanges();
+    setTimeout(() => this.measureViewport(), 50);
+  }
 
   ionViewWillEnter() {
     this.loadGroups();
@@ -163,10 +188,6 @@ export class Tab1Page implements OnInit, OnDestroy {
 
   loadGroups() {
     this.groupsState.refresh(() => this.showSelectedGroup());
-  }
-
-  async openGroupPicker() {
-    if (await this.groupsState.pick()) this.showSelectedGroup();
   }
 
   // Loads what belongs to the selected group (the choice itself lives in SelectedGroupService).
@@ -212,7 +233,9 @@ export class Tab1Page implements OnInit, OnDestroy {
 
     const oldestDays = sorted.length ? sorted[sorted.length - 1].days : 0;
     const { min, max } = this.zoomRange();
-    this.pxPerDay = this.userZoomed ? this.clamp(this.pxPerDay, min, max) : min;
+    // Until the user pinches, the zoom sits in the middle of its range (not three months, not one week).
+    // Until the user pinches, exactly one month (counted back from today) fits between today's dot and the bottom of the screen.
+    this.pxPerDay = this.clamp(this.userZoomed ? this.pxPerDay : this.oneMonthPxPerDay(today), min, max);
     const zoomFraction = (this.pxPerDay - min) / (max - min);
     this.zoomBarPct = ZOOM_BAR_MIN_PCT + zoomFraction * (100 - ZOOM_BAR_MIN_PCT);
     const yFor = (days: number) => this.nowY + days * this.pxPerDay;
@@ -230,6 +253,24 @@ export class Tab1Page implements OnInit, OnDestroy {
     this.ticks = [];
     for (let d = TICK_DAYS; d <= bottomDays; d += TICK_DAYS) this.ticks.push(yFor(d));
     this.yearMarks = this.computeYearMarks(today, bottomDays, yFor);
+    this.monthBands = this.computeMonthBands(today, yFor);
+  }
+
+  // The current month starts at the very top; each older month goes from where the newer one ends to its own
+  // first day. Which ones are shaded depends on the calendar month, so a month keeps its shade as days pass.
+  private computeMonthBands(today: number, yFor: (d: number) => number) {
+    const bands: { y: number; h: number; shaded: boolean }[] = [];
+    const now = new Date(today);
+    let year = now.getUTCFullYear();
+    let month = now.getUTCMonth();
+    let top = 0;
+    for (let i = 0; i < 600 && top < this.timelineHeight; i++) {
+      const start = Math.min(yFor((today - Date.UTC(year, month, 1)) / DAY_MS), this.timelineHeight);
+      bands.push({ y: top, h: Math.max(0, start - top), shaded: (year * 12 + month) % 2 === 1 });
+      top = start;
+      if (--month < 0) { month = 11; year--; }
+    }
+    return bands;
   }
 
   // Events go newest first. Each one takes the first free lane (alternating sides, inner lane before
@@ -270,7 +311,7 @@ export class Tab1Page implements OnInit, OnDestroy {
       }
       const card: Card = {
         y: item.y, side, lane, members: [item.event],
-        cluster: null as unknown as Cluster, shown: 0, front: true, z: 1, highlight: false
+        cluster: null as unknown as Cluster, shown: 0, front: true, z: 1
       };
       cards.push(card);
       lastInLane.set(laneKey(side, lane), card);
@@ -328,7 +369,6 @@ export class Tab1Page implements OnInit, OnDestroy {
           }
         }
         card.z = 1 + cluster.cards.length - Math.abs(i - frontIndex);
-        card.highlight = card.front && cluster.cards.length > 1;
       });
     });
   }
@@ -360,14 +400,31 @@ export class Tab1Page implements OnInit, OnDestroy {
   }
 
   ionViewWillLeave() {
+    this.exitViewMode();
     this.stopRotation();
   }
 
   ngOnDestroy() {
+    this.viewMode.active = false;
     this.stopRotation();
     clearTimeout(this.noticeTimer);
     this.newPhotos.forEach(p => URL.revokeObjectURL(p.preview));
     if (this.scrollEl && this.scrollHandler) this.scrollEl.removeEventListener('scroll', this.scrollHandler);
+  }
+
+  /**
+   * The zoom at which the same day of the previous month (or the last day of it, when that month is shorter: 31 March goes
+   * back to 28 February) falls exactly at the bottom edge of the screen, with today's dot at the top.
+   */
+  private oneMonthPxPerDay(today: number): number {
+    const back = new Date(today);
+    const day = back.getUTCDate();
+    back.setUTCDate(1);
+    back.setUTCMonth(back.getUTCMonth() - 1);
+    const lastDay = new Date(Date.UTC(back.getUTCFullYear(), back.getUTCMonth() + 1, 0)).getUTCDate();
+    back.setUTCDate(Math.min(day, lastDay));
+    const days = (today - back.getTime()) / DAY_MS;
+    return (this.viewportHeight - this.nowY) / days;
   }
 
   private zoomRange() {
@@ -501,6 +558,11 @@ export class Tab1Page implements OnInit, OnDestroy {
     this.createError = '';
   }
 
+  onSongPicked(song: any) {
+    this.newEventSong = song;
+    this.newEvent.musicTrackId = song ? song.trackId : null;
+  }
+
   closeCreateEvent() {
     if (this.creating) return;
     this.newPhotos.forEach(p => URL.revokeObjectURL(p.preview));
@@ -540,7 +602,8 @@ export class Tab1Page implements OnInit, OnDestroy {
   private finishCreate(notice = '') {
     this.creating = false;
     this.closeCreateEvent();
-    this.newEvent = { title: '', description: '', eventDate: '', participantIds: [], adopteeIds: [] };
+    this.newEvent = { title: '', description: '', eventDate: '', participantIds: [], adopteeIds: [], musicTrackId: null };
+    this.newEventSong = null;
     this.loadTimeline();
     if (notice) this.showNotice(notice);
   }

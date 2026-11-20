@@ -1,0 +1,64 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { Capacitor } from '@capacitor/core';
+import { PushNotifications } from '@capacitor/push-notifications';
+import { environment } from '../../environments/environment';
+import { ChatUnreadService } from './chat-unread.service';
+
+const TOKEN_KEY = 'pushToken';
+
+/**
+ * Push notifications (Firebase Cloud Messaging). Only on the phone, never in the browser.
+ *  - On login the phone asks permission, gets its token from Firebase and tells our server, which uses it to
+ *    send notifications to this user.
+ *  - Tapping a notification opens the screen it is about (for now: the group's chat).
+ *  - On logout the server is told to forget this phone, so the next person using it does not get these messages.
+ * With the app open nothing is shown by the system: the app just refreshes its own counters.
+ */
+@Injectable({ providedIn: 'root' })
+export class PushService {
+  private listening = false;
+
+  constructor(private http: HttpClient, private router: Router, private chatUnread: ChatUnreadService) {}
+
+  /** Call once logged in (each time: a new login on the same phone must register the phone for the new user). */
+  async start() {
+    if (!Capacitor.isNativePlatform()) return;
+    try {
+      if (!this.listening) {
+        this.listening = true;
+        await PushNotifications.createChannel({
+          id: 'chat', name: 'Xat', description: 'Missatges nous al xat dels grups', importance: 4, visibility: 1
+        });
+        PushNotifications.addListener('registration', (token) => this.sendTokenToServer(token.value));
+        PushNotifications.addListener('registrationError', (e) => console.warn('Push registration failed', e));
+        PushNotifications.addListener('pushNotificationReceived', () => this.chatUnread.refresh());
+        PushNotifications.addListener('pushNotificationActionPerformed', (action) => this.open(action.notification.data));
+      }
+      let permission = await PushNotifications.checkPermissions();
+      if (permission.receive.startsWith('prompt')) permission = await PushNotifications.requestPermissions();
+      if (permission.receive === 'granted') await PushNotifications.register();
+    } catch (e) {
+      console.warn('Push could not start', e);
+    }
+  }
+
+  /** Call BEFORE the session is cleared: the request needs it. */
+  forgetThisDevice() {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return;
+    this.http.post<void>(`${environment.apiUrl}/users/me/devices/unregister`, { token }).subscribe({ error: () => { } });
+  }
+
+  private sendTokenToServer(token: string) {
+    localStorage.setItem(TOKEN_KEY, token);
+    this.http.post<void>(`${environment.apiUrl}/users/me/devices`, { token }).subscribe({ error: () => { } });
+  }
+
+  private open(data: { [key: string]: string }) {
+    if (data?.['type'] === 'chat' && data['groupId']) {
+      this.router.navigate(['/chat', Number(data['groupId'])]);
+    }
+  }
+}

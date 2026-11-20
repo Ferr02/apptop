@@ -101,8 +101,16 @@ async function fixAdaptive(color) {
     `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${color}</color>\n</resources>\n`);
 }
 
+// The small app icon shown in the top bars: the full icon (white rounded square with the drawing), small.
+async function buildHeaderIcon() {
+  await sharp(path.join(resources, 'icon-only.png'))
+    .resize(96, 96, { kernel: 'lanczos3' }).png()
+    .toFile(path.join(root, 'src', 'assets', 'icon', 'app-icon.png'));
+}
+
 (async () => {
   const color = await buildSources();
+  await buildHeaderIcon();
   execSync(`npx capacitor-assets generate --android --iconBackgroundColor "${color}"`, { cwd: root, stdio: 'inherit' });
   await fixAdaptive(color);
   console.log(`Icons ready (background ${color}). Rebuild and reinstall the app to see them.`);
