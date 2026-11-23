@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component } from '@angular/core';
 import { Router } from '@angular/router';
-import { ActionSheetController } from '@ionic/angular';
+import { ActionSheetController, AlertController } from '@ionic/angular';
 import { AuthService } from '../services/auth.service';
 import { GroupService } from '../services/group.service';
 import { SelectedGroupService } from '../services/selected-group.service';
@@ -50,6 +50,17 @@ export class GroupPage {
   adopteeNotice = '';
 
   viewingPhoto = false;
+
+  // ---------- The group menu (header dropdown): choose, create, search ----------
+  menuOpen = false;
+  searchQuery = '';
+  groupResults: any[] = [];
+  userResults: any[] = [];
+  pending = 0;
+  failed = false;
+  // Result of adding a person to the active group, by user id; errors of the join requests, by group id.
+  rowMsg: { [userId: number]: { text: string; ok: boolean } } = {};
+  groupMsg: { [groupId: number]: string } = {};
   uploadingPhoto = false;
   photoError = '';
 
@@ -61,6 +72,7 @@ export class GroupPage {
     private cdr: ChangeDetectorRef,
     private voteNotice: VoteNoticeService,
     private actionSheet: ActionSheetController,
+    private alertCtrl: AlertController,
     public chatUnread: ChatUnreadService
   ) {}
 
@@ -72,6 +84,140 @@ export class GroupPage {
   get isAdmin(): boolean {
     const me = this.auth.getUserId();
     return this.members.some(m => m.id === me && m.role === 'ADMIN');
+  }
+
+  // ---------- The group menu ----------
+
+  get searching() { return this.pending > 0; }
+  get hasQuery() { return !!this.searchQuery.trim(); }
+  get noResults() { return this.hasQuery && !this.searching && !this.failed && !this.groupResults.length && !this.userResults.length; }
+
+  toggleMenu() {
+    if (this.menuOpen) this.closeMenu(); else this.menuOpen = true;
+  }
+
+  closeMenu() {
+    this.menuOpen = false;
+    this.clearSearch();
+  }
+
+  /** Makes it the active group (the Timeline and Grup both read it). */
+  selectGroup(g: any) {
+    const changed = g.id !== this.group?.id;
+    this.groupsState.select(g);
+    this.closeMenu();
+    if (changed) {
+      this.photoError = '';
+      this.loadMembers();
+    }
+    this.cdr.detectChanges();
+  }
+
+  /** "Crear un grup nou": closes the menu and asks for the name and the description. */
+  newGroup() {
+    this.closeMenu();
+    this.createGroup();
+  }
+
+  /** Asks for the name and description of a new group; it becomes the active one. */
+  async createGroup(error = '', name = '', description = '') {
+    const alert = await this.alertCtrl.create({
+      header: 'Nou grup',
+      subHeader: error || undefined,
+      inputs: [
+        { name: 'name', type: 'text', placeholder: 'Nom del grup *', value: name },
+        { name: 'description', type: 'textarea', placeholder: 'Descripció', value: description }
+      ],
+      buttons: [
+        { text: 'Cancel·lar', role: 'cancel' },
+        {
+          text: 'Crear grup',
+          handler: (data) => {
+            const n = (data.name || '').trim();
+            if (!n) { setTimeout(() => this.createGroup('Cal un nom', '', data.description)); return; }
+            this.groupService.createGroup(n, data.description || '').subscribe({
+              next: (created) => {
+                this.groupsState.select(created);
+                this.groupsState.refresh(() => { this.loadMembers(); this.cdr.detectChanges(); });
+              },
+              error: (err) => {
+                setTimeout(() => this.createGroup(apiErrorMessage(err, 'No s\'ha pogut crear el grup'), n, data.description));
+              }
+            });
+          }
+        }
+      ]
+    });
+    await alert.present();
+  }
+
+  search() {
+    const query = this.searchQuery.trim();
+    this.rowMsg = {};
+    this.groupMsg = {};
+    this.failed = false;
+    if (!query) {
+      this.groupResults = [];
+      this.userResults = [];
+      this.pending = 0;
+      return;
+    }
+
+    this.pending = 2;
+    this.groupService.searchGroups(query).subscribe({
+      next: (results) => {
+        if (query !== this.searchQuery.trim()) return;
+        this.groupResults = results;
+        this.pending--;
+      },
+      error: () => this.searchFailed(query)
+    });
+    this.groupService.searchUsers(query).subscribe({
+      next: (results) => {
+        if (query !== this.searchQuery.trim()) return;
+        const me = this.auth.getUserId();
+        this.userResults = results.filter((u: any) => u.id !== me);
+        this.pending--;
+      },
+      error: () => this.searchFailed(query)
+    });
+  }
+
+  clearSearch() {
+    this.searchQuery = '';
+    this.search();
+  }
+
+  private searchFailed(query: string) {
+    if (query !== this.searchQuery.trim()) return;
+    this.failed = true;
+    this.pending = Math.max(0, this.pending - 1);
+  }
+
+  requestJoin(g: any) {
+    this.groupMsg[g.id] = '';
+    this.groupService.requestJoin(g.id).subscribe({
+      next: () => { g.status = 'PENDING'; },
+      error: (err) => { this.groupMsg[g.id] = apiErrorMessage(err, 'No s\'ha pogut enviar la sol·licitud'); }
+    });
+  }
+
+  cancelJoin(g: any) {
+    this.groupMsg[g.id] = '';
+    this.groupService.cancelJoin(g.id).subscribe({
+      next: () => { g.status = 'NONE'; },
+      error: (err) => { this.groupMsg[g.id] = apiErrorMessage(err, 'No s\'ha pogut cancel·lar'); }
+    });
+  }
+
+  /** Adds a person found in the search to the active group. */
+  addToCurrentGroup(user: any) {
+    const g = this.group;
+    if (!g) return;
+    this.groupService.inviteMember(g.id, user.username).subscribe({
+      next: () => { this.rowMsg[user.id] = { text: `Afegit a ${g.name}`, ok: true }; },
+      error: (err) => { this.rowMsg[user.id] = { text: apiErrorMessage(err, 'No s\'ha pogut afegir'), ok: false }; }
+    });
   }
 
   ionViewWillEnter() {

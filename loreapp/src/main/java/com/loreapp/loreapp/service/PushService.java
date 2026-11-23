@@ -26,6 +26,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -83,16 +84,27 @@ public class PushService {
      * {@code data} tells the app where to go when the notification is tapped.
      */
     public void send(Collection<User> users, String title, String body, String channel, Map<String, String> data) {
+        send(users, title, body, channel, data, null);
+    }
+
+    /**
+     * Same, with a time to live: if the phone cannot be reached within {@code ttl} (it is off or has no connection), Firebase
+     * drops the message instead of delivering it late. {@code null} = Firebase's default, 4 weeks (fine for a chat message,
+     * wrong for "today is the day").
+     */
+    public void send(Collection<User> users, String title, String body, String channel, Map<String, String> data,
+                     Duration ttl) {
         if (messaging == null || users.isEmpty()) return;
         List<String> tokens = tokenRepository.findByUserIn(users).stream().map(DeviceToken::getToken).toList();
         if (tokens.isEmpty()) {
             log.info("Push '{}': none of the {} recipients has a registered phone", title, users.size());
             return;
         }
-        executor.submit(() -> deliver(tokens, title, body, channel, data));
+        executor.submit(() -> deliver(tokens, title, body, channel, data, ttl));
     }
 
-    private void deliver(List<String> tokens, String title, String body, String channel, Map<String, String> data) {
+    private void deliver(List<String> tokens, String title, String body, String channel, Map<String, String> data,
+                         Duration ttl) {
         try {
             for (int from = 0; from < tokens.size(); from += BATCH) {
                 List<String> chunk = tokens.subList(from, Math.min(from + BATCH, tokens.size()));
@@ -100,10 +112,7 @@ public class PushService {
                     .addAllTokens(chunk)
                     .setNotification(Notification.builder().setTitle(title).setBody(body).build())
                     .putAllData(data)
-                    .setAndroidConfig(AndroidConfig.builder()
-                        .setPriority(AndroidConfig.Priority.HIGH)
-                        .setNotification(AndroidNotification.builder().setChannelId(channel).build())
-                        .build())
+                    .setAndroidConfig(androidConfig(channel, ttl))
                     .build();
                 BatchResponse result = messaging.sendEachForMulticast(message);
                 log.info("Push '{}': {} sent, {} failed", title, result.getSuccessCount(), result.getFailureCount());
@@ -114,6 +123,14 @@ public class PushService {
         } catch (Exception e) {
             log.warn("Push could not be sent: {}", e.getMessage());
         }
+    }
+
+    private static AndroidConfig androidConfig(String channel, Duration ttl) {
+        AndroidConfig.Builder builder = AndroidConfig.builder()
+            .setPriority(AndroidConfig.Priority.HIGH)
+            .setNotification(AndroidNotification.builder().setChannelId(channel).build());
+        if (ttl != null) builder.setTtl(ttl.toMillis());
+        return builder.build();
     }
 
     /** A phone that has uninstalled the app (or reset it) is not reachable any more: forget its token. */

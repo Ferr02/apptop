@@ -13,6 +13,10 @@ This list is a snapshot of what is known to be missing; tick items off and add n
   `adb reverse`. It needs Java 21, PostgreSQL, a domain, a TLS certificate and an always-on host.
 - [ ] **Point the app at that server.** Set `apiUrl` in [environment.prod.ts](../../loreapp-mobile/src/environments/environment.prod.ts)
   (it is still `http://localhost:8080/api`) and make sure the production build is the one that ships.
+- [ ] **Turn off the development tools**: set `plan.test-endpoints=false` (it lets a group admin send the plan reminders on demand) and
+  `plan.second-reminder-delay-minutes=1440` (it is 10 for testing). Check the reminder TTLs too
+  (`plan.first-reminder-ttl-hours`, `plan.second-reminder-ttl-hours`, 6 h each): with a delay of a day between the two reminders
+  they are independent, each one expires 6 h after it is sent.
 - [ ] **Remove the cleartext allowance**: `androidScheme: 'http'` and `cleartext: true` in
   [capacitor.config.ts](../../loreapp-mobile/capacitor.config.ts) exist only so the app can talk to a plain-HTTP dev server.
 - [ ] **Fix the production Angular build.** `ng build` (production) failed on SCSS size budgets (`anyComponentStyle` is 2 kB warning / 4 kB error

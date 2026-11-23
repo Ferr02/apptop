@@ -11,10 +11,13 @@
 
 - **Grup tab**: the selected group's photo, name, chat button (with an unread badge), a link to Wrapped, and two tabs:
   *Membres* and *Adoptats* ([adoptees](adoptees.md)).
-- **Choosing the group**: a drop-down at the top of the Timeline and Group tabs; the choice is shared by both.
-- **Creating a group**: the "+" in the Group tab header. The creator becomes its administrator.
+- **The group menu**: in the **Grup tab header**, at the top right, the active group's name with an arrow opens a drop-down with
+  (1) **your groups** (tap one to make it the active group; the Timeline and Grup both read the choice), (2) **"Crear un grup nou"**
+  (asks for a name and a description; the creator becomes its administrator and the new group becomes the active one) and
+  (3) the **search box**. The Timeline header only shows the active group's name, and the Perfil tab has none of this. The Android
+  back button closes the menu.
 - **Inviting**: the *Convidar* button adds a person **by exact username**, immediately.
-- **Joining**: in the Perfil tab's search box, groups appear with a button to ask to join; the administrator sees the
+- **Joining**: in the search box of the group menu, groups appear with a button to ask to join; the administrator sees the
   pending requests in the Group tab and accepts or rejects them.
 - **Group photo**: tap the photo (any member can change it).
 
@@ -34,7 +37,7 @@
 - Every user has a **username** (unique), an optional **description** and an optional **photo**, edited in the
   Perfil tab. Tapping another member in the list opens their profile (with the nicknames the group gave them) with a
   back arrow; tapping yourself opens the Perfil tab, also with a back arrow.
-- The search box in the Perfil tab searches **groups** by name and **people** by username (up to 20), and lets you add a
+- The search box in the group menu (Grup tab) searches **groups** by name and **people** by username (up to 20), and lets you add a
   found person to the currently selected group.
 
 ## How it works

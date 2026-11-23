@@ -1,0 +1,167 @@
+$cell: 44px;                 // width of a day: the same as CELL_W in the ts
+$line: 4px;
+$future: var(--lore-future);   // the lighter grey of the future line in the Timeline
+
+:host {
+  display: block;
+  margin: 4px 0 10px;
+}
+
+// The chosen day, in words.
+.chosen {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px 8px;
+}
+
+.chosen-date {
+  font-size: 17px;
+  font-weight: 700;
+  color: #111;
+
+  &::first-letter { text-transform: uppercase; }
+}
+
+.chosen-rel {
+  font-size: 12px;
+  color: #6b6b6b;
+}
+
+.strip-wrap {
+  position: relative;
+  border-radius: 12px;
+  background: #f8f8f8;
+  overflow: hidden;
+}
+
+// The marker in the middle: the day under it is the chosen one.
+.centre-marker {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 50%;
+  width: $cell;
+  transform: translateX(-50%);
+  border-radius: 10px;
+  background: rgba(242, 140, 124, 0.16);
+  border: 2px solid var(--lore-pop);
+  pointer-events: none;
+  z-index: 2;
+}
+
+// Discreet reminder of which way is which: the past to the left, the future to the right.
+.side-hint {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+  font-size: 10px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #8a8a8a;
+  pointer-events: none;
+
+  span:last-child { color: var(--lore-pop-ink); }   // the future, in salmon
+}
+
+.strip {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+
+  &::-webkit-scrollbar { display: none; }
+}
+
+// Half a screen of room at each end, so the first and the last day can reach the centre.
+.days {
+  display: flex;
+  width: max-content;
+  padding: 0 calc(50% - #{$cell / 2});
+}
+
+.day {
+  position: relative;
+  flex: 0 0 $cell;
+  width: $cell;
+  height: 78px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  scroll-snap-align: center;
+  color: #6b6b6b;
+  font-size: 12px;
+  -webkit-tap-highlight-color: transparent;
+
+  // The line of the timeline runs through every day; dark up to today, lighter after it.
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: $line;
+    transform: translateY(-50%);
+    background: var(--lore-accent);
+  }
+
+  &.future::before { background: $future; }
+  &.today::before { background: linear-gradient(to right, var(--lore-accent) 50%, $future 50%); }
+
+  &.weekend .num { color: #111; font-weight: 700; }
+  &.on .num { color: var(--lore-pop-ink); font-weight: 800; }
+}
+
+.tick {
+  position: relative;
+  z-index: 1;
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--lore-accent);
+  margin-top: -8px;
+
+  .future & { background: $future; }
+  .first & { height: 22px; }
+}
+
+.num {
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+
+.month {
+  position: absolute;
+  top: 22px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #333;
+}
+
+.today-tag {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--lore-pop-ink);
+}

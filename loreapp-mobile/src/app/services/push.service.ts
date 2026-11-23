@@ -12,7 +12,7 @@ const TOKEN_KEY = 'pushToken';
  * Push notifications (Firebase Cloud Messaging). Only on the phone, never in the browser.
  *  - On login the phone asks permission, gets its token from Firebase and tells our server, which uses it to
  *    send notifications to this user.
- *  - Tapping a notification opens the screen it is about (for now: the group's chat).
+ *  - Tapping a notification opens the screen it is about: the group's chat, or the event of a plan reminder.
  *  - On logout the server is told to forget this phone, so the next person using it does not get these messages.
  * With the app open nothing is shown by the system: the app just refreshes its own counters.
  */
@@ -30,6 +30,9 @@ export class PushService {
         this.listening = true;
         await PushNotifications.createChannel({
           id: 'chat', name: 'Xat', description: 'Missatges nous al xat dels grups', importance: 4, visibility: 1
+        });
+        await PushNotifications.createChannel({
+          id: 'plans', name: 'Plans', description: 'Recordatoris dels plans quan arriba el dia', importance: 4, visibility: 1
         });
         PushNotifications.addListener('registration', (token) => this.sendTokenToServer(token.value));
         PushNotifications.addListener('registrationError', (e) => console.warn('Push registration failed', e));
@@ -59,6 +62,8 @@ export class PushService {
   private open(data: { [key: string]: string }) {
     if (data?.['type'] === 'chat' && data['groupId']) {
       this.router.navigate(['/chat', Number(data['groupId'])]);
+    } else if (data?.['type'] === 'event' && data['eventId']) {
+      this.router.navigate(['/tabs/event', Number(data['eventId'])]);
     }
   }
 }

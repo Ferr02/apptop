@@ -2,14 +2,102 @@
   <ion-toolbar>
     <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">Grup</span></ion-title>
     <ion-buttons slot="end">
-      <div *ngIf="group" class="group-label">
-        <span class="group-selector-name">{{ group?.name }}</span>
-      </div>
+      <!-- El grup actiu, desplegable: triar, crear o cercar grups i persones -->
+      <button type="button" class="group-menu-btn" [class.open]="menuOpen" (click)="toggleMenu()"
+              aria-label="Grups: triar, crear o cercar">
+        <span class="group-selector-name">{{ group?.name || 'Grups' }}</span>
+        <ion-icon [name]="menuOpen ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+      </button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="group-content">
+
+  <!-- Desplegable del capçal: tria de grup, crear-ne un i buscador (grups i persones) -->
+  <ng-container *ngIf="menuOpen">
+    <div slot="fixed" class="group-menu-backdrop" data-back-close (click)="closeMenu()"></div>
+    <div slot="fixed" class="group-menu">
+      <div class="menu-title">Els teus grups</div>
+      <button type="button" class="menu-group" *ngFor="let g of groups" [class.current]="g.id === group?.id"
+              (click)="selectGroup(g)">
+        <app-avatar [name]="g.name" [photo]="g.photoUrl" [size]="34" [zoom]="1.4" shape="rounded"></app-avatar>
+        <span class="menu-group-name">{{ g.name }}</span>
+        <ion-icon *ngIf="g.id === group?.id" name="checkmark"></ion-icon>
+      </button>
+      <button type="button" class="menu-group create" (click)="newGroup()">
+        <span class="menu-plus"><ion-icon name="add"></ion-icon></span>
+        <span class="menu-group-name">Crear un grup nou</span>
+      </button>
+
+      <div class="menu-title">Cercar grups i persones</div>
+      <ion-searchbar
+        class="menu-search"
+        [(ngModel)]="searchQuery"
+        (ionInput)="search()"
+        (ionCancel)="clearSearch()"
+        placeholder="Buscar..."
+        cancelButtonText="Tancar"
+        showCancelButton="focus"
+        debounce="400">
+      </ion-searchbar>
+
+    <div class="search-results" *ngIf="hasQuery">
+      <ion-spinner *ngIf="searching" name="crescent" class="center-spinner"></ion-spinner>
+
+      <div *ngIf="failed" class="empty-state">
+        No s'ha pogut fer la cerca. Comprova la connexió amb el servidor.
+      </div>
+
+      <div *ngIf="noResults" class="empty-state">
+        No s'ha trobat res.
+      </div>
+
+      <!-- Grups -->
+      <div *ngIf="groupResults.length > 0">
+        <div class="section-title">Grups</div>
+        <div class="result-card" *ngFor="let g of groupResults">
+          <div class="result-avatar square">
+            <img *ngIf="g.photoUrl" [src]="g.photoUrl" alt="">
+            <span *ngIf="!g.photoUrl">{{ g.name?.charAt(0)?.toUpperCase() }}</span>
+          </div>
+          <div class="result-info">
+            <div class="result-name">{{ g.name }}</div>
+            <div class="result-desc" *ngIf="g.description">{{ g.description }}</div>
+            <div class="result-msg" *ngIf="groupMsg[g.id]">{{ groupMsg[g.id] }}</div>
+          </div>
+          <span class="result-badge" *ngIf="g.status === 'MEMBER'">Ja en ets membre</span>
+          <div class="join-col" *ngIf="g.status === 'PENDING'">
+            <span class="result-badge">Sol·licitud enviada</span>
+            <button type="button" class="link-btn" (click)="cancelJoin(g)">Cancel·lar</button>
+          </div>
+          <ion-button *ngIf="g.status === 'NONE'" fill="outline" size="small" class="add-btn" (click)="requestJoin(g)">
+            <ion-icon name="enter-outline" slot="start"></ion-icon>
+            Sol·licitar entrada
+          </ion-button>
+        </div>
+      </div>
+
+      <!-- Persones -->
+      <div *ngIf="userResults.length > 0">
+        <div class="section-title">Persones</div>
+        <div class="result-card" *ngFor="let u of userResults">
+          <app-avatar [name]="u.username" [photo]="u.photoUrl" [size]="44"></app-avatar>
+          <div class="result-info">
+            <div class="result-name">{{ u.username }}</div>
+            <div class="result-desc" *ngIf="u.description">{{ u.description }}</div>
+            <div class="result-msg" *ngIf="rowMsg[u.id]" [class.ok]="rowMsg[u.id].ok">{{ rowMsg[u.id].text }}</div>
+          </div>
+          <ion-button *ngIf="group && !rowMsg[u.id]?.ok" fill="outline" size="small" class="add-btn"
+                      (click)="addToCurrentGroup(u)">
+            <ion-icon name="person-add-outline" slot="start"></ion-icon>
+            Afegir a {{ group.name }}
+          </ion-button>
+        </div>
+      </div>
+    </div>
+    </div>
+  </ng-container>
 
   <div *ngIf="connectionError" class="empty-state">
     <ion-icon name="cloud-offline-outline"></ion-icon>

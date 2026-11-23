@@ -9,19 +9,26 @@
 
 ## What the user sees
 
-- A blue dot at the top is **today**. A thick blue vertical line runs down from it; small ticks mark every week.
+- A salmon dot at the top is **today**. A thick black vertical line runs down from it; small ticks mark every week.
 - Each event is a **square marker on the line**, a short connector, and a **card** with the date and title (on the event's
   first photo, darkened, when it has one). Cards alternate between the right and the left of the line.
 - The background is divided into **bands, one per calendar month**, alternating the page grey and a slightly darker grey.
   Dashed lines labelled with the year mark each New Year.
-- **Pinch with two fingers** to zoom: from one week to three months on screen. The short blue bar under the header
+- **Pinch with two fingers** to zoom: from one week to three months on screen. The short black bar under the header
   shows the zoom level. The zoom starts so that **exactly one month fits the screen**: the same day of the previous month falls at
   the bottom edge, with today's dot at the top.
 - When two events are close in time their cards would overlap: they **take turns** coming to the front every three
   seconds. The marker of the card in front is normal size, the ones hidden behind it are a little smaller.
 - Tap the card in front to open the event. Tap a hidden card to bring it to the front (it stays there for six seconds).
-- Scroll far enough down that "today" leaves the screen and a blue **round arrow** appears at the top; tapping it
+- Scroll far enough down that "today" leaves the screen and a black **round arrow** appears at the top; tapping it
   scrolls back to the present.
+- **Past and future.** Two discreet buttons at the bottom, **Passat** (left of the line) and **Futur** (right), say which
+  side is shown; Passat is the default. In the **future** mode the dot is at the bottom, the plans go up from it on a
+  **lighter salmon line**, and scrolling up goes further into the future. Tapping the chosen button again brings "today" back.
+- **Pulling to the other side.** At the top of the past (or the bottom of the future), dragging the finger towards the
+  other side moves the whole timeline with **resistance**, and the other side peeks out beyond the dot. Let go after a short
+  pull and it springs back; pull far enough (the other button lights up) and it switches mode, the dot sliding to its new place.
+- Plan cards show how many are going ("27 NOV · 3 HI VAN").
 - The header has the app icon, the title, the **group selector** (the group's photo, zoomed in, and its name) and the
   "+" that opens the new-event form ([events](events.md)).
 
@@ -47,7 +54,16 @@
   events; the left and right sides start one step apart so they do not all flip at the same moment.
 - **Month shading** depends on the calendar month's parity (`year × 12 + month`), not on screen position, so a month
   keeps its shade as the days pass. The current month is the page colour.
-- Events dated in the future are drawn at "today" (`days = max(0, …)`).
+- **Days are signed**: positive in the past, 0 today, negative for plans. `nowY` is the dot in timeline coordinates: near the
+  top in the past mode (`topOffset`), and in the future mode high enough for the furthest plan, at least the screen height
+  minus the room for the buttons (`bottomOffset`). The zoom is shared by both modes and always computed from `topOffset`.
+- **Both sides are always laid out.** The `.timeline` box clips (`overflow: hidden`) and holds a `.tl-track` that is moved with a
+  transform while pulling or animating; the side not chosen lies outside the box and only shows then. Its cards are also hidden
+  at rest (`.other`), so neither mode shows the other side's events near the dot. Today's events show in both.
+- **Lanes, past and future.** The past is placed going down from today; the plans going up, each lane starting from its card
+  nearest to today, so a plan for tomorrow does not land on today's event. Clusters are then formed over all the cards.
+- The pull is one finger at the edge where the dot is (`movePull`): rubber band `(1 − 1/(d·0.55/H + 1))·H`; it switches when
+  the pull reaches `max(70 px, 10 % of the screen)`. Two fingers still zoom (and cancel a pull).
 
 ## How it works
 

@@ -41,8 +41,13 @@ public class EventService {
     @Autowired private MediaStorage storage;
     @Autowired private DisplayNameService displayNames;
     @Autowired private MusicService musicService;
+    @Autowired private PlanReminderService planReminders;
 
-    /** After this long since the event was created, nobody can set or change its song any more. */
+    /**
+     * How long the song can be set or changed once the event is no longer a plan: from the day of the event (or from when it
+     * was created, if that is later: an event created afterwards for a past day), for this many hours. While the event is
+     * still in the future nobody can set a song.
+     */
     public static final long MUSIC_WINDOW_HOURS = 48;
 
     @Transactional
@@ -60,14 +65,21 @@ public class EventService {
         event.setGroup(group);
         event.setCreatedBy(creator);
 
-        if (request.participantIds() != null && !request.participantIds().isEmpty()) {
+        if (event.isFuture()) {
+            // A plan: each member marks themselves later. Whoever proposes it is in by default (they can unmark).
+            event.setParticipants(new ArrayList<>(List.of(creator)));
+            // A plan may not happen, so it cannot give adoptees their masterclass points.
+            if (request.adopteeIds() != null && !request.adopteeIds().isEmpty()) {
+                throw new RuntimeException("Un event futur no pot tindre adoptats");
+            }
+        } else if (request.participantIds() != null && !request.participantIds().isEmpty()) {
             List<User> participants = userRepository.findAllById(request.participantIds());
             event.setParticipants(participants);
         }
 
         // An event with an adoptee counts as a masterclass for it (+3 points), by whoever creates the event.
         List<Adoptee> adoptees = new ArrayList<>();
-        if (request.adopteeIds() != null) {
+        if (request.adopteeIds() != null && !event.isFuture()) {
             for (Long id : new LinkedHashSet<>(request.adopteeIds())) {
                 Adoptee adoptee = adopteeRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Adoptat no trobat"));
@@ -79,6 +91,10 @@ public class EventService {
         }
         event.setAdoptees(adoptees);
 
+        // A plan has no song yet: it can be chosen once its day has come (see withinMusicWindow).
+        if (event.isFuture() && request.musicTrackId() != null) {
+            throw new RuntimeException("Un event futur encara no pot tindre música: es pot triar quan arribe el dia");
+        }
         // Look the song up before anything is saved: if the music service fails, no event is left half made.
         if (request.musicTrackId() != null) applyMusic(event, musicService.lookup(request.musicTrackId()));
 
@@ -93,7 +109,7 @@ public class EventService {
             action.setPoints(AdopteeActionType.MASTERCLASS.getPoints());
             adopteeActionRepository.save(action);
         }
-        return EventResponse.from(event, null, 0, storage, displayNames.names(group), true, 0);
+        return EventResponse.from(event, null, 0, storage, displayNames.names(group), true, 0, false);
     }
 
     public List<EventResponse> getGroupTimeline(String email, Long groupId) {
@@ -115,8 +131,8 @@ public class EventService {
     }
 
     /**
-     * Sets (or replaces) the event's song. Only who created the event, and only during the first
-     * {@link #MUSIC_WINDOW_HOURS} hours after creating it; after that nobody can touch it.
+     * Sets (or replaces) the event's song. Only who created the event, never while it is a plan, and only during
+     * {@link #MUSIC_WINDOW_HOURS} hours from the day of the event; after that nobody can touch it.
      */
     @Transactional
     public EventResponse setMusic(String email, Long eventId, Long trackId) {
@@ -125,11 +141,33 @@ public class EventService {
         if (event.getCreatedBy() == null || !event.getCreatedBy().getId().equals(viewer.getId())) {
             throw new RuntimeException("Només qui ha creat l'event hi pot posar música");
         }
+        if (event.isFuture()) {
+            throw new RuntimeException("Encara és un pla: la música es pot triar quan arribe el dia de l'event");
+        }
         if (!withinMusicWindow(event)) {
             throw new RuntimeException("Han passat més de " + MUSIC_WINDOW_HOURS
-                + " hores des que es va crear l'event: la música ja no es pot canviar");
+                + " hores des del dia de l'event: la música ja no es pot canviar");
         }
         applyMusic(event, musicService.lookup(trackId));
+        eventRepository.save(event);
+        return toResponse(event, mediaService.summaries(List.of(event)).get(event.getId()),
+            displayNames.names(event.getGroup()), viewer);
+    }
+
+    /**
+     * The viewer marks ({@code going}) or unmarks themselves as a participant. Only until the day of the event, that day
+     * included; after that the participants stay as they are.
+     */
+    @Transactional
+    public EventResponse setAttendance(String email, Long eventId, boolean going) {
+        Event event = eventAsMember(email, eventId);
+        if (!event.isAttendanceOpen()) {
+            throw new RuntimeException("Aquest event ja ha passat: ja no t'hi pots apuntar ni desapuntar");
+        }
+        User viewer = userService.getByEmail(email);
+        boolean in = event.getParticipants().stream().anyMatch(u -> u.getId().equals(viewer.getId()));
+        if (going && !in) event.getParticipants().add(viewer);
+        if (!going && in) event.getParticipants().removeIf(u -> u.getId().equals(viewer.getId()));
         eventRepository.save(event);
         return toResponse(event, mediaService.summaries(List.of(event)).get(event.getId()),
             displayNames.names(event.getGroup()), viewer);
@@ -144,8 +182,12 @@ public class EventService {
         event.setMusicLink(song.link());
     }
 
+    /** Not while it is a plan; then {@link #MUSIC_WINDOW_HOURS} from the day of the event (or from its creation, if later). */
     private boolean withinMusicWindow(Event event) {
-        return LocalDateTime.now().isBefore(event.getCreatedAt().plusHours(MUSIC_WINDOW_HOURS));
+        if (event.isFuture() || event.getEventDate() == null) return false;
+        LocalDateTime start = event.getEventDate().atStartOfDay();
+        if (event.getCreatedAt() != null && event.getCreatedAt().isAfter(start)) start = event.getCreatedAt();
+        return LocalDateTime.now().isBefore(start.plusHours(MUSIC_WINDOW_HOURS));
     }
 
     public CommentResponse addComment(String userEmail, Long eventId, CreateCommentRequest request) {
@@ -181,6 +223,6 @@ public class EventService {
         boolean canSetMusic = event.getCreatedBy() != null
             && event.getCreatedBy().getId().equals(viewer.getId()) && withinMusicWindow(event);
         return EventResponse.from(event, media == null ? null : media.coverUrl(), media == null ? 0 : media.count(),
-            storage, names, canSetMusic, media == null ? 0 : media.hearts());
+            storage, names, canSetMusic, media == null ? 0 : media.hearts(), planReminders.canTest(event, viewer));
     }
 }

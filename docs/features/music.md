@@ -10,15 +10,17 @@
 
 - When **creating an event**, an optional *Música* field: a search box, a list of results (cover, title, artist), tap to choose.
 - On the **event detail page**, a small line with the song's title and artist, only if there is one.
-- If you created the event and it is less than 48 hours old, a button *Afegir una cançó* / *Canviar la cançó*.
+- If you created the event and its 48-hour window is open (never while it is a plan), a button *Afegir una cançó* / *Canviar la cançó*.
 - Opening the **photo viewer** starts the song (looping) with a **mute button** while you look at the photos. Closing the
   viewer or leaving the page stops it.
 
 ## Rules
 
 - **One song per event.**
-- **Only the person who created the event** can set or change the song, and only during the **first 48 hours** after the event
-  was created. After that nobody can touch it.
+- **Only the person who created the event** can set or change the song, and only during the **48 hours from the day of the
+  event** (from midnight of that day; if the event was created later than that, for a day that had already passed, from the
+  moment it was created). **While the event is a plan (a future date) nobody can set a song**, and the new-event form hides the
+  music field then. After the 48 hours nobody can touch it.
 - The audio is the **30-second preview** that Apple publishes for each song, so what plays is not chosen by us or by the user.
   Only songs that have a preview are offered.
 - The app sends **only the track id**. The title, artist, cover, preview and link saved on the event are the ones the
@@ -37,7 +39,7 @@ sequenceDiagram
     API-->>App: up to 8 songs
     App->>API: PUT /events/{id}/music  { trackId }
     API->>iTunes: lookup(trackId)
-    API->>API: check creator and 48 h, save title/artist/cover/preview/link
+    API->>API: check creator, not a plan and the 48 h from the event's day, save title/artist/cover/preview/link
     App->>iTunes: plays previewUrl (viewer open)
 ```
 
@@ -73,7 +75,7 @@ Six `music_*` columns on `events` ([data-model.md](../data-model.md)). Endpoints
 
 - Only 30-second previews: the song cannot be played in full and the user cannot choose which part plays.
 - The preview URL is stored at the time of choosing; if Apple changes it, that event's audio stops working until the song is
-  set again (which is blocked after 48 h).
+  set again (which is blocked after the 48 h window).
 - The cache lives in the server's memory and is lost on restart; with several server instances each would keep its own.
 - Availability and results depend on a third-party service with no agreement; it could change or limit use.
 - The music is tied to *viewing photos*: an event with no photos never plays it.

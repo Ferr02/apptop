@@ -9,7 +9,7 @@
 ## What the user sees
 
 - On the Group tab, a chat button next to the group name, with a red **counter of unread messages** from other people.
-- The chat is a **full page** with no tab bar: bubbles (yours in blue on the right, others' in white on the left with
+- The chat is a **full page** with no tab bar: bubbles (yours in black on the right, others' in white on the left with
   their picture), day separators, the sender's name on the first message of a run, a text box and a send button.
 - New messages appear within a few seconds while the page is open. Scrolling up loads older messages.
 - When someone writes while you are not looking, your phone gets a **push notification** ([push](push-notifications.md)).

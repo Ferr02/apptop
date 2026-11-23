@@ -10,7 +10,10 @@ import java.util.Map;
 
 /**
  * {@code music} is null when the event has no song. {@code canSetMusic} tells the viewer whether they may still
- * choose the song: only who created the event, and only during the first 48 hours after creating it.
+ * choose the song: only who created the event, not while it is a plan, and only during the 48 hours from its day.
+ * {@code future}: the event is after today (a plan). {@code attendanceOpen}: each member can still mark or unmark
+ * themselves as a participant (until the day of the event, that day included). {@code canTestReminders}: the viewer is
+ * an administrator and the server has the development test tools on.
  */
 public record EventResponse(
     Long id,
@@ -25,14 +28,18 @@ public record EventResponse(
     int mediaCount,
     MusicResponse music,
     boolean canSetMusic,
-    long totalHearts
+    long totalHearts,
+    boolean future,
+    boolean attendanceOpen,
+    boolean canTestReminders
 ) {
     /**
      * {@code names}: the group's active nicknames, from DisplayNameService.names. {@code totalHearts}: the hearts of all
      * the event's photos together.
      */
     public static EventResponse from(Event event, String coverUrl, int mediaCount, MediaStorage storage,
-                                     Map<Long, String> names, boolean canSetMusic, long totalHearts) {
+                                     Map<Long, String> names, boolean canSetMusic, long totalHearts,
+                                     boolean canTestReminders) {
         MusicResponse music = event.getMusicTrackId() == null ? null : new MusicResponse(
             event.getMusicTrackId(), event.getMusicTitle(), event.getMusicArtist(),
             event.getMusicCoverUrl(), event.getMusicPreviewUrl(), event.getMusicLink());
@@ -50,7 +57,10 @@ public record EventResponse(
             mediaCount,
             music,
             canSetMusic,
-            totalHearts
+            totalHearts,
+            event.isFuture(),
+            event.isAttendanceOpen(),
+            canTestReminders
         );
     }
 }

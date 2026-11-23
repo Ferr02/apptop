@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnIni
 import { ActivatedRoute } from '@angular/router';
 import { AlertController } from '@ionic/angular/lazy';
 import { EventService } from '../../services/event.service';
+import { AuthService } from '../../services/auth.service';
 import { MAX_PHOTOS_PER_EVENT as MAX_PHOTOS, resizeToJpeg } from '../../utils/image';
 import { apiErrorMessage } from '../../utils/errors';
 
@@ -42,8 +43,59 @@ export class EventDetailPage implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private eventService: EventService,
     private alertCtrl: AlertController,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private auth: AuthService
   ) {}
+
+  // ---------- Attendance (events from today on: each member marks themselves) ----------
+
+  savingAttendance = false;
+  attendanceError = '';
+
+  // ---------- Try the plan reminders (development: only an administrator, and only if the server allows it) ----------
+
+  testing = false;
+  testResult = '';
+
+  testReminders(stage: 'first' | 'second' | 'both') {
+    if (!this.event || this.testing) return;
+    this.testing = true;
+    this.testResult = '';
+    this.eventService.testReminders(this.event.id, stage).subscribe({
+      next: (r) => {
+        const parts: string[] = [];
+        if (r.firstSentTo >= 0) parts.push(`primer: ${r.firstSentTo} apuntats`);
+        if (r.secondSentTo >= 0) parts.push(`segon: ${r.secondSentTo} sense fotos`);
+        this.testResult = 'Enviat (' + parts.join(' · ') + ')';
+        this.testing = false;
+      },
+      error: (err) => {
+        this.testResult = apiErrorMessage(err, 'No s\'han pogut enviar els avisos');
+        this.testing = false;
+      }
+    });
+  }
+
+  get imGoing(): boolean {
+    const me = this.auth.getUserId();
+    return !!this.event?.participants?.some((p: any) => p.id === me);
+  }
+
+  toggleAttendance() {
+    if (!this.event || this.savingAttendance) return;
+    this.savingAttendance = true;
+    this.attendanceError = '';
+    this.eventService.setAttendance(this.event.id, !this.imGoing).subscribe({
+      next: (updated) => {
+        this.event = updated;
+        this.savingAttendance = false;
+      },
+      error: (err) => {
+        this.attendanceError = apiErrorMessage(err, 'No s\'ha pogut guardar');
+        this.savingAttendance = false;
+      }
+    });
+  }
 
   ngOnInit() {
     const id = Number(this.route.snapshot.paramMap.get('id'));
