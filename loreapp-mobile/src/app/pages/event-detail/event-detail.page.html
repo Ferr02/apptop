@@ -62,8 +62,27 @@
       <div class="photo-error" *ngIf="uploadError">{{ uploadError }}</div>
     </div>
 
-    <div class="participants-card" *ngIf="event.participants?.length > 0">
-      <div class="card-label">Participants</div>
+    <!-- Només l'admin, i només si el servidor té les eines de prova actives: envia els avisos del pla ara mateix -->
+    <div class="participants-card test-card" *ngIf="event.canTestReminders">
+      <div class="card-label">Provar avisos <span class="masterclass-note">admin</span></div>
+      <div class="test-buttons">
+        <button type="button" class="test-btn" [disabled]="testing" (click)="testReminders('first')">Primer</button>
+        <button type="button" class="test-btn" [disabled]="testing" (click)="testReminders('second')">Segon</button>
+        <button type="button" class="test-btn" [disabled]="testing" (click)="testReminders('both')">Tots dos</button>
+      </div>
+      <div class="test-result" *ngIf="testResult">{{ testResult }}</div>
+    </div>
+
+    <div class="participants-card" *ngIf="event.participants?.length > 0 || event.attendanceOpen">
+      <div class="card-label">Participants <span class="masterclass-note" *ngIf="event.future">{{ event.participants.length }} hi van</span></div>
+      <!-- Fins al dia de l'event, cadascú s'apunta o es desapunta ell mateix -->
+      <button type="button" class="attend-btn" *ngIf="event.attendanceOpen" [class.going]="imGoing"
+              [disabled]="savingAttendance" (click)="toggleAttendance()">
+        <ion-icon [name]="imGoing ? 'checkmark-circle' : 'add-circle-outline'"></ion-icon>
+        {{ imGoing ? 'Hi vaig · desapuntar-me' : 'M\'hi apunte' }}
+      </button>
+      <div class="attend-error" *ngIf="attendanceError">{{ attendanceError }}</div>
+      <div class="no-participants" *ngIf="event.participants.length === 0">Encara no s'hi ha apuntat ningú.</div>
       <div class="participant-list">
         <div class="participant-chip" *ngFor="let p of event.participants">
           <app-avatar [name]="p.username" [photo]="p.photoUrl" [size]="28"></app-avatar>
@@ -120,7 +139,7 @@
   </ion-toolbar>
 </ion-footer>
 
-<!-- Triar la cançó de l'event (només qui l'ha creat, fins a 48 h després) -->
+<!-- Triar la cançó de l'event (només qui l'ha creat, no en un pla, i fins a 48 h des del dia de l'event) -->
 <div class="music-overlay" *ngIf="showMusicPicker" (click)="showMusicPicker = false">
   <div class="music-sheet" (click)="$event.stopPropagation()">
     <div class="music-sheet-head">
@@ -132,7 +151,7 @@
     <app-music-picker [selected]="pendingSong" [removable]="false" (selectedChange)="onMusicChosen($event)"></app-music-picker>
     <p class="music-status" *ngIf="savingMusic">Guardant...</p>
     <p class="music-status error" *ngIf="musicError">{{ musicError }}</p>
-    <p class="music-hint">Sona en veure les fotos. Només es pot triar o canviar fins a 48 hores després de crear l'event.</p>
+    <p class="music-hint">Sona en veure les fotos. Només es pot triar o canviar durant les 48 hores des del dia de l'event.</p>
   </div>
 </div>
 

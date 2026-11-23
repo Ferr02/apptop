@@ -2,6 +2,14 @@
   --background: var(--lore-bg);
 }
 
+// Pulling past the top (or the bottom) moves the timeline itself: no stretch or glow from the system.
+.timeline-content::part(scroll) {
+  overscroll-behavior-y: none;
+}
+
+// The future: the same line, in a lighter grey.
+$future: var(--lore-future);
+
 // The name of the group in the header: only a label (the group is changed from Perfil).
 .group-label {
   display: flex;
@@ -54,6 +62,8 @@ $edge: 8px;
 .timeline {
   position: relative;
   width: 100%;
+  // The other side (past or future) is drawn outside this box; it only shows when the track is moved into it.
+  overflow: hidden;
   // Base width of a card. In vw (not %) so it also works for the height, where a percentage would refer to the
   // height of the container.
   --card-w: calc((50vw - #{$connector} - #{$lane-gap} - #{$edge}) / 2);
@@ -69,14 +79,25 @@ $edge: 8px;
   &.shaded { background: var(--lore-band); }
 }
 
+// Everything inside the timeline; it is moved (transform) while it is pulled and when the mode changes.
+.tl-track {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+
+  // The events of the side that is not chosen only show while the timeline is pulled or changing mode.
+  &:not(.moving) .other { visibility: hidden; }
+}
+
 .tl-line {
   position: absolute;
   left: 50%;
-  bottom: 0;
   width: $line-width;
   transform: translateX(-50%);
   background: var(--lore-accent);
   border-radius: 2px;
+
+  &.future { background: $future; }
 }
 
 .tl-now {
@@ -85,7 +106,8 @@ $edge: 8px;
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--lore-accent);
+  background: var(--lore-pop);
+  box-shadow: 0 0 0 3px var(--lore-bg);
   transform: translate(-50%, -50%);
   z-index: 3;
 }
@@ -127,8 +149,8 @@ $edge: 8px;
   height: 52px;
   border: 0;
   border-radius: 50%;
-  background: var(--lore-accent);
-  color: #fff;
+  background: var(--lore-pop);
+  color: var(--lore-on-pop);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -152,8 +174,8 @@ $edge: 8px;
   height: 34px;
   transform: translateX(-50%);   // exactly over the line, which is centred the same way
   border-radius: 50%;
-  background: var(--lore-accent);
-  color: #fff;
+  background: var(--lore-pop);
+  color: var(--lore-on-pop);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -162,6 +184,44 @@ $edge: 8px;
   z-index: 20;
 
   ion-icon { font-size: 22px; }
+
+  // Future mode: "today" is at the bottom, so the shortcut back to it sits above the Passat / Futur buttons.
+  &.bottom {
+    top: auto;
+    bottom: 64px;
+  }
+}
+
+// Passat (left of the line) / Futur (right of it), at the bottom between the two round buttons.
+.tl-modes {
+  position: absolute;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 14px;   // the line shows through the gap
+  z-index: 25;
+}
+
+.tl-mode {
+  min-width: 72px;
+  padding: 6px 12px;
+  border: 1px solid var(--lore-accent);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--lore-accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+
+  &.on {
+    background: var(--lore-accent);
+    color: #fff;
+  }
+
+  // While pulling: letting go now will switch to this one.
+  &.ready { transform: scale(1.08); background: var(--lore-pop); color: #111; border-color: var(--lore-pop); }
 }
 
 .tl-tick {
@@ -188,6 +248,26 @@ $edge: 8px;
 
   // Same size for every event that is shown; only the ones hidden behind another card are a bit smaller.
   &.small { transform: translate(-50%, -50%) scale(0.72); }
+
+  &.future { background: $future; }
+}
+
+.tl-connector.future { background: $future; }
+
+// Create form: the date is in the future, so it is a plan.
+.future-hint {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 4px 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--lore-bg);
+  color: #333;
+  font-size: 13px;
+  line-height: 1.4;
+
+  ion-icon { flex-shrink: 0; font-size: 20px; color: var(--lore-accent); }
 }
 
 // Distance from the line to the near edge of a card: lane 0 is next to the line, lane 1 further out.
@@ -338,6 +418,9 @@ $edge: 8px;
   line-height: 1.5;
 
   strong { color: #333; }
+
+  // Above the dot (no plans yet): its bottom edge is at the given height, however many lines it takes.
+  &.above { transform: translateY(-100%); }
 }
 
 /* Modal crear event */
@@ -403,9 +486,9 @@ ion-modal.event-modal {
   border: 2px solid transparent;
 
   &.selected {
-    background: var(--lore-accent);
-    color: #fff;
-    border-color: var(--lore-accent);
+    background: var(--lore-pop);
+    color: var(--lore-on-pop);
+    border-color: var(--lore-pop);
   }
 }
 
@@ -487,8 +570,8 @@ ion-modal.event-modal {
   left: 12px;
   right: 12px;
   z-index: 30;
-  background: var(--lore-accent);
-  color: #fff;
+  background: var(--lore-pop);
+  color: var(--lore-on-pop);
   font-size: 13px;
   line-height: 1.4;
   padding: 10px 14px;
@@ -497,7 +580,8 @@ ion-modal.event-modal {
 }
 
 .save-btn {
-  --background: var(--lore-accent);
+  --background: var(--lore-pop);
+  --color: var(--lore-on-pop);
   --border-radius: 12px;
   margin-top: 16px;
   height: 50px;

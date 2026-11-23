@@ -44,8 +44,9 @@ export class AppComponent implements OnDestroy {
       await ionic[ionic.length - 1].dismiss();
       return;
     }
-    // The app's own forms (create event, invite...) are plain overlays that close when their background is tapped.
-    const overlays = document.querySelectorAll<HTMLElement>('.modal-overlay');
+    // The app's own forms (create event, invite...) and the group menu are plain overlays that close when their background is
+    // tapped: the back button taps it.
+    const overlays = document.querySelectorAll<HTMLElement>('.modal-overlay, [data-back-close]');
     if (overlays.length) {
       overlays[overlays.length - 1].click();
       return;

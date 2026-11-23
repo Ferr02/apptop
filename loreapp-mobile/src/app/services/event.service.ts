@@ -19,6 +19,17 @@ export class EventService {
     return this.http.get<any>(`${environment.apiUrl}/events/${eventId}`);
   }
 
+  /** Development: an administrator sends the plan reminders now. {@code stage}: first, second or both. */
+  testReminders(eventId: number, stage: 'first' | 'second' | 'both') {
+    return this.http.post<{ firstSentTo: number; secondSentTo: number }>(
+      `${environment.apiUrl}/events/${eventId}/test-reminders`, { stage });
+  }
+
+  /** Marks (going) or unmarks the viewer as a participant; only until the day of the event. */
+  setAttendance(eventId: number, going: boolean) {
+    return this.http.put<any>(`${environment.apiUrl}/events/${eventId}/attendance`, { going });
+  }
+
   /** Sets the event's song: only its creator, and only during the first 48 hours. */
   setMusic(eventId: number, trackId: number) {
     return this.http.put<any>(`${environment.apiUrl}/events/${eventId}/music`, { trackId });

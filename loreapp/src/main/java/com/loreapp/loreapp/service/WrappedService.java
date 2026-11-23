@@ -69,7 +69,9 @@ public class WrappedService {
         if (year < 2000 || year > 2100) throw new RuntimeException("Any no vàlid");
 
         LocalDate fromDate = LocalDate.of(year, 1, 1);
-        LocalDate toDate = fromDate.plusYears(1);
+        // Up to today included: plans that have not happened yet are not part of the year so far.
+        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        LocalDate toDate = fromDate.plusYears(1).isAfter(tomorrow) ? tomorrow : fromDate.plusYears(1);
         LocalDateTime from = fromDate.atStartOfDay();
         LocalDateTime to = toDate.atStartOfDay();
 

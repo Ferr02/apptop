@@ -2,7 +2,7 @@
 
 > When someone writes in a group chat, the other members' phones show a notification, even if the app is closed.
 
-**Status:** Implemented for chat messages · Partial (other events are not notified yet)
+**Status:** Implemented for chat messages and plan reminders · Partial (votes, join requests and new events are not notified yet)
 **Related decisions:** [0006 Push notifications with FCM](../decisions/0006-push-notifications-with-fcm.md),
 [0011 Configuration and secrets](../decisions/0011-configuration-and-secrets.md)
 
@@ -14,6 +14,10 @@
 - Tapping the notification opens that group's chat.
 - With the app open nothing is shown by the system; the app refreshes its own unread counters.
 - Logging out stops the notifications on that phone.
+- **Plan reminders.** When the day of an event that was created as a **plan** arrives, the members who marked themselves as
+  going get a notification when the day starts (`00:00`): *"Hui és el dia! Si tens fotos, puja-les."* Ten minutes later (a day in
+  production) those who **still have not uploaded any photo** of that event get a second one: *"Encara no has pujat cap foto
+  d'aquest event."* Tapping either opens the event. They use the channel `plans`.
 
 ## Rules
 
@@ -24,6 +28,35 @@
 - If Google says a token no longer exists (app uninstalled or reset), the server **deletes it**.
 - Without the Firebase key file the server starts with push **off** and everything else works.
 - A failed notification never makes sending a message fail.
+
+## Plan reminders
+
+[PlanReminderService](../../loreapp/src/main/java/com/loreapp/loreapp/service/PlanReminderService.java) runs every 30 seconds
+(`@Scheduled`, enabled in `LoreappApplication`):
+
+- A **plan** is an event whose `createdAt` day is before its `eventDate` (`wasPlan`). One created on its own day, or for a past
+  day, never gets reminders.
+- **First reminder**: events dated today, not reminded yet, once `plan.reminder-time` (`00:00` by default) has passed. A server
+  that was off at midnight sends it as soon as it is back, the same day.
+- **Second reminder**: `plan.second-reminder-delay-minutes` after the first (`10` for testing; use `1440` in production), only to
+  the participants with no photo uploaded to that event (`existsByEventAndUploadedBy`).
+- **Time to live.** Each reminder is sent with a TTL (`plan.first-reminder-ttl-hours` and `plan.second-reminder-ttl-hours`, **6 h
+  each**). If the phone cannot be reached within that time (it is off or has no connection), Firebase **drops** the message
+  instead of delivering it late: Firebase otherwise keeps a message for 4 weeks and delivers it when the phone reconnects, so a
+  "today is the day" reminder could arrive days later. A phone that reconnects inside the 6 hours still gets it. Chat messages
+  keep Firebase's default (4 weeks) on purpose: a late message is still worth reading. `PushService.send(..., ttl)` takes the TTL;
+  without it the default applies.
+- What was sent is stored on the event (`first_reminder_at`, `second_reminder_at`), so nothing is sent twice, even after a restart.
+- The decisions are static, tested methods (`wasPlan`, `firstDue`, `secondDue`) in
+  [PlanReminderServiceTest](../../loreapp/src/test/java/com/loreapp/loreapp/service/PlanReminderServiceTest.java).
+- **Trying them (development).** With `plan.test-endpoints=true` (on in `application.properties`, **off in production**), the
+  detail page of an event shows a **"Provar avisos"** card with the buttons *Primer*, *Segon* and *Tots dos*, **only to the
+  administrator of the group**. It calls `POST /events/{id}/test-reminders` (`{"stage": "first"|"second"|"both"}`), which sends the
+  reminder to the participants **right now, whatever the date**, with the same text, channel and rule as the real ones (the second one
+  only to those without photos). It does **not** mark the reminder as sent, so it can be repeated, and it does not test the scheduler
+  (the date rules are covered by the unit tests). The event response carries `canTestReminders`, so the button only appears when the
+  server allows it.
+- The time is the **server's clock and time zone**: in the cloud, if the server is on UTC the "00:00" is not 00:00 in Spain.
 
 ## How it works
 
@@ -97,7 +130,9 @@ Table `device_tokens` ([data-model.md](../data-model.md)). Endpoints `/users/me/
   ([roadmap](../roadmap.md)).
 - Google's connection to the phone is sometimes delayed by tens of seconds (`Heartbeat timeout` in the phone log). This is
   outside our control.
-- **Only chat messages notify.** Votes, join requests, new events and mute-per-group are planned
+- **A reminder that was not delivered inside its 6 hours is lost**; there is no inbox of missed notifications in the app, and no
+  badge on the icon (only the chat has unread counters, inside the app).
+- **Only chat messages and plan reminders notify.** Votes, join requests, new events and mute-per-group are planned
   ([roadmap](../roadmap.md)).
 - **Android 13+ permission**: if the user denies it twice, Android stops asking and it must be enabled in the system settings.
 - The notification shows no picture of the adoptee (text only); that would need a data-only message and a native or local

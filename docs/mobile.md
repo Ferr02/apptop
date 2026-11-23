@@ -81,22 +81,27 @@ See [decision 0009](decisions/0009-ionic-capacitor-zoneless.md).
 
 [SharedModule](../loreapp-mobile/src/app/shared/shared.module.ts) exports:
 
-- [AvatarComponent](../loreapp-mobile/src/app/shared/avatar.component.ts): a photo or an initial on the accent blue; `size`,
+- [AvatarComponent](../loreapp-mobile/src/app/shared/avatar.component.ts): a photo or an initial on the accent black; `size`,
   `shape` (`circle`/`rounded`), `zoom` (magnifies the picture inside its box).
 - [PhotoViewerComponent](../loreapp-mobile/src/app/shared/photo-viewer.component.ts): full-screen image viewer.
 - [MusicPickerComponent](../loreapp-mobile/src/app/shared/music-picker.component.ts): song search and choice.
 
 ## Visual design
 
-The look is **blue**, light theme only (`color-scheme: light`): the pages have a **light-blue background**, cards, labels and
-lists stay **white**, text is near-black, and what used to be black (action buttons, the timeline line and markers, own chat
-bubbles, avatars without a photo, the selected tab) is a **medium-dark blue**. (It was black, white and grey until 2026-11-16.)
+The look is **black and white with one lively colour, salmon**, light theme only (`color-scheme: light`): the pages have a
+**warm off-white background** (`#f6f4f1`), cards, labels and lists are **white**, text is near-black, and the action buttons,
+the timeline line and markers, own chat bubbles, avatars without a photo and the selected tab are **black**. Salmon
+(`--lore-pop` `#f28c7c`, `--lore-pop-ink` `#cf5a47` for text on white, `--lore-on-pop` `#111` for text on a salmon fill) is for
+what is alive and what you press: today's dot, the future (its lighter line, `--lore-future` `#f7b8ac`, and the plans), the day
+chosen in the date strip, the round and primary buttons, a small circle behind the icon of the selected tab (the tab bar has icons only, no text, with an `aria-label` on each button; the icon stays black; pressing a tab makes the circle stronger; Ionic's ripple is turned off because it is a big circle clipped by the button), the underline of the active group tab, the avatars
+without a photo and your chat bubbles. The timeline's own line and markers, the outline buttons and the header stay black. (It was blue from
+2026-11-16 to 2026-11-20, then plain black, white and grey; the tokens below make a change of colour a one-place edit.)
 
 - [global.scss](../loreapp-mobile/src/global.scss): the **palette as design tokens**: `--lore-bg` (page background),
-  `--lore-accent` and `--lore-accent-press` (the blue), `--lore-band`, `--lore-behind`, `--lore-tick`, `--lore-chat-bg` (timeline and
-  chat greys turned blue), plus `--lore-ink`, `--lore-muted` and radii. It also has the shared look of outline buttons and the
+  `--lore-accent` and `--lore-accent-press` (the black), `--lore-band`, `--lore-behind`, `--lore-tick`, `--lore-chat-bg` (timeline and
+  chat greys), `--lore-pop`, `--lore-pop-ink` and `--lore-future` (the salmon), plus `--lore-ink`, `--lore-muted` and radii. It also has the shared look of outline buttons and the
   app-icon style of every tab header. **To change the colour scheme, change the tokens here.**
-- [variables.scss](../loreapp-mobile/src/theme/variables.scss): Ionic's *primary* colour is the same blue, so default Ionic
+- [variables.scss](../loreapp-mobile/src/theme/variables.scss): Ionic's *primary* colour is the same black, so default Ionic
   elements (alert buttons, send arrows) match.
 - The page styles use the tokens for the colours that belong to the palette (background and accent). Other colours are still
   literals in the stylesheets (white cards, grey text, the red of badges and hearts); replacing the rest is a pending clean-up

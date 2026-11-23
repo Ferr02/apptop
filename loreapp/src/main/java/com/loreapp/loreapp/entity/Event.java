@@ -70,6 +70,28 @@ public class Event {
     @Column(name = "music_link", length = 500)
     private String musicLink;
 
+    /** A plan: the event is after today. Its participants are the members who marked themselves. */
+    public boolean isFuture() {
+        return eventDate != null && eventDate.isAfter(LocalDate.now());
+    }
+
+    /** Members can mark or unmark themselves as participants until the day of the event, that day included. */
+    public boolean isAttendanceOpen() {
+        return eventDate != null && !eventDate.isBefore(LocalDate.now());
+    }
+
+    // When the "it is today" reminder and the "upload your photos" one were sent (null = not yet). Only plans get them.
+    @Column(name = "first_reminder_at")
+    private LocalDateTime firstReminderAt;
+
+    @Column(name = "second_reminder_at")
+    private LocalDateTime secondReminderAt;
+
+    public LocalDateTime getFirstReminderAt() { return firstReminderAt; }
+    public void setFirstReminderAt(LocalDateTime firstReminderAt) { this.firstReminderAt = firstReminderAt; }
+    public LocalDateTime getSecondReminderAt() { return secondReminderAt; }
+    public void setSecondReminderAt(LocalDateTime secondReminderAt) { this.secondReminderAt = secondReminderAt; }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public LoreGroup getGroup() { return group; }

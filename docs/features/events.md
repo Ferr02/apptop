@@ -8,19 +8,29 @@
 
 ## What the user sees
 
+- The date is chosen on a **horizontal timeline with every day marked** ([date-strip.component.ts](../../loreapp-mobile/src/app/shared/date-strip.component.ts)):
+  it opens on today, you slide it (left of the centre is the past, right the future; a discreet "‹ passat · futur ›" says
+  so) and the day under the centre marker is the chosen one; a tap on a day brings it to the centre. The line is dark up to
+  today and lighter after it, like the Timeline. It covers two years back and two ahead. The chosen day is also written out
+  ("Dilluns, 23 de novembre · d'ací 3 dies").
 - The "+" in the Timeline header opens a **new event** form: title (required), description, date (required),
   participants (chips of the group's members), adoptees (chips), an optional song and up to 10 photos.
 - Tapping an event on the timeline opens its **detail page**: date, title, description, "created by", the **total hearts**
   of its photos ([photos](photos.md#hearts)), the song (if any), the photos grid, the participants and the **comments** thread.
   A comment box is pinned at the bottom.
-- The creator can add or change the song during the first 48 hours ([music](music.md)).
+- The creator can add or change the song during the 48 hours from the day of the event, never while it is a plan ([music](music.md)).
 
 ## Rules
 
 - Only **members** of the group can create or see its events.
 - The event date is a calendar day (no time), and may be any day, past or future.
-- **Participants** are users chosen when creating the event; nobody can be added afterwards (there is no edit or delete
-  for events yet).
+- **Past or today:** the participants are chosen when creating the event.
+- **Future (a plan, date after today):** the form hides participants and adoptees. The creator is in by default, and each
+  member marks or unmarks **themselves** from the detail page ("M'hi apunte" / "Hi vaig") until the **day of the event,
+  that day included** (`PUT /events/{id}/attendance`; also open for events dated today). From the next day the
+  participants are fixed, so a plan that happened is an ordinary event with the people who said they were going. A plan
+  cannot have adoptees: it may not happen, so it gives no masterclass points (the server refuses them).
+- Plans do not count in the [Wrapped](wrapped.md) until their day has come (it only reads events up to today).
 - **Adoptees** chosen on an event are validated to belong to the same group. Each one immediately earns
   **+3 points** (`MASTERCLASS`), credited to the person who created the event
   ([adoptees](adoptees.md#how-points-are-earned)).

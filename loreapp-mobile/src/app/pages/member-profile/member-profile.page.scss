@@ -130,7 +130,7 @@
   color: #333;
   font-weight: 600;
 
-  &.chosen { background: var(--lore-accent); border-color: var(--lore-accent); color: #fff; }
+  &.chosen { background: var(--lore-pop); border-color: var(--lore-pop); color: var(--lore-on-pop); }
 }
 
 .vote-error { text-align: center; }
@@ -182,7 +182,8 @@
 }
 
 .add-btn {
-  --background: var(--lore-accent);
+  --background: var(--lore-pop);
+  --color: var(--lore-on-pop);
   --border-radius: 8px;
   height: 40px;
 }

@@ -49,8 +49,10 @@ document that explains the rules behind it.
 |---|---|---|---|---|
 | POST | `/groups/{groupId}/events` | member | `title`, `description`, `eventDate`, `participantIds`, `adopteeIds`, `musicTrackId` | the event |
 | GET | `/groups/{groupId}/events` | member | – | all the group's events (oldest first) |
-| GET | `/events/{eventId}` | member | – | the event (with `totalHearts`: the hearts of all its photos) |
-| PUT | `/events/{eventId}/music` | event creator, first 48 h | `trackId` | the event |
+| GET | `/events/{eventId}` | member | – | the event (with `totalHearts`: the hearts of all its photos; `future`: after today; `attendanceOpen`: members can still mark themselves) |
+| PUT | `/events/{eventId}/music` | event creator, not a plan, 48 h from the event's day | `trackId` | the event |
+| POST | `/events/{eventId}/test-reminders` | group admin, only if `plan.test-endpoints=true` | `stage` (`first`, `second`, `both`) | how many people each reminder went to; does not mark them as sent |
+| PUT | `/events/{eventId}/attendance` | member, until the event's day (included) | `going` (true/false) | the event: the viewer is added to or removed from its participants |
 | POST | `/events/{eventId}/comments` | member | `content` | the comment |
 | GET | `/events/{eventId}/comments` | member | – | comments on the event itself |
 | GET | `/music/search?q=` | any user | text | up to 8 songs with a preview |
