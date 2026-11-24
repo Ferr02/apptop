@@ -163,7 +163,7 @@
       </div>
 
       <div class="participants-section" *ngIf="!newEventIsFuture">
-        <p class="section-label">Música (opcional) <span class="hint-inline">sona en veure les fotos</span></p>
+        <p class="section-label">Música (opcional)</p>
         <app-music-picker [selected]="newEventSong" (selectedChange)="onSongPicked($event)"></app-music-picker>
       </div>
 

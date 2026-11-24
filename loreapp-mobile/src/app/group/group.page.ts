@@ -86,6 +86,49 @@ export class GroupPage {
     return this.members.some(m => m.id === me && m.role === 'ADMIN');
   }
 
+  // ---------- More options of the group (the lines button next to its name) ----------
+
+  /** Closes the little menu and does what was chosen. */
+  async moreAction(action: 'invite' | 'adopt' | 'leave') {
+    await (document.querySelector('ion-popover.group-more-popover') as any)?.dismiss();
+    if (action === 'invite') this.openInvite();
+    else if (action === 'adopt') this.openAdopt();
+    else this.confirmLeave();
+  }
+
+  /** Asks first: leaving means losing the access, and coming back needs a request. */
+  async confirmLeave() {
+    const group = this.group;
+    if (!group) return;
+    const alert = await this.alertCtrl.create({
+      header: 'Eixir del grup',
+      message: `Segur que vols eixir de «${group.name}»? Perdràs l'accés als events, les fotos i el xat. `
+        + 'Per tornar a entrar hauràs de demanar-ho.',
+      buttons: [
+        { text: 'Cancel·lar', role: 'cancel' },
+        { text: 'Eixir', role: 'destructive', handler: () => { this.leaveGroup(group.id); } }
+      ]
+    });
+    await alert.present();
+  }
+
+  private leaveGroup(groupId: number) {
+    this.groupService.leaveGroup(groupId).subscribe({
+      next: () => {
+        // The group is not ours any more: the list is loaded again and another one (if any) becomes the active one.
+        this.groupsState.refresh(() => { this.loadMembers(); this.cdr.detectChanges(); });
+      },
+      error: async (err) => {
+        const alert = await this.alertCtrl.create({
+          header: 'No s\'ha pogut eixir',
+          message: apiErrorMessage(err, 'No s\'ha pogut eixir del grup'),
+          buttons: ['D\'acord']
+        });
+        await alert.present();
+      }
+    });
+  }
+
   // ---------- The group menu ----------
 
   get searching() { return this.pending > 0; }
@@ -330,7 +373,6 @@ export class GroupPage {
     if (this.actingOn !== null) return;
     const sheet = await this.actionSheet.create({
       header: `Puntuar ${adoptee.name}`,
-      subHeader: 'Quants punts vols donar-li?',
       buttons: [
         { text: 'Avistament  ·  +1 punt', handler: () => { this.act(adoptee, 'SIGHTING'); } },
         { text: 'Interacció  ·  +2 punts', handler: () => { this.act(adoptee, 'INTERACTION'); } },

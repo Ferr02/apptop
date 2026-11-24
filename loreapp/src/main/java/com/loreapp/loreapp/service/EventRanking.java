@@ -98,6 +98,9 @@ final class EventRanking {
     }
 
     /**
+     * NO LONGER USED by the Wrapped: the photos are now chosen by WrappedAlgorithmService (decision 0016). Kept, with its tests,
+     * as the previous version.
+     *
      * The best photos: by hearts, and by how many different people commented on them. At most {@code perEvent} from each
      * event, so the list is not four pictures of the same night.
      */

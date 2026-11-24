@@ -41,6 +41,55 @@
   text-align: center;
 }
 
+// The lines button to the left of the group's name, and its little menu (Convidar, Adoptar, Eixir del grup).
+.more-btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #111;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+
+  ion-icon { font-size: 24px; }
+}
+
+ion-popover.group-more-popover {
+  --width: 230px;
+  --background: transparent;
+  --box-shadow: none;
+}
+
+.more-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px;
+}
+
+.more-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: #111;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+
+  .more-icons { display: flex; align-items: center; flex: none; ion-icon { font-size: 22px; } }
+  &.danger { color: #c62828; }
+}
+
 .group-title-row {
   display: flex;
   align-items: center;

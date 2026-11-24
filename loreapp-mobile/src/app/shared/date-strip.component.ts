@@ -46,7 +46,7 @@ interface Day {
             <span class="month" *ngIf="d.month">{{ d.month }}</span>
             <span class="tick"></span>
             <span class="num">{{ d.num }}</span>
-            <span class="today-tag" *ngIf="d.today">avui</span>
+            <span class="today-tag" *ngIf="d.today">hui</span>
           </button>
         </div>
       </div>
@@ -113,7 +113,7 @@ export class DateStripComponent implements AfterViewInit, OnChanges, OnDestroy {
 
   get relative(): string {
     const diff = this.index - DAYS_BACK;
-    if (diff === 0) return 'avui';
+    if (diff === 0) return 'hui';
     if (diff === 1) return 'demà';
     if (diff === -1) return 'ahir';
     return diff > 0 ? `d'ací ${diff} dies` : `fa ${-diff} dies`;

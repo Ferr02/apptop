@@ -2,9 +2,9 @@
   <ion-toolbar>
     <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">Grup</span></ion-title>
     <ion-buttons slot="end">
-      <!-- El grup actiu, desplegable: triar, crear o cercar grups i persones -->
+      <!-- El grup actiu, desplegable: triar, crear o buscar grups i persones -->
       <button type="button" class="group-menu-btn" [class.open]="menuOpen" (click)="toggleMenu()"
-              aria-label="Grups: triar, crear o cercar">
+              aria-label="Grups: triar, crear o buscar">
         <span class="group-selector-name">{{ group?.name || 'Grups' }}</span>
         <ion-icon [name]="menuOpen ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
       </button>
@@ -30,7 +30,7 @@
         <span class="menu-group-name">Crear un grup nou</span>
       </button>
 
-      <div class="menu-title">Cercar grups i persones</div>
+      <div class="menu-title">Buscar grups i persones</div>
       <ion-searchbar
         class="menu-search"
         [(ngModel)]="searchQuery"
@@ -122,6 +122,28 @@
       </div>
 
       <div class="group-title-row">
+        <!-- Més opcions del grup: convidar, adoptar i eixir -->
+        <button type="button" class="more-btn" id="group-more-btn" aria-label="Més opcions del grup">
+          <ion-icon name="menu-outline"></ion-icon>
+        </button>
+        <ion-popover trigger="group-more-btn" triggerAction="click" side="bottom" alignment="start" class="group-more-popover">
+          <ng-template>
+            <div class="more-list">
+              <button type="button" class="more-item" (click)="moreAction('invite')">
+                <span class="more-icons"><ion-icon name="add"></ion-icon><ion-icon name="person-outline"></ion-icon></span>
+                <span>Convidar</span>
+              </button>
+              <button type="button" class="more-item" (click)="moreAction('adopt')">
+                <span class="more-icons"><ion-icon name="add"></ion-icon><ion-icon name="paw-outline"></ion-icon></span>
+                <span>Adoptar</span>
+              </button>
+              <button type="button" class="more-item danger" (click)="moreAction('leave')">
+                <span class="more-icons"><ion-icon name="log-out-outline"></ion-icon></span>
+                <span>Eixir del grup</span>
+              </button>
+            </div>
+          </ng-template>
+        </ion-popover>
         <h1 class="group-title">{{ group.name }}</h1>
         <button type="button" class="chat-btn" (click)="openChat()" aria-label="Xat del grup">
           <ion-icon name="chatbubbles-outline"></ion-icon>
@@ -168,13 +190,7 @@
         <p class="photo-error" *ngIf="joinError">{{ joinError }}</p>
       </div>
 
-      <div class="members-header">
-        <ion-button fill="outline" size="small" class="invite-btn" (click)="openInvite()">
-          <ion-icon name="add" slot="start"></ion-icon>
-          <ion-icon name="person-outline" slot="start"></ion-icon>
-          Convidar
-        </ion-button>
-      </div>
+      <div class="members-header"></div>
 
       <div class="member-card" *ngFor="let m of members" (click)="openMember(m)">
         <app-avatar [name]="m.username" [photo]="m.photoUrl" [size]="44"></app-avatar>
@@ -191,13 +207,7 @@
 
     <!-- Adoptats: rànquing de més a menys punts -->
     <div *ngIf="tab === 'adoptees'">
-      <div class="members-header">
-        <ion-button fill="outline" size="small" class="invite-btn" (click)="openAdopt()">
-          <ion-icon name="add" slot="start"></ion-icon>
-          <ion-icon name="paw-outline" slot="start"></ion-icon>
-          Adoptar
-        </ion-button>
-      </div>
+      <div class="members-header"></div>
 
       <p class="adopt-notice" *ngIf="adopteeNotice">{{ adopteeNotice }}</p>
 
