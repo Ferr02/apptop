@@ -17,10 +17,14 @@
   reached takes one away (so hearts can be taken back). Next to them: **"Els teus"** (your own hearts on this photo) and
   **"Total"** (everybody's added up). On the grid, a tile shows the photo's total, with a filled red heart if you gave it some.
   The event's header says **"N cors en total"**: the hearts of all its photos.
-- The uploader and the group administrator see a delete option.
+- The uploader and the group administrator see a delete option and a **people button** to mark the photo as the **group photo** (everybody in
+  the group appears in it). A marked photo says "Foto de grup (hi som tots)". It is used by the December reminder and the [Wrapped](wrapped.md).
 - The first photo of an event is its **cover** on the timeline card.
 
 ## Rules
+
+- **Group photo.** Marked by hand (the app does not tag people, so it cannot know who appears). Only the uploader or the group admin can
+  mark or unmark it (tagging people in photos could replace the mark in the future). Several can be marked; the Wrapped uses the newest.
 
 - Maximum **10 photos per event**; uploading more fails and nothing is stored.
 - Any member can add photos to any event of the group.

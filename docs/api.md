@@ -36,6 +36,7 @@ document that explains the rules behind it.
 | GET | `/groups/{id}` | member | – | the group |
 | GET | `/groups/{id}/members` | member | – | members with the name they are shown under |
 | POST | `/groups/{id}/photo` | member | multipart `file` | the group |
+| DELETE | `/groups/{id}/members/me` | member | – | 204: the user leaves the group (see [groups](features/groups-and-membership.md#leaving-a-group)) |
 | POST | `/groups/{id}/invite` | member | `username` | nothing (adds the user at once) |
 | POST | `/groups/{groupId}/join-requests` | non-member | – | nothing |
 | DELETE | `/groups/{groupId}/join-requests` | requester | – | nothing |
@@ -49,7 +50,7 @@ document that explains the rules behind it.
 |---|---|---|---|---|
 | POST | `/groups/{groupId}/events` | member | `title`, `description`, `eventDate`, `participantIds`, `adopteeIds`, `musicTrackId` | the event |
 | GET | `/groups/{groupId}/events` | member | – | all the group's events (oldest first) |
-| GET | `/events/{eventId}` | member | – | the event (with `totalHearts`: the hearts of all its photos; `future`: after today; `attendanceOpen`: members can still mark themselves) |
+| GET | `/events/{eventId}` | member | – | the event (with `totalHearts`: the hearts of all its photos; `future`: after today; `attendanceOpen`: members can still mark themselves, only while the event is a plan) |
 | PUT | `/events/{eventId}/music` | event creator, not a plan, 48 h from the event's day | `trackId` | the event |
 | POST | `/events/{eventId}/test-reminders` | group admin, only if `plan.test-endpoints=true` | `stage` (`first`, `second`, `both`) | how many people each reminder went to; does not mark them as sent |
 | PUT | `/events/{eventId}/attendance` | member, until the event's day (included) | `going` (true/false) | the event: the viewer is added to or removed from its participants |
@@ -62,6 +63,7 @@ document that explains the rules behind it.
 | Method | Path | Who | Body / params | Returns |
 |---|---|---|---|---|
 | GET | `/events/{eventId}/media` | member | – | photos with thumbnail and full signed URLs, my hearts and the total hearts of each |
+| PUT | `/media/{mediaId}/group-photo` | uploader or group admin | `groupPhoto` = true/false | the photo, marked or not as the group photo (everybody appears) |
 | PUT | `/media/{mediaId}/hearts` | member | `hearts` = 0, 1 or 2 | my hearts, the photo's total and the event's total |
 | POST | `/events/{eventId}/media` | member | multipart `files` (several) | the new photos |
 | DELETE | `/media/{mediaId}` | uploader or admin | – | nothing |
@@ -104,7 +106,7 @@ document that explains the rules behind it.
 
 | Method | Path | Who | Body / params | Returns |
 |---|---|---|---|---|
-| GET | `/groups/{groupId}/wrapped` | group admin (temporary) | optional `year` | totals, category winners, the year's songs (title, artist, cover, 30 s preview, event), `topEvents` (up to 3, best first: title, date, cover, score, `reasons`) and `topPhotos` (up to 8, best first, at most 2 per event: full-size `photoUrl`, event id and title, hearts, comments) |
+| GET | `/groups/{groupId}/wrapped` | group admin (temporary) | optional `year` | totals, category winners, the year's songs (title, artist, cover, 30 s preview, event), `topEvents` (up to 3, best first: title, date, cover, score, `reasons`) `groupPhoto` (the newest photo of the year marked as the group photo, or null) and `topPhotos` (up to 8, best first, at most 2 per event: full-size `photoUrl`, event id and title, hearts, comments) |
 
 ## Push notifications — [features/push-notifications.md](features/push-notifications.md)
 

@@ -1,6 +1,7 @@
 package com.loreapp.loreapp.controller;
 
 import com.loreapp.loreapp.dto.request.CreateCommentRequest;
+import com.loreapp.loreapp.dto.request.SetGroupPhotoRequest;
 import com.loreapp.loreapp.dto.request.SetHeartsRequest;
 import com.loreapp.loreapp.dto.response.CommentResponse;
 import com.loreapp.loreapp.dto.response.HeartsResponse;
@@ -51,6 +52,15 @@ public class MediaController {
             @PathVariable Long mediaId,
             @RequestBody @Valid SetHeartsRequest request) {
         return ResponseEntity.ok(mediaService.setHearts(user.getUsername(), mediaId, request.hearts()));
+    }
+
+    /** Marks or unmarks a photo as the group photo (everybody appears). */
+    @PutMapping("/media/{mediaId}/group-photo")
+    public ResponseEntity<MediaResponse> setGroupPhoto(
+            @AuthenticationPrincipal UserDetails user,
+            @PathVariable Long mediaId,
+            @RequestBody @Valid SetGroupPhotoRequest request) {
+        return ResponseEntity.ok(mediaService.setGroupPhoto(user.getUsername(), mediaId, request.groupPhoto()));
     }
 
     @GetMapping("/media/{mediaId}/comments")

@@ -5,17 +5,22 @@ import com.loreapp.loreapp.dto.response.WrappedResponse.Category;
 import com.loreapp.loreapp.dto.response.WrappedResponse.Total;
 import com.loreapp.loreapp.dto.response.WrappedResponse.Winner;
 import com.loreapp.loreapp.entity.Adoptee;
+import com.loreapp.loreapp.entity.Comment;
 import com.loreapp.loreapp.entity.Event;
 import com.loreapp.loreapp.entity.EventMedia;
 import com.loreapp.loreapp.entity.LoreGroup;
+import com.loreapp.loreapp.entity.PhotoHeart;
 import com.loreapp.loreapp.entity.User;
 import com.loreapp.loreapp.repository.AdopteeRepository;
+import com.loreapp.loreapp.repository.CommentRepository;
 import com.loreapp.loreapp.repository.EventMediaRepository;
 import com.loreapp.loreapp.repository.GroupMemberRepository;
+import com.loreapp.loreapp.repository.PhotoHeartRepository;
 import com.loreapp.loreapp.repository.UserRepository;
 import com.loreapp.loreapp.repository.WrappedRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -51,10 +56,15 @@ public class WrappedService {
     @Autowired private UserService userService;
     @Autowired private GroupService groupService;
     @Autowired private MediaStorage storage;
+    @Autowired private WrappedAlgorithmService algorithm;      // decides which photos are shown
+    @Autowired private PhotoHeartRepository heartRepository;
+    @Autowired private CommentRepository commentRepository;
 
     /** One row of a counting query. */
     private record Row(long id, long amount) {}
 
+    /** Transactional (read only): the participants of the events are loaded lazily while the figures are collected. */
+    @Transactional(readOnly = true)
     public WrappedResponse wrapped(String email, Long groupId, Integer requestedYear) {
         LoreGroup group = groupService.getGroupEntity(groupId);
         User viewer = userService.getByEmail(email);
@@ -110,10 +120,10 @@ public class WrappedService {
 
         int members = groupMemberRepository.findByGroup(group).size();
         List<WrappedResponse.TopEvent> topEvents = topEvents(group, fromDate, toDate, members);
-        List<WrappedResponse.TopPhoto> topPhotos = topPhotos(group, fromDate, toDate, members);
+        List<WrappedResponse.TopPhoto> topPhotos = topPhotos(group, fromDate, toDate);
 
         return new WrappedResponse(year, group.getName(), totals, categories, soundtrack(group, fromDate, toDate),
-            topEvents, topPhotos);
+            topEvents, topPhotos, groupPhoto(group, fromDate, toDate));
     }
 
     // ---------- The most relevant events and photos ----------
@@ -154,31 +164,74 @@ public class WrappedService {
         }).toList();
     }
 
-    /** The most relevant photos of the year (at most two from each event, eight in all), best first. */
-    private List<WrappedResponse.TopPhoto> topPhotos(LoreGroup group, LocalDate from, LocalDate to, int members) {
-        Map<Long, Long> hearts = pairs(stats.heartsPerPhoto(group, from, to));
-        Map<Long, long[]> conversation = triples(stats.conversationPerPhoto(group, from, to));
-        Set<Long> ids = new HashSet<>(hearts.keySet());
-        ids.addAll(conversation.keySet());
-        if (ids.isEmpty()) return List.of();
+    /**
+     * The most relevant photos of the year (at most two from each event, eight in all), best first.
+     *
+     * This method only COLLECTS the figures (hearts, comments, who appears, whether the event was planned) of every photo
+     * of the year's events, in a few queries, and hands them to {@link WrappedAlgorithmService}, which decides. The rules
+     * of the choice are explained there and in docs/features/wrapped.md.
+     */
+    private List<WrappedResponse.TopPhoto> topPhotos(LoreGroup group, LocalDate from, LocalDate to) {
+        List<Event> events = stats.eventsOfYear(group, from, to);
+        if (events.isEmpty()) return List.of();
+        List<EventMedia> photos = mediaRepository.findByEventInOrderByIdAsc(events);
+        if (photos.isEmpty()) return List.of();
 
-        Map<Long, EventMedia> photos = new HashMap<>();
-        mediaRepository.findAllById(ids).forEach(m -> photos.put(m.getId(), m));
-
-        List<EventRanking.PhotoStats> figures = new ArrayList<>();
-        for (Long id : ids) {
-            EventMedia m = photos.get(id);
-            if (m == null) continue;
-            long[] talk = conversation.getOrDefault(id, new long[] {0, 0});
-            figures.add(new EventRanking.PhotoStats(id, m.getEvent().getId(), hearts.getOrDefault(id, 0L),
-                (int) talk[1], (int) talk[0]));
+        // Hearts: who gave how many to each photo (one query for all of them), and each photo's total to show.
+        Map<Long, List<WrappedAlgorithmService.HeartGiven>> heartsOfPhoto = new HashMap<>();
+        Map<Long, Long> heartTotals = new HashMap<>();
+        for (PhotoHeart h : heartRepository.findByMediaIn(photos)) {
+            long photoId = h.getMedia().getId();
+            heartsOfPhoto.computeIfAbsent(photoId, id -> new ArrayList<>())
+                .add(new WrappedAlgorithmService.HeartGiven(h.getUser().getId(), h.getHearts()));
+            heartTotals.merge(photoId, (long) h.getHearts(), Long::sum);
         }
 
-        return EventRanking.rankPhotos(figures, members, MAX_PHOTOS_PER_EVENT, MAX_TOP_PHOTOS).stream().map(p -> {
-            EventMedia m = photos.get(p.mediaId());
-            return new WrappedResponse.TopPhoto(p.mediaId(), p.eventId(), m.getEvent().getTitle(),
-                storage.fullUrl(m), p.hearts(), p.comments());
+        // Comments: the author of each comment, by photo and by event (the comments of the event itself have no photo).
+        Map<Long, List<Long>> commentersOfPhoto = new HashMap<>();
+        Map<Long, List<Long>> commentersOfEvent = new HashMap<>();
+        for (Comment c : commentRepository.findByEventIn(events)) {
+            long authorId = c.getUser().getId();
+            if (c.getMedia() != null) {
+                commentersOfPhoto.computeIfAbsent(c.getMedia().getId(), id -> new ArrayList<>()).add(authorId);
+            } else {
+                commentersOfEvent.computeIfAbsent(c.getEvent().getId(), id -> new ArrayList<>()).add(authorId);
+            }
+        }
+
+        // Who appears: for now, the participants of the photo's event (the app does not tag people in photos yet).
+        Map<Long, Event> eventsById = new HashMap<>();
+        Map<Long, List<Long>> peopleOfEvent = new HashMap<>();
+        for (Event e : events) {
+            eventsById.put(e.getId(), e);
+            peopleOfEvent.put(e.getId(), e.getParticipants().stream().map(User::getId).toList());
+        }
+
+        List<WrappedAlgorithmService.Photo> candidates = new ArrayList<>();
+        Map<Long, EventMedia> byId = new HashMap<>();
+        for (EventMedia m : photos) {
+            byId.put(m.getId(), m);
+            Event e = eventsById.get(m.getEvent().getId());
+            candidates.add(new WrappedAlgorithmService.Photo(m.getId(), e.getId(),
+                heartsOfPhoto.getOrDefault(m.getId(), List.of()),
+                commentersOfPhoto.getOrDefault(m.getId(), List.of()),
+                peopleOfEvent.getOrDefault(e.getId(), List.of()),
+                PlanReminderService.wasPlan(e.getCreatedAt(), e.getEventDate())));
+        }
+
+        return algorithm.selectPhotos(candidates, commentersOfEvent, MAX_TOP_PHOTOS, MAX_PHOTOS_PER_EVENT).stream().map(p -> {
+            EventMedia m = byId.get(p.id());
+            return new WrappedResponse.TopPhoto(p.id(), p.eventId(), m.getEvent().getTitle(), storage.fullUrl(m),
+                heartTotals.getOrDefault(p.id(), 0L), p.commentAuthorIds().size());
         }).toList();
+    }
+
+    /** The year's group photo (the newest one marked), or null. It is not chosen by the algorithm: it is there so everybody appears. */
+    private WrappedResponse.TopPhoto groupPhoto(LoreGroup group, LocalDate from, LocalDate to) {
+        List<EventMedia> marked = mediaRepository.groupPhotos(group, from, to);
+        if (marked.isEmpty()) return null;
+        EventMedia m = marked.get(0);
+        return new WrappedResponse.TopPhoto(m.getId(), m.getEvent().getId(), m.getEvent().getTitle(), storage.fullUrl(m), 0, 0);
     }
 
     /** Rows of [id, number] as a map. */

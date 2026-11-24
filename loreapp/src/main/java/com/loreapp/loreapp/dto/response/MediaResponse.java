@@ -15,5 +15,6 @@ public record MediaResponse(
     long commentCount,
     int myHearts,
     long totalHearts,
+    boolean groupPhoto,
     LocalDateTime createdAt
 ) {}

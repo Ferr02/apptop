@@ -59,6 +59,11 @@ export class EventService {
       `${environment.apiUrl}/media/${mediaId}/hearts`, { hearts });
   }
 
+  /** Marks (or unmarks) a photo as the group photo: everybody in the group appears in it. */
+  setGroupPhoto(mediaId: number, groupPhoto: boolean) {
+    return this.http.put<any>(`${environment.apiUrl}/media/${mediaId}/group-photo`, { groupPhoto });
+  }
+
   deleteMedia(mediaId: number) {
     return this.http.delete<void>(`${environment.apiUrl}/media/${mediaId}`);
   }

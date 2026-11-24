@@ -53,6 +53,7 @@
           <ion-icon name="calendar-outline"></ion-icon>
           <span>{{ s.photo.eventTitle }}</span>
         </button>
+        <div class="photo-group rise late" *ngIf="s.photo.isGroupPhoto">👥 Tots junts</div>
         <div class="photo-stats rise late" *ngIf="s.photo.hearts || s.photo.comments">
           <span *ngIf="s.photo.hearts">❤ {{ s.photo.hearts }}</span>
           <span *ngIf="s.photo.comments">💬 {{ s.photo.comments }}</span>

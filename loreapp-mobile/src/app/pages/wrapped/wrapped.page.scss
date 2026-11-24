@@ -163,6 +163,16 @@ $slide-seconds: 6s;
   pointer-events: none;
 }
 
+.photo-group {
+  position: absolute;
+  left: 16px;
+  bottom: 40px;
+  font-size: 18px;
+  font-weight: 800;
+  color: #fff;
+  pointer-events: none;
+}
+
 .now-playing {
   position: absolute;
   left: 16px;

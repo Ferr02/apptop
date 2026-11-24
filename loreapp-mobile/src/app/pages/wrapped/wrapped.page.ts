@@ -100,9 +100,16 @@ export class WrappedPage implements OnDestroy {
 
   // ---------- Slides ----------
 
-  /** One slide per photo, best first, as chosen by the server. */
+  /** One slide per photo, best first, as chosen by the server, and last the group photo (everybody appears), if marked. */
   private buildSlides() {
-    this.slides = (this.data.topPhotos ?? []).map((photo: any, id: number) => ({ id, photo }));
+    const photos: any[] = (this.data.topPhotos ?? []).map((photo: any) => ({ ...photo }));
+    const group = this.data.groupPhoto;
+    if (group) {
+      const chosen = photos.find((p) => p.mediaId === group.mediaId);   // already among the best: move it to the end
+      if (chosen) photos.splice(photos.indexOf(chosen), 1);
+      photos.push({ ...group, isGroupPhoto: true });
+    }
+    this.slides = photos.map((photo, id) => ({ id, photo }));
     this.index = 0;
     this.paused = false;
   }

@@ -160,6 +160,21 @@ export class EventDetailPage implements OnInit, OnDestroy {
     });
   }
 
+  // ---------- Group photo ----------
+
+  savingGroupPhoto = false;
+
+  /** Marks the photo as "everybody in the group appears" (or takes the mark away). It shows in the Wrapped. */
+  toggleGroupPhoto() {
+    const photo = this.current;
+    if (!photo || this.savingGroupPhoto) return;
+    this.savingGroupPhoto = true;
+    this.eventService.setGroupPhoto(photo.id, !photo.groupPhoto).subscribe({
+      next: (r) => { photo.groupPhoto = r.groupPhoto; this.savingGroupPhoto = false; },
+      error: () => { this.savingGroupPhoto = false; }
+    });
+  }
+
   // ---------- Photos ----------
 
   async onFilesSelected(ev: Event) {
@@ -235,7 +250,12 @@ export class EventDetailPage implements OnInit, OnDestroy {
 
   // Leaving the page (back button, another tab) must silence it; coming back with the viewer open resumes it.
   ionViewWillLeave() { this.stopMusic(); }
-  ionViewWillEnter() { if (this.viewerIndex !== null) this.startMusic(); }
+  ionViewWillEnter() {
+    if (this.viewerIndex !== null) { this.startMusic(); return; }
+    // Coming back to the page: the photos may have changed (a group photo marked, hearts, comments) since it was opened.
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (this.media.length) this.loadMedia(id);
+  }
   ngOnDestroy() { this.stopMusic(); this.audio = null; }
 
   openMusicPicker() {

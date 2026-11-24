@@ -144,6 +144,21 @@ public class MediaService {
         return saved.stream().map(media -> toResponse(media, uploader, names, 0, 0L)).toList();
     }
 
+    /** Marks (or unmarks) a photo as "everybody in the group appears". Only who uploaded it or the administrator can. */
+    @Transactional
+    public MediaResponse setGroupPhoto(String email, Long mediaId, boolean groupPhoto) {
+        EventMedia media = mediaAsMember(email, mediaId);
+        User user = userService.getByEmail(email);
+        if (!canDelete(media, user)) {
+            throw new RuntimeException("Només pot marcar-la qui l'ha pujada o l'administrador del grup");
+        }
+        media.setGroupPhoto(groupPhoto);
+        mediaRepository.save(media);
+        return toResponse(media, user, displayNames.names(media.getEvent().getGroup()),
+            heartRepository.findByMediaAndUser(media, user).map(PhotoHeart::getHearts).orElse(0),
+            heartRepository.totalOfPhoto(media));
+    }
+
     @Transactional
     public void delete(String email, Long mediaId) {
         EventMedia media = mediaAsMember(email, mediaId);
@@ -206,6 +221,7 @@ public class MediaService {
             commentRepository.countByMedia(media),
             myHearts,
             totalHearts,
+            media.isGroupPhoto(),
             media.getCreatedAt());
     }
 
