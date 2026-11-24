@@ -26,8 +26,8 @@
 - The event date is a calendar day (no time), and may be any day, past or future.
 - **Past or today:** the participants are chosen when creating the event.
 - **Future (a plan, date after today):** the form hides participants and adoptees. The creator is in by default, and each
-  member marks or unmarks **themselves** from the detail page ("M'hi apunte" / "Hi vaig") until the **day of the event,
-  that day included** (`PUT /events/{id}/attendance`; also open for events dated today). From the next day the
+  member marks or unmarks **themselves** from the detail page ("M'hi apunte" / "Hi vaig") only **while it is a plan**
+  (`PUT /events/{id}/attendance`). **From the day of the event on** (today included) the
   participants are fixed, so a plan that happened is an ordinary event with the people who said they were going. A plan
   cannot have adoptees: it may not happen, so it gives no masterclass points (the server refuses them).
 - Plans do not count in the [Wrapped](wrapped.md) until their day has come (it only reads events up to today).

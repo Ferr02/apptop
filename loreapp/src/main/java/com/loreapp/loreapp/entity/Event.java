@@ -75,9 +75,12 @@ public class Event {
         return eventDate != null && eventDate.isAfter(LocalDate.now());
     }
 
-    /** Members can mark or unmark themselves as participants until the day of the event, that day included. */
+    /**
+     * Members can mark or unmark themselves as participants only while the event is a plan (after today): from the day of the
+     * event on, the participants stay as they are. (This will change if events get a time of day.)
+     */
     public boolean isAttendanceOpen() {
-        return eventDate != null && !eventDate.isBefore(LocalDate.now());
+        return isFuture();
     }
 
     // When the "it is today" reminder and the "upload your photos" one were sent (null = not yet). Only plans get them.

@@ -155,14 +155,14 @@ public class EventService {
     }
 
     /**
-     * The viewer marks ({@code going}) or unmarks themselves as a participant. Only until the day of the event, that day
-     * included; after that the participants stay as they are.
+     * The viewer marks ({@code going}) or unmarks themselves as a participant. Only while the event is a plan (after today);
+     * from the day of the event on, the participants stay as they are.
      */
     @Transactional
     public EventResponse setAttendance(String email, Long eventId, boolean going) {
         Event event = eventAsMember(email, eventId);
         if (!event.isAttendanceOpen()) {
-            throw new RuntimeException("Aquest event ja ha passat: ja no t'hi pots apuntar ni desapuntar");
+            throw new RuntimeException("Els participants d'aquest event ja estan fixats: no pots apuntar-t'hi ni desapuntar-te'n");
         }
         User viewer = userService.getByEmail(email);
         boolean in = event.getParticipants().stream().anyMatch(u -> u.getId().equals(viewer.getId()));
