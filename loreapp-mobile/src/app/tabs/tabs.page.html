@@ -1,6 +1,6 @@
-<ion-tabs>
+<ion-tabs [class.warming]="warming" (ionTabsDidChange)="warmUp()">
 
-  <ion-tab-bar slot="bottom" [style.display]="viewMode.active ? 'none' : null">
+  <ion-tab-bar slot="bottom">
     <ion-tab-button tab="tab1" href="/tabs/tab1" aria-label="Timeline">
       <span class="tab-pill"><ion-icon name="time-outline"></ion-icon></span>
     </ion-tab-button>

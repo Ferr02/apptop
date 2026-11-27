@@ -10,9 +10,9 @@
   text-align: center;
   color: #6b6b6b;
 
-  ion-icon { font-size: 48px; margin-bottom: 12px; color: #ccc; }
+  ion-icon { font-size: 48px; margin-bottom: 12px; color: #8f8981; }
   p { margin: 3px 0; font-size: 14px; }
-  .sub { color: #bbb; font-size: 13px; }
+  .sub { color: var(--lore-muted); font-size: 13px; }
 }
 
 .chat-list {
@@ -27,7 +27,7 @@
   padding: 6px 14px;
   border: 0;
   border-radius: 14px;
-  background: #fff;
+  background: var(--lore-surface);
   color: #555;
   font-size: 12px;
   font-weight: 600;
@@ -43,7 +43,7 @@
     padding: 3px 12px;
     border-radius: 12px;
     background: rgba(0, 0, 0, 0.08);
-    color: #666;
+    color: var(--lore-muted);
     font-size: 11px;
     font-weight: 600;
   }
@@ -73,7 +73,7 @@
   max-width: 78%;
   padding: 7px 10px 6px;
   border-radius: 14px;
-  background: #fff;
+  background: var(--lore-surface);
   color: #111;
   font-size: 15px;
   line-height: 1.35;
@@ -91,7 +91,7 @@
   margin-bottom: 1px;
   font-size: 12px;
   font-weight: 700;
-  color: #666;
+  color: var(--lore-muted);
 }
 
 .time {
@@ -101,12 +101,12 @@
   float: right;
   margin-top: 6px;
 
-  .mine & { color: #999; }
+  .mine & { color: var(--lore-muted); }
 }
 
 .chat-footer {
-  background: #fff;
-  border-top: 1px solid #e4e4e4;
+  background: var(--lore-surface);
+  border-top: 1px solid var(--lore-line);
 }
 
 .send-error {
@@ -131,7 +131,7 @@
   --padding-bottom: 8px;
   min-height: 40px;
   max-height: 120px;
-  background: #f2f2f2;
+  background: var(--lore-soft);
   border-radius: 20px;
   font-size: 15px;
 }

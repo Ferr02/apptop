@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { SystemBars } from '@capacitor/core';
 import { GroupService } from '../../services/group.service';
 import { apiErrorMessage } from '../../utils/errors';
 
@@ -15,6 +16,9 @@ const TAP_MS = 250;
 /**
  * The year of the group as a slideshow, like stories: one full-screen slide for each of the best photos of the year. The bar at the top fills while a slide is shown and then moves on to the next; tap on the right
  * for the next slide, on the left for the previous one, hold to pause.
+ *
+ * Photos are always shown whole, with black bars. Turned sideways (to show it on a TV) it fills the screen, and the screen
+ * is not allowed to switch off while the page is open.
  *
  * The songs of the year's events play in the background, one after another (they are 30 s previews).
  *
@@ -44,6 +48,16 @@ export class WrappedPage implements OnDestroy {
   private groupId = 0;
   private audio: HTMLAudioElement | null = null;
   private pressedAt = 0;
+  private active = false;
+  private wakeLock: any = null;
+  private landscape = window.matchMedia('(orientation: landscape)');
+  /** Sideways the phone's own bars are hidden too: the whole screen is for the photo. */
+  private onRotate = () => {
+    const hide = this.active && this.landscape.matches;
+    (hide ? SystemBars.hide() : SystemBars.show()).catch(() => { });
+  };
+  /** The system drops the wake lock when the app goes to the background: ask again on the way back. */
+  private onVisibility = () => { if (document.visibilityState === 'visible') this.keepScreenOn(); };
 
   constructor(
     private route: ActivatedRoute,
@@ -65,11 +79,35 @@ export class WrappedPage implements OnDestroy {
 
   ionViewWillEnter() {
     this.groupId = Number(this.route.snapshot.paramMap.get('groupId'));
+    this.active = true;
+    document.addEventListener('visibilitychange', this.onVisibility);
+    this.keepScreenOn();
+    this.landscape.addEventListener('change', this.onRotate);
+    this.onRotate();
     this.load();
   }
 
-  ionViewWillLeave() { this.stopMusic(); }
-  ngOnDestroy() { this.stopMusic(); }
+  ionViewWillLeave() { this.leave(); }
+  ngOnDestroy() { this.leave(); }
+
+  private leave() {
+    this.active = false;
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.wakeLock?.release().catch(() => { });
+    this.wakeLock = null;
+    this.landscape.removeEventListener('change', this.onRotate);
+    this.onRotate();   // no longer active: the bars come back
+    this.stopMusic();
+  }
+
+  /** Where the phone does not allow it, the screen simply switches off as usual. */
+  private async keepScreenOn() {
+    try {
+      const lock = await (navigator as any).wakeLock?.request('screen');
+      if (this.active) this.wakeLock = lock;
+      else lock?.release();
+    } catch { /* not supported or refused */ }
+  }
 
   changeYear(delta: number) {
     this.year += delta;

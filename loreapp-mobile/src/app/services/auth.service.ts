@@ -16,8 +16,8 @@ export class AuthService {
     private push: PushService
   ) {}
 
-  register(username: string, email: string, password: string) {
-    return this.http.post<any>(`${environment.apiUrl}/auth/register`, { username, email, password }).pipe(
+  register(username: string, email: string, password: string, inviteCode: string) {
+    return this.http.post<any>(`${environment.apiUrl}/auth/register`, { username, email, password, inviteCode }).pipe(
       tap(res => this.saveSession(res))
     );
   }
@@ -36,7 +36,7 @@ export class AuthService {
     return this.http.post<void>(`${environment.apiUrl}/auth/reset-password`, { email, code, newPassword });
   }
 
-  private saveSession(res: any) {
+  saveSession(res: any) {
     localStorage.setItem('token', res.token);
     localStorage.setItem('userId', res.userId);
     localStorage.setItem('username', res.username);
@@ -44,6 +44,11 @@ export class AuthService {
 
   logout() {
     this.push.forgetThisDevice();   // while the session still exists
+    this.clearSession();
+  }
+
+  /** Forgets the session on this phone without telling the server (the account has just been deleted). */
+  clearSession() {
     localStorage.clear();
     this.selectedGroups.reset();
     this.router.navigate(['/login']);

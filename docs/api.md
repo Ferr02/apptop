@@ -64,7 +64,7 @@ document that explains the rules behind it.
 |---|---|---|---|---|
 | GET | `/events/{eventId}/media` | member | – | photos with thumbnail and full signed URLs, my hearts and the total hearts of each |
 | PUT | `/media/{mediaId}/group-photo` | uploader or group admin | `groupPhoto` = true/false | the photo, marked or not as the group photo (everybody appears) |
-| PUT | `/media/{mediaId}/hearts` | member | `hearts` = 0, 1 or 2 | my hearts, the photo's total and the event's total |
+| PUT | `/media/{mediaId}/hearts` | member | `hearts` = level 0 to 5 | my hearts, the photo's total and the event's total |
 | POST | `/events/{eventId}/media` | member | multipart `files` (several) | the new photos |
 | DELETE | `/media/{mediaId}` | uploader or admin | – | nothing |
 | GET | `/media/{mediaId}/comments` | member | – | comments on that photo |
@@ -120,3 +120,9 @@ document that explains the rules behind it.
 | Header | When | Meaning |
 |---|---|---|
 | `X-Auth-Token` | any authenticated call, when the token is half used up | a fresh token that replaces the stored one ([features/authentication.md](features/authentication.md#sliding-session)) |
+
+## Account
+
+`PUT /users/me/username` `{username}` · `PUT /users/me/email` `{email, password}` (returns a new session) ·
+`PUT /users/me/password` `{currentPassword, newPassword}` · `POST /users/me/delete` `{password}`. See
+[authentication](features/authentication.md).

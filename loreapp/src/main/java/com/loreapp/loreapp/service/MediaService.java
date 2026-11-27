@@ -68,13 +68,13 @@ public class MediaService {
     }
 
     /**
-     * Sets the viewer's hearts on a photo: 1 or 2, or 0 to take them back. Any member of the group can give hearts, to
+     * Sets the level of the viewer's heart on a photo: 1 to 5, or 0 to take it off. Any member of the group can give hearts, to
      * any photo (their own included). Returns the new numbers so the screen can update.
      */
     @Transactional
     public HeartsResponse setHearts(String email, Long mediaId, int hearts) {
         if (hearts < 0 || hearts > PhotoHeart.MAX_HEARTS) {
-            throw new RuntimeException("Pots posar 1 o 2 cors");
+            throw new RuntimeException("El cor va del nivell 1 al 5");
         }
         EventMedia media = mediaAsMember(email, mediaId);
         User user = userService.getByEmail(email);

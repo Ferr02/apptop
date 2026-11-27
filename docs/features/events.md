@@ -18,12 +18,18 @@
 - Tapping an event on the timeline opens its **detail page**: date, title, description, "created by", the **total hearts**
   of its photos ([photos](photos.md#hearts)), the song (if any), the photos grid, the participants and the **comments** thread.
   A comment box is pinned at the bottom.
+- On the detail page, as on the timeline, the **future is above and the past below**: **swiping down** goes to the **following
+  event in time** and **swiping up** to the earlier one. A line at the top and another at the bottom name those two events
+  (date and title) and can be tapped. All without going back to the timeline (events of the same day, in the order they were created; plans included; same group only). On a
+  page that scrolls, the swipe has to start at the bottom (up) or at the top (down). Nothing happens at the first or last
+  event, nor while something is being saved. The back button still returns to where you came from.
 - The creator can add or change the song during the 48 hours from the day of the event, never while it is a plan ([music](music.md)).
 
 ## Rules
 
 - Only **members** of the group can create or see its events.
 - The event date is a calendar day (no time), and may be any day, past or future.
+- The form chooses it on a horizontal day strip. Two arrows above it move **one month** back or forward (same day, or the last of a shorter month), within two years each way.
 - **Past or today:** the participants are chosen when creating the event.
 - **Future (a plan, date after today):** the form hides participants and adoptees. The creator is in by default, and each
   member marks or unmarks **themselves** from the detail page ("M'hi apunte" / "Hi vaig") only **while it is a plan**

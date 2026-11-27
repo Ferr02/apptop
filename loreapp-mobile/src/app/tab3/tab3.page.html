@@ -5,8 +5,8 @@
     </ion-buttons>
     <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">Perfil</span></ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="logout()" fill="clear" aria-label="Tancar sessió">
-        <ion-icon name="log-out-outline"></ion-icon>
+      <ion-button routerLink="/tabs/settings" fill="clear" aria-label="Opcions avançades">
+        <ion-icon name="settings-outline" slot="icon-only"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -17,7 +17,7 @@
   <div *ngIf="profile" class="profile-container">
     <div class="avatar-wrap">
       <div class="avatar-photo zoomable" (click)="viewingPhoto = true">
-        <app-avatar [name]="profile.username" [photo]="profile.photoUrl" [size]="130" shape="rounded"></app-avatar>
+        <app-avatar [name]="profile.username" [photo]="profile.photoUrl" [size]="130"></app-avatar>
         <ion-spinner *ngIf="uploadingPhoto" name="crescent" class="avatar-spinner"></ion-spinner>
       </div>
     </div>
@@ -90,6 +90,20 @@
         </div>
       </div>
       <p class="nicknames-note">Només els pot canviar la resta del grup.</p>
+    </div>
+
+    <!-- Només l'admin, i només si el servidor té les eines de prova actives: envia ara mateix els avisos d'un event -->
+    <div class="nicknames-section" *ngIf="testEvents.length">
+      <div class="nicknames-label">Provar avisos · admin</div>
+      <select class="test-select" aria-label="Event" [(ngModel)]="testEventId" [disabled]="testing" (ngModelChange)="testResult = ''">
+        <option *ngFor="let e of testEvents" [ngValue]="e.id">{{ e.eventDate | date:'dd/MM/yy' }} · {{ e.title }} ({{ e.groupName }})</option>
+      </select>
+      <div class="test-buttons">
+        <button type="button" class="test-btn" [disabled]="testing" (click)="testReminders('first')">Primer</button>
+        <button type="button" class="test-btn" [disabled]="testing" (click)="testReminders('second')">Segon</button>
+        <button type="button" class="test-btn" [disabled]="testing" (click)="testReminders('both')">Tots dos</button>
+      </div>
+      <div class="test-result" *ngIf="testResult">{{ testResult }}</div>
     </div>
   </div>
 </ion-content>

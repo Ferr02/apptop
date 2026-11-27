@@ -13,6 +13,7 @@ export class RegisterPage {
   username = '';
   email = '';
   password = '';
+  inviteCode = '';
   error = '';
   loading = false;
 
@@ -20,8 +21,9 @@ export class RegisterPage {
 
   register() {
     this.error = '';
+    if (!this.inviteCode.trim()) { this.error = 'Escriu el codi d\'invitació'; return; }
     this.loading = true;
-    this.authService.register(this.username, this.email, this.password).subscribe({
+    this.authService.register(this.username, this.email, this.password, this.inviteCode).subscribe({
       next: () => {
         this.loading = false;
         this.router.navigate(['/tabs/tab1']);

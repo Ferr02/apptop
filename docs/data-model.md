@@ -59,7 +59,7 @@ erDiagram
 | `event_adoptees` | join table | Adoptees involved | Event ↔ Adoptee |
 | `event_media` | [EventMedia](../loreapp/src/main/java/com/loreapp/loreapp/entity/EventMedia.java) | One photo | Cloudinary `publicId`, `version`, `format`, size; `group_photo` = marked by hand as "everybody in the group appears" |
 | `comments` | [Comment](../loreapp/src/main/java/com/loreapp/loreapp/entity/Comment.java) | A comment | `media` is null for a comment on the event itself, set for a comment on one photo |
-| `photo_hearts` | [PhotoHeart](../loreapp/src/main/java/com/loreapp/loreapp/entity/PhotoHeart.java) | The hearts one member gives one photo | unique (photo, user); `hearts` is 1 or 2 (taking them back deletes the row). A photo's total is the sum of its rows; an event's total is the sum over its photos |
+| `photo_hearts` | [PhotoHeart](../loreapp/src/main/java/com/loreapp/loreapp/entity/PhotoHeart.java) | The heart one member gives one photo | unique (photo, user); `hearts` is its level, 1 to 5 (taking it off deletes the row). A photo's total is the sum of its rows; an event's total is the sum over its photos |
 
 ### Chat
 

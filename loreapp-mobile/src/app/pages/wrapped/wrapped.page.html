@@ -1,4 +1,5 @@
-<ion-header>
+<!-- Amb el mòbil tombat (mode tele) la capçalera s'amaga mentre es veuen les diapositives -->
+<ion-header [class.playing]="slides.length && !loadError">
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/tabs/group" text="" icon="arrow-back-outline"></ion-back-button>
@@ -47,8 +48,8 @@
 
     <div class="slide" *ngFor="let s of visible; trackBy: trackSlide">
       <ng-container>
+        <div class="photo-backdrop" aria-hidden="true" [style.background-image]="'url(&quot;' + s.photo.photoUrl + '&quot;)'"></div>
         <img [src]="s.photo.photoUrl" alt="" class="photo-full">
-        <div class="photo-scrim"></div>
         <button type="button" class="photo-event rise" (click)="openEvent(s.photo)">
           <ion-icon name="calendar-outline"></ion-icon>
           <span>{{ s.photo.eventTitle }}</span>

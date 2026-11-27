@@ -34,6 +34,17 @@ interface Day {
       <div class="side-hint"><span>‹ passat</span><span>futur ›</span></div>
     </div>
 
+    <!-- Per anar lluny sense lliscar tant: un mes arrere o avant -->
+    <div class="month-row">
+      <button type="button" aria-label="Un mes arrere" [disabled]="index === 0" (click)="stepMonth(-1)">
+        <ion-icon name="chevron-back-outline"></ion-icon>
+      </button>
+      <span>{{ monthLabel }}</span>
+      <button type="button" aria-label="Un mes avant" [disabled]="index === days.length - 1" (click)="stepMonth(1)">
+        <ion-icon name="chevron-forward-outline"></ion-icon>
+      </button>
+    </div>
+
     <div class="strip-wrap">
       <div class="centre-marker"></div>
 
@@ -109,6 +120,27 @@ export class DateStripComponent implements AfterViewInit, OnChanges, OnDestroy {
     return date.toLocaleDateString('ca', {
       weekday: 'long', day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' })
     });
+  }
+
+  /** The month of the chosen day ("novembre 2026"). */
+  get monthLabel(): string {
+    const [year, month] = this.days[this.index].iso.split('-').map(Number);
+    const names = ['gener', 'febrer', 'març', 'abril', 'maig', 'juny', 'juliol', 'agost', 'setembre', 'octubre', 'novembre',
+      'desembre'];
+    return `${names[month - 1]} ${year}`;
+  }
+
+  /** The same day one month before or after (the last one, if that month is shorter), within the strip. */
+  stepMonth(delta: -1 | 1) {
+    const [year, month, day] = this.days[this.index].iso.split('-').map(Number);
+    const lastDay = new Date(year, month + delta, 0).getDate();
+    const target = DateStripComponent.iso(new Date(year, month - 1 + delta, Math.min(day, lastDay), 12));
+    let index = this.days.findIndex(d => d.iso === target);
+    if (index < 0) index = delta < 0 ? 0 : this.days.length - 1;
+    this.touched = true;            // chosen by the user: the strip is not moved back on its own
+    this.index = index;
+    this.valueChange.emit(this.days[index].iso);
+    this.scrollTo(index, false);    // at once: sliding over a whole month would choose every day on the way
   }
 
   get relative(): string {

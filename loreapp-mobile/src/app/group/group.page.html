@@ -115,13 +115,20 @@
   <div *ngIf="group" class="group-page">
 
     <div class="group-hero">
-      <div class="group-photo" (click)="viewingPhoto = true">
-        <img *ngIf="group.photoUrl" [src]="group.photoUrl" alt="" class="group-photo-img">
-        <span *ngIf="!group.photoUrl" class="group-photo-initial">{{ group.name?.charAt(0)?.toUpperCase() }}</span>
-        <ion-spinner *ngIf="uploadingPhoto" name="crescent" class="group-photo-spinner"></ion-spinner>
+      <!-- La foto del grup, centrada -->
+      <div class="group-head">
+        <div class="group-photo" (click)="viewingPhoto = true">
+          <img *ngIf="group.photoUrl" [src]="group.photoUrl" alt="" class="group-photo-img">
+          <span *ngIf="!group.photoUrl" class="group-photo-initial">{{ group.name?.charAt(0)?.toUpperCase() }}</span>
+          <ion-spinner *ngIf="uploadingPhoto" name="crescent" class="group-photo-spinner"></ion-spinner>
+        </div>
       </div>
 
-      <div class="group-title-row">
+      <h1 class="group-title">{{ group.name }}</h1>
+      <p class="group-description" *ngIf="group.description">{{ group.description }}</p>
+      <p class="group-description empty" *ngIf="!group.description">Sense descripció</p>
+
+      <div class="group-actions">
         <!-- Més opcions del grup: convidar, adoptar i eixir -->
         <button type="button" class="more-btn" id="group-more-btn" aria-label="Més opcions del grup">
           <ion-icon name="menu-outline"></ion-icon>
@@ -144,19 +151,17 @@
             </div>
           </ng-template>
         </ion-popover>
-        <h1 class="group-title">{{ group.name }}</h1>
+
+        <button type="button" class="wrapped-btn" *ngIf="isAdmin" (click)="openWrapped()">
+          <ion-icon name="sparkles-outline"></ion-icon>
+          Wrapped {{ currentYear }}
+        </button>
+
         <button type="button" class="chat-btn" (click)="openChat()" aria-label="Xat del grup">
           <ion-icon name="chatbubbles-outline"></ion-icon>
           <span class="chat-badge" *ngIf="chatUnread.count(group.id) > 0">{{ chatUnread.count(group.id) > 99 ? '99+' : chatUnread.count(group.id) }}</span>
         </button>
       </div>
-      <p class="group-description" *ngIf="group.description">{{ group.description }}</p>
-      <p class="group-description empty" *ngIf="!group.description">Sense descripció</p>
-
-      <button type="button" class="wrapped-btn" *ngIf="isAdmin" (click)="openWrapped()">
-        <ion-icon name="sparkles-outline"></ion-icon>
-        Wrapped {{ currentYear }}
-      </button>
     </div>
 
     <!-- Pestanyes: Membres (esquerra) | Adoptats (dreta) -->

@@ -44,14 +44,14 @@
 
 .email {
   font-size: 14px;
-  color: #888;
+  color: var(--lore-muted);
   margin: 0 0 32px;
 }
 
 .votes-section {
   width: 100%;
   margin-bottom: 14px;
-  background: #fff;
+  background: var(--lore-surface);
   border: 1px solid var(--lore-accent);
   border-radius: 16px;
   padding: 20px;
@@ -60,7 +60,7 @@
 
 .vote-item {
   padding: 10px 0;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--lore-line);
 
   &:first-of-type { border-top: 0; padding-top: 0; }
 }
@@ -79,13 +79,13 @@
 .vote-adoptee-desc {
   margin: 0 0 4px;
   font-size: 13px;
-  color: #666;
+  color: var(--lore-muted);
   line-height: 1.4;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
-.vote-meta { margin: 0 0 10px; font-size: 12px; color: #999; }
+.vote-meta { margin: 0 0 10px; font-size: 12px; color: var(--lore-muted); }
 
 .vote-buttons { display: flex; gap: 8px; }
 
@@ -94,7 +94,7 @@
   height: 38px;
   border: 1px solid var(--lore-accent);
   border-radius: 10px;
-  background: #fff;
+  background: var(--lore-surface);
   color: #111;
   font-weight: 600;
 }
@@ -103,7 +103,7 @@
 
 .description-section {
   width: 100%;
-  background: #fff;
+  background: var(--lore-surface);
   border-radius: 16px;
   padding: 20px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.07);
@@ -115,16 +115,16 @@
   line-height: 1.6;
   margin: 0 0 16px;
 
-  &.empty { color: #bbb; font-style: italic; }
+  &.empty { color: var(--lore-muted); font-style: italic; }
 }
 
 .edit-btn {
   --color: var(--lore-accent);
-  --border-color: #ddd;
+  --border-color: var(--lore-line);
 }
 
 .form-item {
-  --background: #f8f8f8;
+  --background: var(--lore-soft);
   --border-radius: 10px;
   --highlight-color-focused: #111;
   border-radius: 10px;
@@ -146,7 +146,7 @@
 .nicknames-section {
   width: 100%;
   margin-top: 14px;
-  background: #fff;
+  background: var(--lore-surface);
   border-radius: 16px;
   padding: 20px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.07);
@@ -172,7 +172,7 @@
 
 .nicknames-group-name {
   font-size: 13px;
-  color: #666;
+  color: var(--lore-muted);
   margin-bottom: 6px;
 }
 
@@ -185,7 +185,7 @@
 .nickname-chip {
   padding: 5px 12px;
   border-radius: 16px;
-  background: #f0f0f0;
+  background: var(--lore-soft);
   color: #222;
   font-size: 14px;
   font-weight: 600;
@@ -195,4 +195,37 @@
   margin: 4px 0 0;
   font-size: 12px;
   color: #6b6b6b;
+}
+
+// Development tools: send the plan reminders now (only for an administrator).
+.test-select {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--lore-soft);
+  color: #222;
+  font-size: 14px;
+}
+
+.test-buttons { display: flex; gap: 8px; }
+
+.test-btn {
+  flex: 1;
+  padding: 9px 8px;
+  border: 1.5px solid var(--lore-accent);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--lore-accent);
+  font-size: 13px;
+  font-weight: 700;
+
+  &:disabled { opacity: 0.5; }
+}
+
+.test-result {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--lore-muted);
 }

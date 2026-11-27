@@ -50,8 +50,8 @@
 - The decisions are static, tested methods (`wasPlan`, `firstDue`, `secondDue`) in
   [PlanReminderServiceTest](../../loreapp/src/test/java/com/loreapp/loreapp/service/PlanReminderServiceTest.java).
 - **Trying them (development).** With `plan.test-endpoints=true` (on in `application.properties`, **off in production**), the
-  detail page of an event shows a **"Provar avisos"** card with the buttons *Primer*, *Segon* and *Tots dos*, **only to the
-  administrator of the group**. It calls `POST /events/{id}/test-reminders` (`{"stage": "first"|"second"|"both"}`), which sends the
+  **Perfil** tab shows a **"Provar avisos"** card with an event selector (newest first) and the buttons *Primer*, *Segon* and
+  *Tots dos*, **only to the administrator of a group**, with the events of the groups they administer. It calls `POST /events/{id}/test-reminders` (`{"stage": "first"|"second"|"both"}`), which sends the
   reminder to the participants **right now, whatever the date**, with the same text, channel and rule as the real ones (the second one
   only to those without photos). It does **not** mark the reminder as sent, so it can be repeated, and it does not test the scheduler
   (the date rules are covered by the unit tests). The event response carries `canTestReminders`, so the button only appears when the
@@ -140,3 +140,17 @@ Table `device_tokens` ([data-model.md](../data-model.md)). Endpoints `/users/me/
 - Push needs the Firebase key and, on the phone, Google Play services; phones without them cannot receive push.
 - Polling stays as the in-app source of truth for the badges (`ChatUnreadService`, `VoteNoticeService`); push only reaches the phone
   when the app is not showing.
+
+## What each user chooses
+
+In Profile → gear → **Notificacions** (its own page), in two drop-downs folded by default (each says its state): three switches (chat messages, plan reminders, December group photo; all on by default) and,
+for each group, **mute** it for 8 hours, a week or for good (it silences the three kinds of that group). The server decides: every
+sender passes the possible recipients through
+[NotificationSettingsService](../../loreapp/src/main/java/com/loreapp/loreapp/service/NotificationSettingsService.java)
+(`users.notify_chat`, `notify_plans`, `notify_group_photo`, `group_members.muted_until`). **A new kind of notification must go
+through it too.** Muting only stops push messages: the unread counter of the chat keeps counting. Leaving a group forgets its mute.
+
+Endpoints: `GET`/`PUT /users/me/notifications`, `PUT /users/me/notifications/groups/{groupId}` `{duration}`.
+
+The main page of the gear shows the app's version (`versionName` and `versionCode` in `android/app/build.gradle`: raise them for each APK
+that is shared).

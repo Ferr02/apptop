@@ -1,0 +1,38 @@
+.privacy-content {
+  --background: var(--lore-bg);
+  --padding-start: 14px;
+  --padding-end: 14px;
+  --padding-top: 14px;
+  --padding-bottom: 24px;
+}
+
+// A long text: comfortable line height, clear headings and selectable.
+.policy {
+  padding: 22px 20px;
+  border-radius: 16px;
+  background: var(--lore-surface);
+  color: var(--lore-ink-soft);
+  font-size: 14px;
+  line-height: 1.6;
+  user-select: text;
+  -webkit-user-select: text;
+
+  h1 { margin: 0; font-size: 22px; font-weight: 800; color: var(--lore-ink); }
+  h2 { margin: 26px 0 8px; font-size: 16px; font-weight: 700; color: var(--lore-ink); }
+  h3 { margin: 14px 0 4px; font-size: 14px; font-weight: 700; color: var(--lore-ink); }
+  p { margin: 0 0 10px; }
+  ul { margin: 0 0 10px; padding-left: 20px; }
+  li { margin-bottom: 4px; }
+}
+
+.date { margin: 4px 0 16px; font-size: 12px; color: var(--lore-muted); }
+
+.summary {
+  margin: 16px 0 4px;
+  padding: 14px 14px 6px;
+  border-left: 4px solid var(--lore-pop);
+  border-radius: 8px;
+  background: var(--lore-soft);
+
+  h2 { margin: 0 0 6px; }
+}

@@ -32,6 +32,7 @@ public class ChatService {
     @Autowired private DisplayNameService displayNames;
     @Autowired private ChatReadRepository readRepository;
     @Autowired private PushService pushService;
+    @Autowired private NotificationSettingsService notificationSettings;
     @Autowired private AdopteeService adopteeService;
 
     /**
@@ -128,7 +129,7 @@ public class ChatService {
             String preview = text.length() > 120 ? text.substring(0, 117) + "..." : text;
             // the notification "speaks" as the group's leading adoptee; without adoptees it shows the group name
             String title = adopteeService.topName(group).orElse(group.getName());
-            pushService.send(others, title, DisplayNameService.of(sender, names) + ": " + preview,
+            pushService.send(notificationSettings.recipients(others, NotificationSettingsService.Kind.CHAT, group), title, DisplayNameService.of(sender, names) + ": " + preview,
                 "chat", Map.of("type", "chat", "groupId", String.valueOf(group.getId())));
         } catch (RuntimeException e) {
             // the message is already saved; the notification is only a courtesy

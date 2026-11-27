@@ -53,7 +53,7 @@ export class EventService {
     return this.http.post<any[]>(`${environment.apiUrl}/events/${eventId}/media`, form);
   }
 
-  /** The viewer's hearts on a photo: 1 or 2, or 0 to take them back. Returns my hearts, the photo's total and the event's. */
+  /** The level of the viewer's heart on a photo: 1 to 5, or 0 to take it off. Returns my hearts, the photo's total and the event's. */
   setHearts(mediaId: number, hearts: number) {
     return this.http.put<{ myHearts: number; totalHearts: number; eventHearts: number }>(
       `${environment.apiUrl}/media/${mediaId}/hearts`, { hearts });

@@ -20,6 +20,14 @@ const routes: Routes = [
         loadChildren: () => import('../tab3/tab3.module').then(m => m.Tab3PageModule)
       },
       {
+        path: 'settings',
+        loadChildren: () => import('../pages/settings/settings.module').then(m => m.SettingsPageModule)
+      },
+      {
+        path: 'privacy',
+        loadChildren: () => import('../pages/privacy/privacy.module').then(m => m.PrivacyPageModule)
+      },
+      {
         path: 'member/:groupId/:userId',
         loadChildren: () => import('../pages/member-profile/member-profile.module').then(m => m.MemberProfilePageModule)
       },

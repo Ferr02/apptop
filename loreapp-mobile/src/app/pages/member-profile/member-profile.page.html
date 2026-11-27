@@ -17,7 +17,7 @@
   <div *ngIf="profile" class="member-container">
 
     <div class="avatar-wrap" [class.zoomable]="profile.photoFullUrl" (click)="viewingPhoto = !!profile.photoFullUrl">
-      <app-avatar [name]="profile.username" [photo]="profile.photoUrl" [size]="110" shape="rounded"></app-avatar>
+      <app-avatar [name]="profile.username" [photo]="profile.photoUrl" [size]="110"></app-avatar>
     </div>
     <app-photo-viewer [open]="viewingPhoto" [src]="profile.photoFullUrl" [alt]="profile.username"
                       (closed)="viewingPhoto = false"></app-photo-viewer>

@@ -48,25 +48,25 @@ import { apiErrorMessage } from '../utils/errors';
     :host { display: block; }
     .search {
       width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px;
-      border: 1px solid #e3e3e3; border-radius: 10px; background: #f8f8f8; font-size: 15px;
+      border: 1px solid var(--lore-line); border-radius: 10px; background: var(--lore-soft); font-size: 15px;
     }
-    .status { margin: 8px 2px; font-size: 13px; color: #999; }
+    .status { margin: 8px 2px; font-size: 13px; color: var(--lore-muted); }
     .status.error { color: #c00; }
     .chosen, .result { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
-    .chosen { padding: 8px 10px; background: #f8f8f8; border-radius: 12px; }
-    .result { border-bottom: 1px solid #f0f0f0; }
-    .cover { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: #eee; }
+    .chosen { padding: 8px 10px; background: var(--lore-soft); border-radius: 12px; }
+    .result { border-bottom: 1px solid var(--lore-line); }
+    .cover { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: var(--lore-soft); }
     .info { flex: 1; min-width: 0; }
     .title { font-size: 14px; font-weight: 600; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .artist { font-size: 12px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .artist { font-size: 12px; color: var(--lore-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .round {
-      width: 34px; height: 34px; border-radius: 50%; border: 0; background: #eee; color: #111;
+      width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--lore-soft); color: #111;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0;
     }
     .round ion-icon { font-size: 18px; }
     .pick {
       height: 32px; padding: 0 14px; border: 1px solid #111; border-radius: 16px;
-      background: #fff; color: #111; font-weight: 600; font-size: 13px; flex-shrink: 0;
+      background: var(--lore-surface); color: #111; font-weight: 600; font-size: 13px; flex-shrink: 0;
     }
   `],
   standalone: false,

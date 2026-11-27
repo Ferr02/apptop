@@ -8,4 +8,5 @@ import java.util.Optional;
 
 public interface ChatReadRepository extends JpaRepository<ChatRead, Long> {
     Optional<ChatRead> findByGroupAndUser(LoreGroup group, User user);
+    void deleteByUser(User user);
 }

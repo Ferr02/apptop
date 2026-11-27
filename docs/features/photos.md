@@ -12,10 +12,12 @@
 - In the event form or the event detail page: choose one or several pictures (up to **10 per event**), see tiny previews,
   upload.
 - The detail page shows a grid of thumbnails with a comment counter and a **heart counter** on each. Tapping one opens the
-  **full-screen viewer**, where the event's song plays ([music](music.md)) and the photo can be commented and given hearts.
-- **Hearts.** In the viewer, two heart buttons: the first gives one heart, the second gives two; tapping the heart you already
-  reached takes one away (so hearts can be taken back). Next to them: **"Els teus"** (your own hearts on this photo) and
-  **"Total"** (everybody's added up). On the grid, a tile shows the photo's total, with a filled red heart if you gave it some.
+  **full-screen viewer** (pinch to enlarge, drag to move around; while enlarged, swiping does not change photo; where the
+  picture does not fill the screen, a blurred copy of it fills the rest), where the event's song plays ([music](music.md)) and the photo can be commented and given hearts.
+- **Hearts.** In the viewer, one heart that **fills by tapping fast**, in five levels: rosa clar, rosa, coral, roig and roig
+  daurat (1, 4, 9, 17 and 28 taps from empty). Between taps what is on the way to the next level slides back, faster the higher
+  you are; a level reached is kept. When it settles the whole heart takes that colour. **Holding** it for a second shrinks it a little and then takes it off: it turns white at once and gets its size back; letting go earlier changes nothing. Next to it,
+  **"Total"** (everybody's levels added up). On the grid, a tile shows the photo's total, with a filled red heart if you gave one.
   The event's header says **"N cors en total"**: the hearts of all its photos.
 - The uploader and the group administrator see a delete option and a **people button** to mark the photo as the **group photo** (everybody in
   the group appears in it). A marked photo says "Foto de grup (hi som tots)". It is used by the December reminder and the [Wrapped](wrapped.md).
@@ -29,9 +31,9 @@
 - Maximum **10 photos per event**; uploading more fails and nothing is stored.
 - Any member can add photos to any event of the group.
 - Only **the uploader or the group admin** can delete a photo. Deleting a photo removes its comments and hearts too.
-- **Hearts**: each member gives a photo **1 or 2** hearts (or none); they can change or take them back at any time. Any member
-  can heart any photo, their own included. Everybody sees the totals; your own number is yours. Anything other than 0, 1 or 2 is
-  refused.
+- **Hearts**: each member gives a photo a heart of **level 1 to 5** (or none); they can raise it or take it off at any time. Any
+  member can heart any photo, their own included. Everybody sees the totals (the sum of the levels); your own level is yours.
+  Anything outside 0 to 5 is refused. Hearts given before the levels existed (1 or 2) count as levels 1 and 2.
 - All pictures of the app (event photos, profile pictures, group photos, adoptee photos) go through the same pipeline.
 
 ## How it works
@@ -80,9 +82,10 @@ deletes the old one afterwards.
 in `photo_hearts` ([PhotoHeart](../../loreapp/src/main/java/com/loreapp/loreapp/entity/PhotoHeart.java)); 0 deletes it. It answers with
 the member's hearts, the photo's total and the event's total, so the screen updates without reloading. Listing the photos computes
 the totals and the viewer's own hearts for the **whole event in one query**, and the timeline's per-event total comes from another single
-query, so showing hearts adds no per-photo queries. In the app, `setHearts` in the
-[event detail page](../../loreapp-mobile/src/app/pages/event-detail/event-detail.page.ts) decides the new number (tapping the heart you
-already reached lowers it by one).
+query, so showing hearts adds no per-photo queries. In the app, the tapping is in
+[HeartFillComponent](../../loreapp-mobile/src/app/shared/heart-fill.component.ts) (thresholds and slide-back speeds are constants
+there); `setHearts` in the [event detail page](../../loreapp-mobile/src/app/pages/event-detail/event-detail.page.ts) saves each level
+reached, one request at a time. The vibration needs the `VIBRATE` permission on Android.
 
 ### Comments on photos
 
@@ -120,3 +123,9 @@ Tables `event_media`, `comments` and `photo_hearts` ([data-model.md](../data-mod
 - **Hearts are not shown on the timeline cards** (only on the event page), and nobody can see *who* gave the hearts of a photo,
   only the total and their own. Hearts do not appear in the [Wrapped](wrapped.md) either.
 - No notification when someone hearts your photo.
+
+## Viewer layout
+
+Under the photo: your hearts and the totals, with **Pujada per** at the right edge. The **comments are folded** behind a
+button with their number ("Comentar" when there are none); opening it shows them and the text box. They fold again each time
+the viewer is opened (swiping between photos keeps the choice).

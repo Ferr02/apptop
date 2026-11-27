@@ -26,7 +26,7 @@
 @import "@ionic/angular/css/flex-utils.css";
 
 /**
- * The app is designed for the light theme only (white, grey and black), so the Ionic dark palette is
+ * The app is designed for the light theme only (grey, salmon and black), so the Ionic dark palette is
  * not loaded and the browser is told not to darken pages on its own, whatever the phone's setting is.
  */
 :root {
@@ -35,27 +35,38 @@
   /* Base values of the look. New styles should use these instead of writing the colour again. */
   --lore-ink: #111;        /* text */
   --lore-ink-soft: #333;
-  --lore-muted: #6b6b6b;   /* secondary text: 4.5:1 or more on white */
+  --lore-muted: #4f4f4f;   /* secondary text: 4.5:1 or more on the page background */
 
-  /* Black and white with ONE lively colour, salmon. The pages are a warm off-white, the cards and labels white, and the
+  /* Black and white with ONE lively colour, salmon. The pages are a warm grey, the cards and labels a lighter one (no pure white), and the
      buttons, the timeline line, the markers and own chat bubbles are black. Salmon is for what is alive and what you press:
      today's dot, the future (its line and plans), the chosen day, the buttons, the selected tab, the avatars without a photo and
      your chat bubbles. The timeline's own line and markers stay black. Change the palette here. */
-  --lore-bg: #f6f4f1;            /* page background (warm off-white) */
+  --lore-surface: #e9e6e1;       /* cards, sheets, bars and labels */
+  --lore-soft: #d5d0c9;          /* inputs and chips set apart on a surface */
+  --lore-line: #c3bdb5;          /* borders and separators */
+  --lore-bg: #dcd8d2;            /* page background (warm light grey) */
   --lore-accent: #111;           /* buttons, line, markers, selected things */
   --lore-accent-press: #000;     /* the same, while pressed */
-  --lore-band: #ece9e5;          /* the darker month on the timeline */
-  --lore-behind: #e6e2dd;        /* timeline cards hidden behind another one */
-  --lore-tick: #bdb7b0;          /* the weekly ticks of the timeline */
-  --lore-chat-bg: #efece8;       /* the chat page */
+  --lore-band: #d1ccc5;          /* the darker month on the timeline */
+  --lore-behind: #c9c3bb;        /* timeline cards hidden behind another one */
+  --lore-tick: #99928a;          /* the weekly ticks of the timeline */
+  --lore-chat-bg: #d5d1ca;       /* the chat page */
   --lore-pop: #f28c7c;           /* salmon: dots, marks and fills */
-  --lore-pop-ink: #cf5a47;       /* the same, darker, for text and icons on white */
+  --lore-pop-ink: #a83c2a;       /* the same, darker, for text and icons on white */
   --lore-pop-press: #e87a69;     /* salmon buttons while pressed */
   --lore-on-pop: #111;           /* text and icons on a salmon fill */
-  --lore-future: #f7b8ac;        /* the timeline's line and markers for the future: lighter than the past */
+  --lore-future: #f3a597;        /* the timeline's line and markers for the future: lighter than the past */
   --lore-radius-sm: 8px;
   --lore-radius: 12px;
   --lore-radius-lg: 20px;
+
+  /* The same colours for Ionic's own components (pages, bars, lists, cards, alerts). */
+  --ion-background-color: var(--lore-bg);
+  --ion-item-background: var(--lore-surface);
+  --ion-toolbar-background: var(--lore-surface);
+  --ion-tab-bar-background: var(--lore-surface);
+  --ion-card-background: var(--lore-surface);
+  --ion-overlay-background-color: var(--lore-surface);
 }
 
 /* Secondary buttons (outline): one look everywhere, with a black border instead of Ionic's pale grey. */
@@ -82,4 +93,16 @@ ion-button[fill='outline'] {
   border-radius: 22%;
   flex-shrink: 0;
   display: block;
+}
+
+// Behind a picture shown whole: the same picture, filling the screen and blurred, instead of black bars. It goes before the
+// picture, inside a positioned box that hides what overflows; the picture needs "position: relative" to stay in front. It
+// is larger than the box so the blur does not fade at the edges.
+.photo-backdrop {
+  position: absolute;
+  inset: -48px;
+  background-position: center;
+  background-size: cover;
+  filter: blur(28px) brightness(0.6);
+  pointer-events: none;
 }

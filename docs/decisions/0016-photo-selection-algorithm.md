@@ -30,7 +30,7 @@ hand.
 | `1/N` instead of `1/√N` | Every person would have the same total (1 point) however much they do, so being active never counted |
 | A counter of the whole year also for comments | It would punish whoever comments on many photos; the aim (nobody inflates one photo) is already met by the cap per photo |
 | Dividing the hearts by the number of members | Not needed: groups are small (up to about 15) and ordering inside a group does not depend on the scale |
-| Counting how many *different* people gave hearts | The maximum of 2 hearts per person already bounds one person's influence |
+| Counting how many *different* people gave hearts | The maximum per person and photo (2 then, level 5 since 27 November 2026) bounds one person's influence |
 
 ## Consequences
 

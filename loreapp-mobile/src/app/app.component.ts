@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, NgZone, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { NavController } from '@ionic/angular';
-import { ViewModeService } from './services/view-mode.service';
 import { App } from '@capacitor/app';
 import type { PluginListenerHandle } from '@capacitor/core';
 
@@ -23,8 +22,7 @@ export class AppComponent implements OnDestroy {
   constructor(
     private router: Router,
     private nav: NavController,
-    private zone: NgZone,
-    private viewMode: ViewModeService
+    private zone: NgZone
   ) {
     // The Android back button and the back gesture (swipe from the edge of the screen). Capacitor only tells the page
     // that it happened; going back is up to the app.
@@ -37,7 +35,6 @@ export class AppComponent implements OnDestroy {
 
   private async goBack() {
     // 1. Whatever is open on top of the page closes first.
-    if (this.viewMode.exit()) return;   // visualization mode of the Timeline
     const ionic = Array.from(document.querySelectorAll<any>('ion-alert, ion-action-sheet, ion-popover, ion-modal'))
       .filter(el => el.classList.contains('overlay-hidden') === false && typeof el.dismiss === 'function');
     if (ionic.length) {

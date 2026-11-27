@@ -1,0 +1,168 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="section ? '/tabs/settings' : '/tabs/tab3'" text="" icon="arrow-back-outline"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ title }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="settings-content">
+  <ng-container *ngIf="section === 'notifications'">
+    <p class="error block" *ngIf="notificationsError">{{ notificationsError }}</p>
+    <p class="error block" *ngIf="blockedByPhone">
+      Les notificacions de LoreApp estan desactivades en els ajustos del mòbil: activa-les allí perquè t'arriben.
+    </p>
+
+    <!-- Dos desplegables: les opcions només es veuen en obrir-los -->
+    <div class="card" *ngIf="notifications">
+      <button type="button" class="row" [attr.aria-expanded]="showKinds" (click)="showKinds = !showKinds">
+        <ion-icon name="notifications-outline"></ion-icon>
+        <span class="label">Quines vull rebre<small>{{ kindsSummary }}</small></span>
+        <ion-icon class="chevron" [name]="showKinds ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+      </button>
+      <div class="fold" *ngIf="showKinds">
+        <div class="switch-row" *ngFor="let k of kinds">
+          <ion-toggle [checked]="notifications[k.key]" (ionChange)="setKind(k.key, $event.detail.checked)">{{ k.label }}</ion-toggle>
+        </div>
+      </div>
+
+      <ng-container *ngIf="notifications.groups?.length">
+        <button type="button" class="row divided" [attr.aria-expanded]="showMutes" (click)="showMutes = !showMutes">
+          <ion-icon name="notifications-off-outline"></ion-icon>
+          <span class="label">Silenciar un grup<small>{{ mutesSummary }}</small></span>
+          <ion-icon class="chevron" [name]="showMutes ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+        </button>
+        <div class="fold" *ngIf="showMutes">
+          <div class="mute-group" *ngFor="let g of notifications.groups">
+            <div class="mute-name">{{ g.name }}<small>{{ muteLeft(g) }}</small></div>
+            <div class="chips" role="group" [attr.aria-label]="'Silenciar ' + g.name">
+              <button type="button" *ngFor="let c of muteChoices" [class.on]="isChosen(g, c.value)"
+                      [attr.aria-pressed]="isChosen(g, c.value)" (click)="muteGroup(g, c.value)">{{ c.label }}</button>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="section === 'account'">
+    <p class="done" *ngIf="done" role="status">{{ done }}</p>
+
+    <div class="card">
+      <button type="button" class="row" [attr.aria-expanded]="open === 'username'" (click)="toggle('username')">
+        <ion-icon name="person-outline"></ion-icon>
+        <span class="label">Canviar el nom<small>{{ profile?.username }}</small></span>
+        <ion-icon class="chevron" [name]="open === 'username' ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+      </button>
+      <form class="form" *ngIf="open === 'username'" (ngSubmit)="saveUsername()">
+        <input type="text" name="username" [(ngModel)]="username" placeholder="Nom d'usuari" autocomplete="username">
+        <p class="error" *ngIf="error">{{ error }}</p>
+        <button type="submit" class="save" [disabled]="busy">Guardar</button>
+      </form>
+
+      <button type="button" class="row" [attr.aria-expanded]="open === 'email'" (click)="toggle('email')">
+        <ion-icon name="mail-outline"></ion-icon>
+        <span class="label">Canviar el correu<small>{{ profile?.email }}</small></span>
+        <ion-icon class="chevron" [name]="open === 'email' ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+      </button>
+      <form class="form" *ngIf="open === 'email'" (ngSubmit)="saveEmail()">
+        <input type="email" name="email" [(ngModel)]="email" placeholder="Correu nou" autocomplete="email">
+        <input type="password" name="password" [(ngModel)]="password" placeholder="Contrasenya actual" autocomplete="current-password">
+        <p class="error" *ngIf="error">{{ error }}</p>
+        <button type="submit" class="save" [disabled]="busy">Guardar</button>
+      </form>
+
+      <button type="button" class="row" [attr.aria-expanded]="open === 'password'" (click)="toggle('password')">
+        <ion-icon name="key-outline"></ion-icon>
+        <span class="label">Canviar la contrasenya</span>
+        <ion-icon class="chevron" [name]="open === 'password' ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+      </button>
+      <form class="form" *ngIf="open === 'password'" (ngSubmit)="savePassword()">
+        <input type="password" name="current" [(ngModel)]="password" placeholder="Contrasenya actual" autocomplete="current-password">
+        <input type="password" name="newPassword" [(ngModel)]="newPassword" placeholder="Contrasenya nova" autocomplete="new-password">
+        <input type="password" name="repeat" [(ngModel)]="repeatPassword" placeholder="Repeteix la nova" autocomplete="new-password">
+        <p class="error" *ngIf="error">{{ error }}</p>
+        <button type="submit" class="save" [disabled]="busy">Guardar</button>
+      </form>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="!section">
+    <!-- Cada apartat s'obri en la seua pròpia pantalla -->
+    <div class="card">
+      <button type="button" class="row" routerLink="/tabs/settings/notifications">
+        <ion-icon name="notifications-outline"></ion-icon>
+        <span class="label">Notificacions<small>Quines vull rebre i grups silenciats</small></span>
+        <ion-icon class="chevron" name="chevron-forward-outline"></ion-icon>
+      </button>
+      <button type="button" class="row" routerLink="/tabs/settings/account">
+        <ion-icon name="person-circle-outline"></ion-icon>
+        <span class="label">Compte<small>Nom, correu i contrasenya</small></span>
+        <ion-icon class="chevron" name="chevron-forward-outline"></ion-icon>
+      </button>
+    </div>
+
+    <ng-container *ngIf="canInvite">
+      <h2 class="heading">Invitacions</h2>
+      <div class="card">
+        <button type="button" class="row" [attr.aria-expanded]="showInvites" (click)="showInvites = !showInvites">
+          <ion-icon name="person-add-outline"></ion-icon>
+          <span class="label">Codis per a convidar<small>{{ invitesSummary }}</small></span>
+          <ion-icon class="chevron" [name]="showInvites ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+        </button>
+        <div class="invites" *ngIf="showInvites">
+          <button type="button" class="save" [disabled]="creatingInvite" (click)="createInvite()">Crear un codi nou</button>
+          <p class="invites-hint">Cada codi servix per a un sol compte. En crear-lo es copia: apega'l en un missatge.</p>
+          <p class="error" *ngIf="invitesError">{{ invitesError }}</p>
+          <div class="invite" *ngFor="let i of invites" [class.off]="i.status !== 'ACTIVE'">
+            <div class="invite-text">
+              <span class="invite-code">{{ i.code }}</span>
+              <small>{{ copiedId === i.id ? 'Copiat' : inviteState(i) }}</small>
+            </div>
+            <button type="button" class="invite-btn" *ngIf="i.status === 'ACTIVE'" (click)="copyInvite(i)"
+                    [attr.aria-label]="'Copiar ' + i.code"><ion-icon name="copy-outline"></ion-icon></button>
+            <button type="button" class="invite-btn" *ngIf="i.status === 'ACTIVE'" (click)="revokeInvite(i)"
+                    [attr.aria-label]="'Anul·lar ' + i.code"><ion-icon name="close-outline"></ion-icon></button>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <h2 class="heading">Informació</h2>
+    <div class="card">
+      <button type="button" class="row" routerLink="/tabs/privacy">
+        <ion-icon name="shield-checkmark-outline"></ion-icon>
+        <span class="label">Política de privacitat<small>Quines dades guardem i com les controles</small></span>
+        <ion-icon class="chevron" name="chevron-forward-outline"></ion-icon>
+      </button>
+    </div>
+
+    <h2 class="heading">Sessió</h2>
+    <div class="card">
+      <button type="button" class="row" (click)="logout()">
+        <ion-icon name="log-out-outline"></ion-icon>
+        <span class="label">Tancar sessió</span>
+      </button>
+    </div>
+
+    <div class="card">
+      <button type="button" class="row danger" [attr.aria-expanded]="open === 'delete'" (click)="toggle('delete')">
+        <ion-icon name="trash-outline"></ion-icon>
+        <span class="label">Borrar el compte</span>
+        <ion-icon class="chevron" [name]="open === 'delete' ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+      </button>
+      <form class="form" *ngIf="open === 'delete'" (ngSubmit)="deleteAccount()">
+        <p class="warning">
+          Es borren el teu nom, correu, foto, descripció i malnoms, i ixes de tots els grups. Les fotos, events, comentaris i
+          missatges que has posat <strong>es queden</strong> en els grups, signats com «Usuari eliminat». No es pot desfer.
+        </p>
+        <input type="password" name="password" [(ngModel)]="password" placeholder="Contrasenya actual" autocomplete="current-password">
+        <p class="error" *ngIf="error">{{ error }}</p>
+        <button type="submit" class="save delete" [disabled]="busy">Borrar el compte</button>
+      </form>
+    </div>
+
+    <p class="version" *ngIf="version">LoreApp · versió {{ version }}</p>
+  </ng-container>
+</ion-content>

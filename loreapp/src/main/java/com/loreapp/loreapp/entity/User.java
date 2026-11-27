@@ -35,6 +35,16 @@ public class User {
     @Column(name = "photo_format")
     private String photoFormat;
 
+    // Which push notifications the user wants (see NotificationSettingsService).
+    @Column(name = "notify_chat", nullable = false, columnDefinition = "boolean not null default true")
+    private boolean notifyChat = true;
+
+    @Column(name = "notify_plans", nullable = false, columnDefinition = "boolean not null default true")
+    private boolean notifyPlans = true;
+
+    @Column(name = "notify_group_photo", nullable = false, columnDefinition = "boolean not null default true")
+    private boolean notifyGroupPhoto = true;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getUsername() { return username; }
@@ -53,4 +63,10 @@ public class User {
     public void setPhotoVersion(Long photoVersion) { this.photoVersion = photoVersion; }
     public String getPhotoFormat() { return photoFormat; }
     public void setPhotoFormat(String photoFormat) { this.photoFormat = photoFormat; }
+    public boolean isNotifyChat() { return notifyChat; }
+    public void setNotifyChat(boolean notifyChat) { this.notifyChat = notifyChat; }
+    public boolean isNotifyPlans() { return notifyPlans; }
+    public void setNotifyPlans(boolean notifyPlans) { this.notifyPlans = notifyPlans; }
+    public boolean isNotifyGroupPhoto() { return notifyGroupPhoto; }
+    public void setNotifyGroupPhoto(boolean notifyGroupPhoto) { this.notifyGroupPhoto = notifyGroupPhoto; }
 }

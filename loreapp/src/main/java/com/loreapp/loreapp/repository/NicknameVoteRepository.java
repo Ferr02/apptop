@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface NicknameVoteRepository extends JpaRepository<NicknameVote, Long> {
+    List<NicknameVote> findByTarget(User target);
     List<NicknameVote> findByGroupAndStatus(LoreGroup group, VoteStatus status);
     List<NicknameVote> findByGroupAndStatusAndEndsAtLessThanEqual(LoreGroup group, VoteStatus status, LocalDateTime now);
     List<NicknameVote> findByGroupAndStatusAndActiveUntilAfter(LoreGroup group, VoteStatus status, LocalDateTime now);

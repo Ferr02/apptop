@@ -9,6 +9,10 @@
 
 ## What the user sees
 
+- **Floating look.** The background is light along the line and darker towards the sides (the same from top to bottom), and the
+  cards cast a wide, soft shadow.
+- **Pile of photos.** A card shows sheets under it according to how many photos its event has: 0 or 1 none, 2 or 3 one,
+  4 to 6 two, 7 to 10 three (`STACK_FROM` in `tab1.page.ts`). A card shared by several events shows the one in front.
 - A salmon dot at the top is **today**. A thick black vertical line runs down from it; small ticks mark every week.
 - Each event is a **square marker on the line**, a short connector, and a **card** with the date and title (on the event's
   first photo, darkened, when it has one). Cards alternate between the right and the left of the line.
@@ -22,12 +26,24 @@
 - Tap the card in front to open the event. Tap a hidden card to bring it to the front (it stays there for six seconds).
 - Scroll far enough down that "today" leaves the screen and a black **round arrow** appears at the top; tapping it
   scrolls back to the present.
-- **Past and future.** Two discreet buttons at the bottom, **Passat** (left of the line) and **Futur** (right), say which
-  side is shown; Passat is the default. In the **future** mode the dot is at the bottom, the plans go up from it on a
+- **Past and future.** There are no buttons: you go from one to the other **only by dragging** (see below). The past is the default.
+  In the **future** mode the dot is at the bottom, the plans go up from it on a
   **lighter salmon line**, and scrolling up goes further into the future. Tapping the chosen button again brings "today" back.
-- **Pulling to the other side.** At the top of the past (or the bottom of the future), dragging the finger towards the
-  other side moves the whole timeline with **resistance**, and the other side peeks out beyond the dot. Let go after a short
-  pull and it springs back; pull far enough (the other button lights up) and it switches mode, the dot sliding to its new place.
+- **Dragging the dot.** At the top of the past (or the bottom of the future), dragging the finger towards the other side
+  moves the timeline with **resistance**; after a short drag the dot **comes loose** and follows the finger. Let go in the middle
+  and **it stays there** (plans above, past below), free to be dragged up and down. Let go close to the top or the bottom and
+  it snaps there (that button lights up): top shows the past, bottom the future. Let go before it comes loose and it springs back.
+- **Search by filters** (round button at the bottom left). For now there is one filter, **Temps**: a year and a month,
+  each with its two arrows (the month ones carry over to the next year). **The timeline goes there as you change them.** The
+  window opens to the right of the button, over the new-event button, on the month being shown. In the past
+  the month's last day goes to the top; in the future its first day goes to the bottom. The choice stays between the oldest event and the furthest
+  plan; a month with events is highlighted. (It
+  replaces the old "visualization mode" that hid the header and the tab bar.)
+- **Day dots.** Zoomed in enough (30 px per day or more, about three weeks on screen) every day has a small dot on the line.
+  **Holding** a day (half a second, within 28 px of the line) opens the new-event form with that date: a past day or today makes
+  an event, a future one a [plan](events.md). The day is worked out from where the finger is (`startLongPress`).
+- **Month names.** At the left, resting on the change of background colour where each month begins (its 1st), in small capitals;
+  with the year only if it is not this one. They are part of the background, so a card can cover one.
 - Plan cards show how many are going ("27 NOV · 3 HI VAN").
 - The header has the app icon, the title, the **group selector** (the group's photo, zoomed in, and its name) and the
   "+" that opens the new-event form ([events](events.md)).
@@ -62,8 +78,10 @@
   at rest (`.other`), so neither mode shows the other side's events near the dot. Today's events show in both.
 - **Lanes, past and future.** The past is placed going down from today; the plans going up, each lane starting from its card
   nearest to today, so a plan for tomorrow does not land on today's event. Clusters are then formed over all the cards.
-- The pull is one finger at the edge where the dot is (`movePull`): rubber band `(1 − 1/(d·0.55/H + 1))·H`; it switches when
-  the pull reaches `max(70 px, 10 % of the screen)`. Two fingers still zoom (and cancel a pull).
+- **Dragging** (`movePull`, `endPull`): anchored, the first 70 px of the finger move the dot only 35 % (`PULL_RELEASE`,
+  `PULL_RESISTANCE`), then 1:1. The dot stays between its two anchors. Dropped within 20 % of the way from an anchor
+  (`SNAP_ZONE`) it snaps there; otherwise the mode is `free`: no native scroll, `nowY` is where it was dropped, and no card
+  is hidden. To scroll further back or ahead, take the dot to an anchor. Two fingers still zoom (and cancel a drag).
 
 ## How it works
 
@@ -102,3 +120,9 @@ response includes each event's cover thumbnail and photo count.
 - Event dates are days, so two events on the same day cannot be ordered by time.
 - No zoom out beyond three months; to see a whole year you scroll.
 - The pinch zoom is not persisted between sessions.
+
+## Where "today" locks
+
+Dragging past the end of the scroll pulls the dot loose; dropped near an end it snaps there (the dot grows to announce it),
+dropped in the middle it stays. Top: just under the zoom bar, leaving half a card. Bottom (future): half a card above the bottom
+edge, level with the two round buttons. When the dot is scrolled out of sight, a round arrow at that end brings it back.

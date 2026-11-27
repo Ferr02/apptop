@@ -45,7 +45,7 @@ public class MediaController {
         return ResponseEntity.noContent().build();
     }
 
-    /** The viewer's hearts on a photo: 1 or 2, or 0 to take them back. */
+    /** The level of the viewer's heart on a photo: 1 to 5, or 0 to take it off. */
     @PutMapping("/media/{mediaId}/hearts")
     public ResponseEntity<HeartsResponse> setHearts(
             @AuthenticationPrincipal UserDetails user,

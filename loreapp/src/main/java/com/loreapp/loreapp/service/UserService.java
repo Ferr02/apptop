@@ -28,6 +28,7 @@ public class UserService {
 
     public List<UserSummaryResponse> search(String text) {
         return userRepository.findByUsernameContainingIgnoreCase(text.trim()).stream()
+            .filter(user -> !user.getEmail().endsWith(AccountService.DELETED_DOMAIN))
             .limit(20).map(user -> UserSummaryResponse.from(user, storage)).toList();
     }
 

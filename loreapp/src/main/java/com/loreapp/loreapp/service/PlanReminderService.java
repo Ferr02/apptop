@@ -49,6 +49,7 @@ public class PlanReminderService {
     @Autowired private EventRepository eventRepository;
     @Autowired private EventMediaRepository mediaRepository;
     @Autowired private PushService pushService;
+    @Autowired private NotificationSettingsService notificationSettings;
     @Autowired private GroupMemberRepository groupMemberRepository;
     @Autowired private UserService userService;
 
@@ -87,7 +88,7 @@ public class PlanReminderService {
     /** Notifies the first reminder to the participants; returns how many. */
     private int sendFirst(Event event) {
         List<User> going = List.copyOf(event.getParticipants());
-        pushService.send(going, event.getTitle(), "Hui és el dia! Si tens fotos, puja-les.", "plans", data(event),
+        pushService.send(notificationSettings.recipients(going, NotificationSettingsService.Kind.PLANS, event.getGroup()), event.getTitle(), "Hui és el dia! Si tens fotos, puja-les.", "plans", data(event),
             Duration.ofHours(firstTtlHours));
         return going.size();
     }
@@ -96,7 +97,8 @@ public class PlanReminderService {
     private int sendSecond(Event event) {
         List<User> withoutPhotos = event.getParticipants().stream()
             .filter(user -> !mediaRepository.existsByEventAndUploadedBy(event, user)).toList();
-        pushService.send(withoutPhotos, "Recordatori: " + event.getTitle(),
+        pushService.send(notificationSettings.recipients(withoutPhotos, NotificationSettingsService.Kind.PLANS, event.getGroup()),
+            "Recordatori: " + event.getTitle(),
             "Encara no has pujat cap foto d'aquest event.", "plans", data(event), Duration.ofHours(secondTtlHours));
         return withoutPhotos.size();
     }

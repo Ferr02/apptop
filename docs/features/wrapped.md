@@ -11,10 +11,15 @@
 From the Group tab, *Wrapped 2026* (for now **only for the administrator of the group**) opens a full-screen page (no tab bar). The
 header has the back arrow, a **mute button** (only if the year has songs) and a year switcher (‹ 2026 ›).
 
-Below it, a **slideshow of the year's best photos**: **one full-screen photo per slide**, up to 8, best first, at most 2 per event.
+Below it, a **slideshow of the year's best photos**: **one photo per slide**, up to 8, best first, at most 2 per event.
 At the top left of each slide is the name of the event the photo belongs to (tap it to open the event); at the bottom left, the
 photo's hearts and comments. Which photos are shown is decided by an algorithm, see
 [How the photos are chosen](#how-the-photos-are-chosen).
+
+**Whole photos, and TV mode.** A photo is never cropped: it is shown whole, over a blurred copy of itself where its shape does not match the
+screen's, between a top band (progress bars, event name) and a bottom one (hearts, song). With the phone **sideways** the page
+header and the phone's status and navigation bars disappear (leave with the system's back button or gesture) and the texts grow, so it can be watched on a TV by mirroring
+the phone's screen. While the page is open the screen is asked to stay on (Screen Wake Lock, where the phone supports it).
 
 **The group photo.** If a photo of the year is marked as the group photo ([photos](photos.md)), it is added as the **last slide**
 ("Tots junts"), so that everybody appears in the Wrapped, even if the algorithm would not have chosen it (if it was already among the best
@@ -121,15 +126,15 @@ If a person has done something `N` times, each time is worth **`1/√N`**: each 
 
 | Part | Added per person | What `N` counts |
 |---|---|---|
-| **Hearts** (only photos have them) | `hearts that person gave to this photo × 1/√N` | all the hearts that person gave **in the year** (a 2 counts as 2) |
+| **Hearts** (only photos have them) | `hearts that person gave to this photo × 1/√N` | all the hearts that person gave **in the year** (a level counts as that many) |
 | **Comments** (the photo's own **and** its event's) | per person: `√n`, where `n` = the comments they wrote on the photo **plus** on its event, **at most 3** | **per photo**: there is no counter for the year |
 | **Presence** (who appears) | `1/√N` per person who appears in the photo | the **events** where that person appears in the year (10 photos of one event count as 1) |
 
 Details:
 
-- **Hearts.** Each member gives a photo 0, 1 or 2 hearts. A person who has given 1 heart in the whole year gives it full value (1.0);
+- **Hearts.** Each member's heart on a photo has a level from 0 to 5, and a level counts as that many hearts. A person who has given 1 heart in the whole year gives it full value (1.0);
   one who has given 16 gives each a value of 0.25 (4 in total). Own hearts count. The scale is absolute (not divided by the size of the
-  group), there is no effect of time, and the second heart is not worth more than double.
+  group), there is no effect of time, and a higher level is not worth more than its number.
 - **Comments.** A comment on the **event** (its thread) counts for **every** photo of that event, exactly like a comment on the photo
   itself; both go to the same list of the person for that photo. From the 4th comment of a person on a photo (counting both kinds) nothing
   adds up. Each comment is worth `1/√n`, so a person gives 1.00, 1.41 or 1.73 for 1, 2 or 3 comments. **Different people add up**:

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { AlertController } from '@ionic/angular';
-import { AuthService } from '../services/auth.service';
+import { forkJoin, map, of, switchMap } from 'rxjs';
+import { EventService } from '../services/event.service';
 import { GroupService } from '../services/group.service';
 import { UserService } from '../services/user.service';
 import { VoteNoticeService } from '../services/vote-notice.service';
@@ -27,15 +27,55 @@ export class Tab3Page implements OnInit {
   editDescription = '';
   voteError = '';
 
+  // Try the plan reminders (development: only an administrator, and only if the server allows it).
+  testEvents: any[] = [];   // newest first, of the groups you administer
+  testEventId: number | null = null;
+  testing = false;
+  testResult = '';
+
   constructor(
     private http: HttpClient,
-    private authService: AuthService,
     private groupService: GroupService,
     private userService: UserService,
     private cdr: ChangeDetectorRef,
-    private alertCtrl: AlertController,
-    public voteNotice: VoteNoticeService
+    public voteNotice: VoteNoticeService,
+    private eventService: EventService
   ) {}
+
+  private loadTestEvents() {
+    this.groupService.getMyGroups().pipe(
+      switchMap(groups => groups.length
+        ? forkJoin(groups.map(g => this.eventService.getTimeline(g.id).pipe(
+            map(events => events.map(e => ({ ...e, groupName: g.name }))))))
+        : of([]))
+    ).subscribe({
+      next: (timelines) => {
+        this.testEvents = timelines.flat()
+          .filter(e => e.canTestReminders)
+          .sort((a, b) => b.eventDate.localeCompare(a.eventDate) || b.id - a.id);
+        if (!this.testEvents.some(e => e.id === this.testEventId)) this.testEventId = this.testEvents[0]?.id ?? null;
+      }
+    });
+  }
+
+  testReminders(stage: 'first' | 'second' | 'both') {
+    if (this.testEventId === null || this.testing) return;
+    this.testing = true;
+    this.testResult = '';
+    this.eventService.testReminders(this.testEventId, stage).subscribe({
+      next: (r) => {
+        const parts: string[] = [];
+        if (r.firstSentTo >= 0) parts.push(`primer: ${r.firstSentTo} apuntats`);
+        if (r.secondSentTo >= 0) parts.push(`segon: ${r.secondSentTo} sense fotos`);
+        this.testResult = 'Enviat (' + parts.join(' · ') + ')';
+        this.testing = false;
+      },
+      error: (err) => {
+        this.testResult = apiErrorMessage(err, 'No s\'han pogut enviar els avisos');
+        this.testing = false;
+      }
+    });
+  }
 
   ngOnInit() {}
 
@@ -45,6 +85,7 @@ export class Tab3Page implements OnInit {
     this.cdr.detectChanges();
     this.loadProfile();
     this.voteNotice.refresh();
+    this.loadTestEvents();
     this.groupService.getMyNicknames().subscribe({
       next: (groups) => { this.nicknameGroups = groups; }
     });
@@ -103,18 +144,5 @@ export class Tab3Page implements OnInit {
     this.voteNotice.cast(v, inFavor, (err) => {
       this.voteError = apiErrorMessage(err, 'No s\'ha pogut votar');
     });
-  }
-
-  /** Asks first: the icon is small and sits at the corner, easy to press by mistake. */
-  async logout() {
-    const alert = await this.alertCtrl.create({
-      header: 'Tancar sessió',
-      message: 'Segur que vols tancar la sessió?',
-      buttons: [
-        { text: 'Cancel·lar', role: 'cancel' },
-        { text: 'Tancar sessió', role: 'confirm', handler: () => { this.authService.logout(); } },
-      ],
-    });
-    await alert.present();
   }
 }

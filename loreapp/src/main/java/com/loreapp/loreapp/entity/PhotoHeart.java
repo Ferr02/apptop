@@ -4,15 +4,15 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 /**
- * The hearts one member gives to one photo: one or two. A member has at most one row per photo; taking the hearts back
- * deletes the row. The photo's total is the sum of its rows.
+ * The heart one member gives to one photo, with its level from 1 to 5 ({@code hearts}). A member has at most one row per
+ * photo; taking the heart off deletes the row. The photo's total is the sum of its rows.
  */
 @Entity
 @Table(name = "photo_hearts",
     uniqueConstraints = @UniqueConstraint(columnNames = {"media_id", "user_id"}))
 public class PhotoHeart {
 
-    public static final int MAX_HEARTS = 2;
+    public static final int MAX_HEARTS = 5;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
