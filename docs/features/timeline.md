@@ -9,7 +9,7 @@
 
 ## What the user sees
 
-- **Floating look.** The background is light along the line and darker towards the sides (the same from top to bottom), and the
+- **Floating look.** The background is light along the line and darker towards the sides (the same from top to bottom), with a faint grid that does not scroll, and the
   cards cast a wide, soft shadow.
 - **Pile of photos.** A card shows sheets under it according to how many photos its event has: 0 or 1 none, 2 or 3 one,
   4 to 6 two, 7 to 10 three (`STACK_FROM` in `tab1.page.ts`). A card shared by several events shows the one in front.

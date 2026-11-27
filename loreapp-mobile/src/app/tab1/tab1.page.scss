@@ -5,7 +5,14 @@
 // A light down the middle, where the line is, getting darker towards the sides only (the same from top to bottom): so
 // the cards seem to float.
 .timeline-content::part(background) {
-  background-image: linear-gradient(90deg, #8f8577 0%, #bab1a3 15%, #ebe7e0 35%, #ffffff 50%, #ebe7e0 65%, #bab1a3 85%, #8f8577 100%);
+  // A still grid over the light: only the line and the cards move across it.
+  background-image:
+    linear-gradient(90deg, rgba(60, 45, 30, 0.13) 0 1px, transparent 1px),
+    linear-gradient(180deg, rgba(60, 45, 30, 0.13) 0 1px, transparent 1px),
+    linear-gradient(90deg, #8f8577 0%, #bab1a3 15%, #ebe7e0 35%, #ffffff 50%, #ebe7e0 65%, #bab1a3 85%, #8f8577 100%);
+  background-size: 28px 28px, 28px 28px, 100% 100%;
+  // Centred across, so it is the same on both sides of the line.
+  background-position: center top;
 }
 
 // Pulling past the top (or the bottom) moves the timeline itself: no stretch or glow from the system.
@@ -125,9 +132,12 @@ $edge: 8px;
   left: 0;
   right: 0;
   pointer-events: none;
+  // Where a month ends, across the whole width.
+  border-bottom: 2px solid rgba(45, 32, 18, 0.32);
 
-  // The darker months only show towards the sides: down the middle the light is the same from top to bottom.
-  &.shaded { background: linear-gradient(90deg, rgba(20, 8, 0, 0.07), transparent 42%, transparent 58%, rgba(20, 8, 0, 0.07)); }
+  // One month lighter and the next darker, only towards the sides: down the middle the light is the same from top to bottom.
+  &:not(.shaded) { background: linear-gradient(90deg, rgba(255, 255, 255, 0.32), transparent 42%, transparent 58%, rgba(255, 255, 255, 0.32)); }
+  &.shaded { background: linear-gradient(90deg, rgba(30, 16, 0, 0.24), transparent 42%, transparent 58%, rgba(30, 16, 0, 0.24)); }
 }
 
 // The month's name, at the left, resting on the change of colour. It is part of the background: cards go over it.
@@ -135,9 +145,9 @@ $edge: 8px;
   position: absolute;
   left: 10px;
   bottom: 3px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
   text-transform: uppercase;
   color: #1c1a17;
 }
