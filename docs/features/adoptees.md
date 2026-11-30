@@ -1,5 +1,10 @@
 # Adoptees
 
+**Hidden since 2026-11-30.** The tab, the adopt option, the chooser when creating an event, the card in the event, the
+pending votes and the adoptee as chat notification title are all off. Data and server code are kept. To bring it back:
+`adoptees: true` in [features.ts](../../loreapp-mobile/src/app/features.ts) and `features.adoptees=true` on the server.
+What follows describes the feature when it is on.
+
 > The group can "adopt" a person, a pet or a thing. The whole group votes on it, and afterwards members give it points for
 > sightings, interactions and masterclasses, producing a ranking.
 

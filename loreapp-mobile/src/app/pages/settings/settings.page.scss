@@ -1,0 +1,229 @@
+.settings-content {
+  --background: var(--lore-bg);
+  --padding-start: 14px;
+  --padding-end: 14px;
+  --padding-top: 14px;
+  --padding-bottom: 14px;
+}
+
+.done {
+  margin: 0 0 12px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1b6e32;
+}
+
+.card {
+  margin-bottom: 14px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--lore-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--lore-ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+
+  ion-icon { flex-shrink: 0; font-size: 21px; }
+  .chevron { font-size: 16px; color: var(--lore-muted); }
+  &.danger, &.danger ion-icon { color: #b3261e; }
+}
+
+.row + .row,
+.form + .row { border-top: 1px solid var(--lore-line); }
+
+.label {
+  flex: 1;
+  min-width: 0;
+
+  small {
+    display: block;
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--lore-muted);
+  }
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 16px 16px;
+
+  input {
+    height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--lore-soft);
+    color: var(--lore-ink);
+    padding: 0 14px;
+    font-size: 15px;
+  }
+}
+
+.error { margin: 0; font-size: 13px; color: #b3261e; }
+
+.warning { margin: 0; font-size: 13px; line-height: 1.5; color: var(--lore-ink-soft); }
+
+.save {
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--lore-pop);
+  color: var(--lore-on-pop);
+  font-size: 15px;
+  font-weight: 700;
+
+  &.delete { background: #b3261e; color: #fff; }
+  &:disabled { opacity: 0.5; }
+}
+
+.heading {
+  margin: 4px 4px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--lore-muted);
+}
+
+.error.block { margin: 0 4px 10px; }
+
+.switch-row {
+  padding: 12px 16px;
+  font-size: 15px;
+  font-weight: 600;
+
+  ion-toggle {
+    width: 100%;
+    --track-background: var(--lore-line);
+    --track-background-checked: var(--lore-pop);
+  }
+}
+
+.switch-row + .switch-row,
+.mute-group + .mute-group { border-top: 1px solid var(--lore-line); }
+
+// What a drop-down shows when open: indented under its row.
+.fold {
+  margin: 0 0 6px 51px;
+  border-top: 1px solid var(--lore-line);
+
+  .switch-row, .mute-group { padding-left: 0; }
+}
+
+.row.divided { border-top: 1px solid var(--lore-line); }
+
+.mute-group { padding: 10px 16px 12px; }
+
+.mute-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+
+  small { font-weight: 400; color: var(--lore-muted); }
+}
+
+.chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+
+  button {
+    height: 36px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--lore-soft);
+    color: var(--lore-ink);
+    font-size: 12px;
+    font-weight: 600;
+
+    &.on { background: var(--lore-accent); color: #fff; }
+  }
+}
+
+.version {
+  margin: 18px 0 4px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--lore-muted);
+}
+
+.invites {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px 14px;
+}
+
+.invites-hint { margin: 0; font-size: 12px; color: var(--lore-muted); }
+
+.invite {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 10px;
+  background: var(--lore-soft);
+
+  &.off .invite-code { color: var(--lore-muted); text-decoration: line-through; }
+}
+
+.invite-text {
+  flex: 1;
+  min-width: 0;
+
+  small { display: block; font-size: 12px; color: var(--lore-muted); }
+}
+
+.invite-code {
+  font-family: monospace;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.invite-btn {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: var(--lore-surface);
+  color: var(--lore-ink);
+  font-size: 19px;
+}
+
+.language {
+  margin-left: auto;
+  border: 1px solid var(--lore-line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--lore-surface);
+  color: inherit;
+  font-size: 14px;
+}

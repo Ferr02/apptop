@@ -23,7 +23,8 @@ that of the record, and the text says so when the decision itself is older.
 | [0012](0012-direct-signed-uploads-for-video.md) | Videos: direct signed uploads to Cloudinary, 15 s | **Proposed** |
 | [0013](0013-timeline-positions-true-to-time.md) | Timeline positions are proportional to time | Accepted |
 | [0014](0014-secrets-out-of-tracked-properties.md) | DB password and JWT secret leave the tracked file | Accepted (partly supersedes 0011) |
-| [0015](0015-relevance-score-for-wrapped.md) | Weighted score picks the most relevant events and photos | Accepted |
+| [0015](0015-relevance-score-for-wrapped.md) | Weighted score picks the most relevant events and photos | Accepted (photos: replaced in practice by 0016) |
+| [0016](0016-photo-selection-algorithm.md) | The Wrapped's photos are chosen by a person-weighted algorithm | Accepted |
 
 ## When to write one
 

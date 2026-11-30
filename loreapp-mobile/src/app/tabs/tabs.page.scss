@@ -31,3 +31,17 @@ ion-tab-button {
 
 ion-tab-button.tab-selected .tab-pill { background: rgba(242, 140, 124, 0.32); }
 ion-tab-button:active .tab-pill { background: rgba(242, 140, 124, 0.5); }
+
+// The page next door slides in from outside while swiping between the main views.
+:host ::ng-deep ion-router-outlet { overflow: hidden; }
+:host ::ng-deep ion-tabs.warming ion-router-outlet { opacity: 0; }
+
+// The camera button looks like the other icons of the bar; pressing it shows the same salmon circle.
+.tab-camera {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:active .tab-pill { background: rgba(242, 140, 124, 0.5); }
+}

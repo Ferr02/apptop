@@ -103,3 +103,35 @@ Tables: `users`, `password_reset_codes` ([data-model.md](../data-model.md)). End
 - The JWT signing secret now lives in the git-ignored `secrets.properties` and was replaced on 2026-11-16 (the old one had been
   committed to Git); see [decision 0014](../decisions/0014-secrets-out-of-tracked-properties.md). Replacing it logs everybody out once.
 - Registration is open to anyone who can reach the server; there is no e-mail verification.
+
+## Account options ("Opcions avançades")
+
+The gear at the top of the Profile tab opens `/tabs/settings` (it replaces the old sign-out icon). Two rows open their own
+pages, **Notificacions** (`/tabs/settings/notifications`) and **Compte** (`/tabs/settings/account`). In Compte: change the **name**, the
+**e-mail** (asks for the password; returns a new session token) and the **password** (asks for the current one). On the main page: **sign out** and
+**delete the account** (asks for the password and a confirmation). A wrong password answers 400, never 401, so the app does not
+take it for an expired session.
+
+**Deleting an account** ([AccountService](../../loreapp/src/main/java/com/loreapp/loreapp/service/AccountService.java)) removes the
+personal data (name, e-mail, password, description, picture, nicknames, phones, join requests) and leaves every group (the
+administration is handed over as when leaving). Events, photos, comments and messages **stay**, signed "Usuari eliminat #id"; the row
+remains with an address in `@deleted.invalid` (hidden from the user search), and the real e-mail can register again.
+
+Endpoints: `PUT /users/me/username`, `PUT /users/me/email`, `PUT /users/me/password`, `POST /users/me/delete`.
+
+Limits: changing the password does not sign out other phones (their tokens stay valid until they expire); a new e-mail is not
+verified by sending a message to it.
+
+## Registration by invitation
+
+Registering asks for an **invitation code** (`XXXX-XXXX`; capitals and the hyphen do not matter). Each code creates **one** account,
+expires after **14 days** and can be revoked while unused. Only the e-mails in `invite.admin-emails` (put it in
+`secrets.properties`, never in the repository) see **Profile → gear → Invitacions**, where they create, copy and revoke codes
+([InviteService](../../loreapp/src/main/java/com/loreapp/loreapp/service/InviteService.java), table `invite_codes`).
+Endpoints: `GET /invites/access`, `GET`/`POST /invites`, `DELETE /invites/{id}`; `POST /auth/register` takes `inviteCode`.
+`invite.required=false` opens registration again.
+
+**Before deploying to a server:** add `invite.admin-emails` there, with the e-mail of an account that **already exists** (nobody can
+create the first code otherwise). Older APKs can no longer register, because they do not send a code.
+
+Limits: it only closes **registration**; it does not remove anybody who already has an account, and there is no limit of attempts.

@@ -2,6 +2,8 @@ import {
   AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, Input,
   OnChanges, OnDestroy, Output, SimpleChanges, ViewChild
 } from '@angular/core';
+import { t } from '../i18n/i18n';
+import { formatDate, monthNames } from '../i18n/dates';
 
 const DAYS_BACK = 730;     // how far into the past the strip goes (two years)
 const DAYS_AHEAD = 730;    // and into the future
@@ -31,7 +33,18 @@ interface Day {
         <div class="chosen-rel">{{ relative }}</div>
       </div>
       <!-- Discret: cap a l'esquerra el passat, cap a la dreta el futur -->
-      <div class="side-hint"><span>‹ passat</span><span>futur ›</span></div>
+      <div class="side-hint"><span>‹ {{ 'dateStrip.past' | transloco }}</span><span>{{ 'dateStrip.future' | transloco }} ›</span></div>
+    </div>
+
+    <!-- Per anar lluny sense lliscar tant: un mes arrere o avant -->
+    <div class="month-row">
+      <button type="button" [attr.aria-label]="'dateStrip.monthBack' | transloco" [disabled]="index === 0" (click)="stepMonth(-1)">
+        <ion-icon name="chevron-back-outline"></ion-icon>
+      </button>
+      <span>{{ monthLabel }}</span>
+      <button type="button" [attr.aria-label]="'dateStrip.monthForward' | transloco" [disabled]="index === days.length - 1" (click)="stepMonth(1)">
+        <ion-icon name="chevron-forward-outline"></ion-icon>
+      </button>
     </div>
 
     <div class="strip-wrap">
@@ -46,7 +59,7 @@ interface Day {
             <span class="month" *ngIf="d.month">{{ d.month }}</span>
             <span class="tick"></span>
             <span class="num">{{ d.num }}</span>
-            <span class="today-tag" *ngIf="d.today">avui</span>
+            <span class="today-tag" *ngIf="d.today">{{ 'dateStrip.today' | transloco }}</span>
           </button>
         </div>
       </div>
@@ -74,7 +87,7 @@ export class DateStripComponent implements AfterViewInit, OnChanges, OnDestroy {
     const today = new Date();
     today.setHours(12, 0, 0, 0);
     this.todayIso = DateStripComponent.iso(today);
-    const months = ['gen', 'febr', 'març', 'abr', 'maig', 'juny', 'jul', 'ag', 'set', 'oct', 'nov', 'des'];
+    const months = monthNames('short').map(m => m.toLowerCase());
     this.days = [];
     for (let offset = -DAYS_BACK; offset <= DAYS_AHEAD; offset++) {
       const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset, 12);
@@ -106,17 +119,36 @@ export class DateStripComponent implements AfterViewInit, OnChanges, OnDestroy {
     const [year, month, day] = this.days[this.index].iso.split('-').map(Number);
     const date = new Date(year, month - 1, day);
     const sameYear = year === new Date().getFullYear();
-    return date.toLocaleDateString('ca', {
+    return formatDate(date, {
       weekday: 'long', day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' })
     });
   }
 
+  /** The month of the chosen day ("novembre 2026"). */
+  get monthLabel(): string {
+    const [year, month] = this.days[this.index].iso.split('-').map(Number);
+    return `${monthNames('long')[month - 1]} ${year}`;
+  }
+
+  /** The same day one month before or after (the last one, if that month is shorter), within the strip. */
+  stepMonth(delta: -1 | 1) {
+    const [year, month, day] = this.days[this.index].iso.split('-').map(Number);
+    const lastDay = new Date(year, month + delta, 0).getDate();
+    const target = DateStripComponent.iso(new Date(year, month - 1 + delta, Math.min(day, lastDay), 12));
+    let index = this.days.findIndex(d => d.iso === target);
+    if (index < 0) index = delta < 0 ? 0 : this.days.length - 1;
+    this.touched = true;            // chosen by the user: the strip is not moved back on its own
+    this.index = index;
+    this.valueChange.emit(this.days[index].iso);
+    this.scrollTo(index, false);    // at once: sliding over a whole month would choose every day on the way
+  }
+
   get relative(): string {
     const diff = this.index - DAYS_BACK;
-    if (diff === 0) return 'avui';
-    if (diff === 1) return 'demà';
-    if (diff === -1) return 'ahir';
-    return diff > 0 ? `d'ací ${diff} dies` : `fa ${-diff} dies`;
+    if (diff === 0) return t('dateStrip.today');
+    if (diff === 1) return t('dateStrip.tomorrow');
+    if (diff === -1) return t('dateStrip.yesterday');
+    return diff > 0 ? t('dateStrip.inDays', { count: diff }) : t('dateStrip.daysAgo', { count: -diff });
   }
 
   ngAfterViewInit() {

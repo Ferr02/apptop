@@ -5,6 +5,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
 import { Tab3Page } from './tab3.page';
+import { RouterModule } from '@angular/router';
 
 import { Tab3PageRoutingModule } from './tab3-routing.module';
 
@@ -15,7 +16,8 @@ import { Tab3PageRoutingModule } from './tab3-routing.module';
     CommonModule,
     FormsModule,
     HttpClientModule,
-    Tab3PageRoutingModule
+    Tab3PageRoutingModule,
+    RouterModule
   ],
   declarations: [Tab3Page]
 })

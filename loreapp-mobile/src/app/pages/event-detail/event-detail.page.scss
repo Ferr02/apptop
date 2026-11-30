@@ -1,5 +1,11 @@
 .event-content {
   --background: var(--lore-bg);
+
+  // While the neighbouring event is being fetched, nothing of this one can be touched.
+  &.switching .event-container {
+    pointer-events: none;
+    opacity: 0.6;
+  }
 }
 
 .event-container {
@@ -9,8 +15,36 @@
   gap: 12px;
 }
 
+// The neighbouring events: says that you can move up and down, and where to. Also tappable.
+.neighbour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--lore-muted);
+  font-size: 13px;
+  font-weight: 600;
+
+  // The page already has its own margin; keep these lines close to it.
+  &.newer { margin-top: -8px; }
+  &.older { margin-bottom: -8px; }
+
+  span {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  ion-icon { font-size: 18px; }
+}
+
 .event-header-card {
-  background: #fff;
+  background: var(--lore-surface);
   border-radius: 16px;
   padding: 20px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.07);
@@ -18,17 +52,27 @@
 
 .event-date {
   font-size: 12px;
-  color: #6b6b6b;
+  color: var(--lore-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 6px;
 }
 
+// The title sits in the top bar, beside the back arrow. A long one takes two lines before being cut.
 .event-title {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 700;
+  line-height: 1.25;
   color: #111;
-  margin: 0 0 10px;
+  padding-inline-end: 16px;
+
+  span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+  }
 }
 
 .event-desc {
@@ -43,13 +87,13 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #888;
+  color: var(--lore-muted);
 
   ion-icon { font-size: 16px; }
 }
 
 .participants-card {
-  background: #fff;
+  background: var(--lore-surface);
   border-radius: 16px;
   padding: 16px 20px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.07);
@@ -58,7 +102,7 @@
 .card-label {
   font-size: 12px;
   font-weight: 600;
-  color: #6b6b6b;
+  color: var(--lore-muted);
   text-transform: uppercase;
   letter-spacing: 1px;
   margin-bottom: 12px;
@@ -94,28 +138,6 @@
   }
 
   &:disabled { opacity: 0.6; }
-}
-
-// Development tools: send the plan reminders now (only for an administrator).
-.test-buttons { display: flex; gap: 8px; }
-
-.test-btn {
-  flex: 1;
-  padding: 9px 8px;
-  border: 1.5px solid var(--lore-accent);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--lore-accent);
-  font-size: 13px;
-  font-weight: 700;
-
-  &:disabled { opacity: 0.5; }
-}
-
-.test-result {
-  margin-top: 10px;
-  font-size: 13px;
-  color: #6b6b6b;
 }
 
 .attend-error {
@@ -158,7 +180,7 @@
 }
 
 .comments-section {
-  background: #fff;
+  background: var(--lore-surface);
   border-radius: 16px;
   padding: 16px 20px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.07);
@@ -204,7 +226,7 @@
 
 .comment-time {
   font-size: 11px;
-  color: #6b6b6b;
+  color: var(--lore-muted);
 }
 
 .comment-content {
@@ -214,9 +236,24 @@
   padding-left: 42px;
 }
 
+.comment-delete {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  padding: 8px;
+  color: var(--lore-muted);
+  font-size: 16px;
+
+  &.inline {
+    padding: 2px 8px;
+    vertical-align: middle;
+    font-size: 14px;
+  }
+}
+
 .comment-footer ion-toolbar {
-  --background: #fff;
-  --border-color: #eee;
+  --background: var(--lore-surface);
+  --border-color: var(--lore-line);
 }
 
 .comment-input-row {
@@ -236,7 +273,7 @@
 }
 
 .photos-card {
-  background: #fff;
+  background: var(--lore-surface);
   border-radius: 16px;
   padding: 16px 20px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.07);
@@ -261,7 +298,7 @@
   padding: 0;
   border-radius: 10px;
   overflow: hidden;
-  background: #eee;
+  background: var(--lore-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -279,8 +316,8 @@
   flex-direction: column;
   gap: 2px;
   background: var(--lore-bg);
-  border: 2px dashed #ccc;
-  color: #666;
+  border: 2px dashed var(--lore-line);
+  color: var(--lore-muted);
   font-size: 12px;
   font-weight: 600;
 
@@ -294,7 +331,7 @@
   gap: 6px;
   margin-top: 6px;
   font-size: 13px;
-  color: #6b6b6b;
+  color: var(--lore-muted);
 
   ion-icon { font-size: 16px; color: #d32f2f; }
   b { font-size: 15px; color: #111; }
@@ -325,28 +362,50 @@
   margin-bottom: 8px;
 }
 
-.heart-buttons { display: flex; gap: 2px; }
-
-.heart-btn {
-  border: 0;
-  background: transparent;
-  padding: 4px;
-  line-height: 1;
-
-  ion-icon { font-size: 32px; color: #9a9a9a; transition: transform 0.15s ease, color 0.15s ease; }
-  &.on ion-icon { color: #d32f2f; }
-  &:active ion-icon { transform: scale(0.85); }
-  &:disabled { opacity: 0.6; }
-}
-
 .heart-numbers {
   display: flex;
   flex-direction: column;
   gap: 1px;
   font-size: 12px;
-  color: #6b6b6b;
+  color: var(--lore-muted);
 
   b { font-size: 14px; color: #111; }
+}
+
+.tile-group {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--lore-pop, #f7b8ac);
+  color: var(--lore-pop-ink, #111);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 10px;
+
+  ion-icon { font-size: 11px; }
+}
+
+.viewer-group-badge {
+  z-index: 1;
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 16px;
+  pointer-events: none;
+  white-space: nowrap;
 }
 
 .tile-comments {
@@ -405,7 +464,7 @@
   gap: 6px;
   margin-top: 10px;
   font-size: 13px;
-  color: #666;
+  color: var(--lore-muted);
 
   ion-icon { font-size: 16px; flex-shrink: 0; }
   span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -420,7 +479,7 @@
   padding: 0 14px;
   border: 1px solid var(--lore-accent);
   border-radius: 16px;
-  background: #fff;
+  background: var(--lore-surface);
   color: #111;
   font-size: 13px;
   font-weight: 600;
@@ -441,7 +500,7 @@
   width: 100%;
   max-height: 80vh;
   overflow-y: auto;
-  background: #fff;
+  background: var(--lore-surface);
   border-radius: 18px 18px 0 0;
   padding: 16px 16px max(env(safe-area-inset-bottom), 20px);
 }
@@ -465,9 +524,9 @@
   ion-icon { font-size: 24px; }
 }
 
-.music-status { margin: 8px 2px 0; font-size: 13px; color: #999; &.error { color: #c00; } }
+.music-status { margin: 8px 2px 0; font-size: 13px; color: var(--lore-muted); &.error { color: #c00; } }
 
-.music-hint { margin: 12px 2px 0; font-size: 12px; color: #aaa; line-height: 1.4; }
+.music-hint { margin: 12px 2px 0; font-size: 12px; color: var(--lore-muted); line-height: 1.4; }
 
 .viewer-btn {
   width: 44px;
@@ -499,10 +558,12 @@
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
+    position: relative;
   }
 }
 
 .viewer-nav {
+  z-index: 1;   // over the picture when it is enlarged
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
@@ -526,15 +587,34 @@
   max-height: 42%;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--lore-surface);
   border-radius: 18px 18px 0 0;
   padding: 12px 16px calc(10px + env(safe-area-inset-bottom));
 }
 
+// At the right of the hearts, against the edge of the screen.
 .viewer-meta {
+  margin-left: auto;
+  min-width: 0;
   font-size: 12px;
-  color: #6b6b6b;
-  margin-bottom: 6px;
+  color: var(--lore-muted);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.viewer-comments-toggle {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lore-muted);
+
+  ion-icon { font-size: 16px; }
 }
 
 .viewer-comments {
@@ -547,7 +627,6 @@
 }
 
 .viewer-comment { margin-bottom: 6px; }
-.viewer-empty { color: #bbb; font-size: 13px; }
 
 .viewer-input-row {
   display: flex;
@@ -561,7 +640,7 @@
   height: 40px;
   border: 0;
   border-radius: 20px;
-  background: var(--lore-bg);
+  background: var(--lore-soft);
   padding: 0 16px;
   font-size: 14px;
   outline: none;
@@ -578,7 +657,7 @@
   align-items: center;
   justify-content: center;
 
-  &:disabled { background: #ccc; }
+  &:disabled { background: var(--lore-line); }
   ion-icon { font-size: 18px; }
 }
 .viewer-comment-avatar {

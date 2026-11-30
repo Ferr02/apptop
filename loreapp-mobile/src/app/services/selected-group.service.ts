@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { ActionSheetController } from '@ionic/angular/lazy';
 import { GroupService } from './group.service';
+import { t } from '../i18n/i18n';
 
 const STORAGE_KEY = 'selectedGroupId';
 
@@ -46,7 +47,7 @@ export class SelectedGroupService {
   async pick(onCreate?: () => void): Promise<boolean> {
     let changed = false;
     const sheet = await this.actionSheetCtrl.create({
-      header: 'Tria un grup',
+      header: t('groups.choose'),
       buttons: [
         ...this.groups.map(g => ({
           text: g.id === this.selected?.id ? `✓ ${g.name}` : g.name,
@@ -55,8 +56,8 @@ export class SelectedGroupService {
             this.select(g);
           }
         })),
-        ...(onCreate ? [{ text: '+ Crear un grup nou', handler: () => { setTimeout(onCreate); } }] : []),
-        { text: 'Cancel·lar', role: 'cancel' }
+        ...(onCreate ? [{ text: t('groups.createNewOption'), handler: () => { setTimeout(onCreate); } }] : []),
+        { text: t('common.cancel'), role: 'cancel' }
       ]
     });
     await sheet.present();

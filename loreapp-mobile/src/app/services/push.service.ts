@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { environment } from '../../environments/environment';
 import { ChatUnreadService } from './chat-unread.service';
+import { t } from '../i18n/i18n';
 
 const TOKEN_KEY = 'pushToken';
 
@@ -29,10 +30,10 @@ export class PushService {
       if (!this.listening) {
         this.listening = true;
         await PushNotifications.createChannel({
-          id: 'chat', name: 'Xat', description: 'Missatges nous al xat dels grups', importance: 4, visibility: 1
+          id: 'chat', name: t('push.chat'), description: t('push.chatDescription'), importance: 4, visibility: 1
         });
         await PushNotifications.createChannel({
-          id: 'plans', name: 'Plans', description: 'Recordatoris dels plans quan arriba el dia', importance: 4, visibility: 1
+          id: 'plans', name: t('push.plans'), description: t('push.plansDescription'), importance: 4, visibility: 1
         });
         PushNotifications.addListener('registration', (token) => this.sendTokenToServer(token.value));
         PushNotifications.addListener('registrationError', (e) => console.warn('Push registration failed', e));

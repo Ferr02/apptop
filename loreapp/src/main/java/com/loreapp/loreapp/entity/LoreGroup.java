@@ -33,6 +33,12 @@ public class LoreGroup {
     @Column(name = "photo_format")
     private String photoFormat;
 
+    /** The year for which the "no group photo yet" reminder was already sent (so it goes out once a year). */
+    @Column(name = "group_photo_reminder_year")
+    private Integer groupPhotoReminderYear;
+
+    public Integer getGroupPhotoReminderYear() { return groupPhotoReminderYear; }
+    public void setGroupPhotoReminderYear(Integer year) { this.groupPhotoReminderYear = year; }
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getName() { return name; }

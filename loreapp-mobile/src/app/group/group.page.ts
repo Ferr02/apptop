@@ -1,3 +1,4 @@
+import { FEATURES } from '../features';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { ActionSheetController, AlertController } from '@ionic/angular';
@@ -8,6 +9,7 @@ import { VoteNoticeService } from '../services/vote-notice.service';
 import { ChatUnreadService } from '../services/chat-unread.service';
 import { apiErrorMessage } from '../utils/errors';
 import { resizeToJpeg } from '../utils/image';
+import { t } from '../i18n/i18n';
 
 @Component({
   selector: 'app-group',
@@ -17,6 +19,7 @@ import { resizeToJpeg } from '../utils/image';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class GroupPage {
+  readonly features = FEATURES;
   tab: 'members' | 'adoptees' = 'members';
 
   members: any[] = [];
@@ -28,6 +31,8 @@ export class GroupPage {
 
 
   showInvite = false;
+  /** Whether the invitation message is a success or an error. */
+  inviteOk = false;
   inviteUsername = '';
   inviteMsg = '';
 
@@ -86,6 +91,48 @@ export class GroupPage {
     return this.members.some(m => m.id === me && m.role === 'ADMIN');
   }
 
+  // ---------- More options of the group (the lines button next to its name) ----------
+
+  /** Closes the little menu and does what was chosen. */
+  async moreAction(action: 'invite' | 'adopt' | 'leave') {
+    await (document.querySelector('ion-popover.group-more-popover') as any)?.dismiss();
+    if (action === 'invite') this.openInvite();
+    else if (action === 'adopt') this.openAdopt();
+    else this.confirmLeave();
+  }
+
+  /** Asks first: leaving means losing the access, and coming back needs a request. */
+  async confirmLeave() {
+    const group = this.group;
+    if (!group) return;
+    const alert = await this.alertCtrl.create({
+      header: t('groups.leave'),
+      message: t('groups.leaveConfirm', { group: group.name }),
+      buttons: [
+        { text: t('common.cancel'), role: 'cancel' },
+        { text: t('groups.leaveShort'), role: 'destructive', handler: () => { this.leaveGroup(group.id); } }
+      ]
+    });
+    await alert.present();
+  }
+
+  private leaveGroup(groupId: number) {
+    this.groupService.leaveGroup(groupId).subscribe({
+      next: () => {
+        // The group is not ours any more: the list is loaded again and another one (if any) becomes the active one.
+        this.groupsState.refresh(() => { this.loadMembers(); this.cdr.detectChanges(); });
+      },
+      error: async (err) => {
+        const alert = await this.alertCtrl.create({
+          header: t('groups.couldNotLeaveTitle'),
+          message: apiErrorMessage(err, t('groups.couldNotLeave')),
+          buttons: [t('common.ok')]
+        });
+        await alert.present();
+      }
+    });
+  }
+
   // ---------- The group menu ----------
 
   get searching() { return this.pending > 0; }
@@ -122,26 +169,26 @@ export class GroupPage {
   /** Asks for the name and description of a new group; it becomes the active one. */
   async createGroup(error = '', name = '', description = '') {
     const alert = await this.alertCtrl.create({
-      header: 'Nou grup',
+      header: t('groups.newGroup'),
       subHeader: error || undefined,
       inputs: [
-        { name: 'name', type: 'text', placeholder: 'Nom del grup *', value: name },
-        { name: 'description', type: 'textarea', placeholder: 'Descripció', value: description }
+        { name: 'name', type: 'text', placeholder: t('groups.namePlaceholder'), value: name },
+        { name: 'description', type: 'textarea', placeholder: t('common.description'), value: description }
       ],
       buttons: [
-        { text: 'Cancel·lar', role: 'cancel' },
+        { text: t('common.cancel'), role: 'cancel' },
         {
-          text: 'Crear grup',
+          text: t('groups.create'),
           handler: (data) => {
             const n = (data.name || '').trim();
-            if (!n) { setTimeout(() => this.createGroup('Cal un nom', '', data.description)); return; }
+            if (!n) { setTimeout(() => this.createGroup(t('groups.nameNeeded'), '', data.description)); return; }
             this.groupService.createGroup(n, data.description || '').subscribe({
               next: (created) => {
                 this.groupsState.select(created);
                 this.groupsState.refresh(() => { this.loadMembers(); this.cdr.detectChanges(); });
               },
               error: (err) => {
-                setTimeout(() => this.createGroup(apiErrorMessage(err, 'No s\'ha pogut crear el grup'), n, data.description));
+                setTimeout(() => this.createGroup(apiErrorMessage(err, t('groups.createFailed')), n, data.description));
               }
             });
           }
@@ -198,7 +245,7 @@ export class GroupPage {
     this.groupMsg[g.id] = '';
     this.groupService.requestJoin(g.id).subscribe({
       next: () => { g.status = 'PENDING'; },
-      error: (err) => { this.groupMsg[g.id] = apiErrorMessage(err, 'No s\'ha pogut enviar la sol·licitud'); }
+      error: (err) => { this.groupMsg[g.id] = apiErrorMessage(err, t('groups.requestFailed')); }
     });
   }
 
@@ -206,7 +253,7 @@ export class GroupPage {
     this.groupMsg[g.id] = '';
     this.groupService.cancelJoin(g.id).subscribe({
       next: () => { g.status = 'NONE'; },
-      error: (err) => { this.groupMsg[g.id] = apiErrorMessage(err, 'No s\'ha pogut cancel·lar'); }
+      error: (err) => { this.groupMsg[g.id] = apiErrorMessage(err, t('groups.cancelFailed')); }
     });
   }
 
@@ -215,8 +262,8 @@ export class GroupPage {
     const g = this.group;
     if (!g) return;
     this.groupService.inviteMember(g.id, user.username).subscribe({
-      next: () => { this.rowMsg[user.id] = { text: `Afegit a ${g.name}`, ok: true }; },
-      error: (err) => { this.rowMsg[user.id] = { text: apiErrorMessage(err, 'No s\'ha pogut afegir'), ok: false }; }
+      next: () => { this.rowMsg[user.id] = { text: t('groups.addedTo', { group: g.name }), ok: true }; },
+      error: (err) => { this.rowMsg[user.id] = { text: apiErrorMessage(err, t('groups.addFailed')), ok: false }; }
     });
   }
 
@@ -276,7 +323,7 @@ export class GroupPage {
       },
       error: (err) => {
         this.decidingRequest = null;
-        this.joinError = apiErrorMessage(err, 'No s\'ha pogut gestionar la sol·licitud');
+        this.joinError = apiErrorMessage(err, t('groups.decideFailed'));
       }
     });
   }
@@ -284,6 +331,7 @@ export class GroupPage {
   // ---------- Adoptees ----------
 
   private loadAdoptees(groupId: number) {
+    if (!FEATURES.adoptees) return;
     if (groupId !== this.adopteesLoadedFor) {
       this.adoptees = [];
       this.adopteesLoaded = false;
@@ -297,7 +345,7 @@ export class GroupPage {
         this.adopteesLoadedFor = groupId;
       },
       error: (err) => {
-        this.adopteeError = apiErrorMessage(err, 'No s\'han pogut carregar els adoptats');
+        this.adopteeError = apiErrorMessage(err, t('adoptees.loadFailed'));
       }
     });
     this.groupService.getAdopteeVotes(groupId).subscribe({
@@ -319,7 +367,7 @@ export class GroupPage {
       // It may have been decided with this vote: reload both the adoptees and the open proposals.
       next: () => { this.loadAdoptees(group.id); this.voteNotice.refresh(); },
       error: (err) => {
-        this.adopteeError = apiErrorMessage(err, 'No s\'ha pogut votar');
+        this.adopteeError = apiErrorMessage(err, t('common.couldNotVote'));
         this.loadAdoptees(group.id);
       }
     });
@@ -329,13 +377,12 @@ export class GroupPage {
   async openScore(adoptee: any) {
     if (this.actingOn !== null) return;
     const sheet = await this.actionSheet.create({
-      header: `Puntuar ${adoptee.name}`,
-      subHeader: 'Quants punts vols donar-li?',
+      header: t('adoptees.scoreName', { name: adoptee.name }),
       buttons: [
-        { text: 'Avistament  ·  +1 punt', handler: () => { this.act(adoptee, 'SIGHTING'); } },
-        { text: 'Interacció  ·  +2 punts', handler: () => { this.act(adoptee, 'INTERACTION'); } },
-        { text: 'Masterclass  ·  +3 punts', handler: () => { this.act(adoptee, 'MASTERCLASS'); } },
-        { text: 'Cancel·lar', role: 'cancel' },
+        { text: t('adoptees.sighting'), handler: () => { this.act(adoptee, 'SIGHTING'); } },
+        { text: t('adoptees.interaction'), handler: () => { this.act(adoptee, 'INTERACTION'); } },
+        { text: t('adoptees.masterclass'), handler: () => { this.act(adoptee, 'MASTERCLASS'); } },
+        { text: t('common.cancel'), role: 'cancel' },
       ],
     });
     await sheet.present();
@@ -354,7 +401,7 @@ export class GroupPage {
       },
       error: (err) => {
         this.actingOn = null;
-        this.adopteeError = apiErrorMessage(err, 'No s\'ha pogut registrar');
+        this.adopteeError = apiErrorMessage(err, t('adoptees.registerFailed'));
       }
     });
   }
@@ -381,7 +428,7 @@ export class GroupPage {
       this.adoptPhotoPreview = URL.createObjectURL(photo);
       this.adoptError = '';
     } catch (e: any) {
-      this.adoptError = e?.message || 'No s\'ha pogut preparar la foto';
+      this.adoptError = e?.message || t('errors.photoPrepare');
     }
     this.cdr.detectChanges();
   }
@@ -391,7 +438,7 @@ export class GroupPage {
     const name = this.adoptForm.name.trim();
     if (!group || this.adopting) return;
     if (!name) {
-      this.adoptError = 'L\'adoptat necessita un nom';
+      this.adoptError = t('adoptees.needsName');
       return;
     }
     this.adopting = true;
@@ -402,14 +449,14 @@ export class GroupPage {
         this.showAdopt = false;
         // In a group of one the proposal is decided at once; otherwise the group has to vote.
         this.adopteeNotice = vote.status === 'APPROVED'
-          ? `${vote.name} ja és adoptat!`
-          : `Proposta enviada: el grup votarà adoptar ${vote.name} durant 24 hores. Cal més de la meitat de "sí".`;
+          ? t('adoptees.adopted', { name: vote.name })
+          : t('adoptees.proposalSent', { name: vote.name });
         this.loadAdoptees(group.id);
         this.voteNotice.refresh();
       },
       error: (err) => {
         this.adopting = false;
-        this.adoptError = apiErrorMessage(err, 'No s\'ha pogut proposar l\'adopció');
+        this.adoptError = apiErrorMessage(err, t('adoptees.proposeFailed'));
       }
     });
   }
@@ -454,12 +501,12 @@ export class GroupPage {
           this.uploadingPhoto = false;
         },
         error: (err) => {
-          this.photoError = apiErrorMessage(err, 'No s\'ha pogut canviar la foto');
+          this.photoError = apiErrorMessage(err, t('errors.photoChange'));
           this.uploadingPhoto = false;
         }
       });
     } catch (e: any) {
-      this.photoError = e?.message || 'No s\'ha pogut preparar la foto';
+      this.photoError = e?.message || t('errors.photoPrepare');
       this.uploadingPhoto = false;
       this.cdr.detectChanges();
     }
@@ -480,12 +527,14 @@ export class GroupPage {
     if (!this.group || !username) return;
     this.groupService.inviteMember(this.group.id, username).subscribe({
       next: () => {
-        this.inviteMsg = 'Usuari afegit correctament!';
+        this.inviteMsg = t('groups.added');
+        this.inviteOk = true;
         this.inviteUsername = '';
         this.loadMembers();
       },
       error: (err) => {
-        this.inviteMsg = apiErrorMessage(err, 'Error en convidar');
+        this.inviteMsg = apiErrorMessage(err, t('groups.inviteFailed'));
+        this.inviteOk = false;
       }
     });
   }

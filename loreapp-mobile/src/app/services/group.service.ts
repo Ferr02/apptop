@@ -136,6 +136,11 @@ export class GroupService {
     return this.http.post<any>(`${environment.apiUrl}/adoptees/${adopteeId}/actions`, { type });
   }
 
+  /** The logged user leaves the group. */
+  leaveGroup(groupId: number) {
+    return this.http.delete<void>(`${environment.apiUrl}/groups/${groupId}/members/me`);
+  }
+
   inviteMember(groupId: number, username: string) {
     return this.http.post<any>(`${environment.apiUrl}/groups/${groupId}/invite`, { username });
   }

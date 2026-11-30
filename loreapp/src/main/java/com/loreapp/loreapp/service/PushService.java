@@ -29,9 +29,12 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Sends push notifications to the phones of some users through Firebase Cloud Messaging.
@@ -101,6 +104,13 @@ public class PushService {
             return;
         }
         executor.submit(() -> deliver(tokens, title, body, channel, data, ttl));
+    }
+
+    /** Same, writing the title and the body once for each language the recipients use. */
+    public void sendInEachLanguage(Collection<User> users, Function<Locale, String> title, Function<Locale, String> body,
+                                   String channel, Map<String, String> data, Duration ttl) {
+        users.stream().collect(Collectors.groupingBy(Messages::localeOf))
+            .forEach((language, readers) -> send(readers, title.apply(language), body.apply(language), channel, data, ttl));
     }
 
     private void deliver(List<String> tokens, String title, String body, String channel, Map<String, String> data,

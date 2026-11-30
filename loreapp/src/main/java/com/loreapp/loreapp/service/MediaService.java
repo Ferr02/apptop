@@ -45,6 +45,7 @@ public class MediaService {
     @Autowired private GroupService groupService;
     @Autowired private MediaStorage storage;
     @Autowired private DisplayNameService displayNames;
+    @Autowired private CommentService commentService;
 
     public List<MediaResponse> list(String email, Long eventId) {
         Event event = eventAsMember(email, eventId);
@@ -68,13 +69,13 @@ public class MediaService {
     }
 
     /**
-     * Sets the viewer's hearts on a photo: 1 or 2, or 0 to take them back. Any member of the group can give hearts, to
+     * Sets the level of the viewer's heart on a photo: 1 to 5, or 0 to take it off. Any member of the group can give hearts, to
      * any photo (their own included). Returns the new numbers so the screen can update.
      */
     @Transactional
     public HeartsResponse setHearts(String email, Long mediaId, int hearts) {
         if (hearts < 0 || hearts > PhotoHeart.MAX_HEARTS) {
-            throw new RuntimeException("Pots posar 1 o 2 cors");
+            throw new ApiException("media.heartLevel");
         }
         EventMedia media = mediaAsMember(email, mediaId);
         User user = userService.getByEmail(email);
@@ -99,10 +100,10 @@ public class MediaService {
         User uploader = userService.getByEmail(email);
 
         if (files == null || files.isEmpty()) {
-            throw new RuntimeException("No s'ha rebut cap foto");
+            throw new ApiException("media.none");
         }
         if (mediaRepository.countByEvent(event) + files.size() > MAX_PER_EVENT) {
-            throw new RuntimeException("Un event pot tindre com a màxim " + MAX_PER_EVENT + " fotos");
+            throw new ApiException("media.limit", MAX_PER_EVENT);
         }
 
         List<byte[]> clean = new ArrayList<>();
@@ -110,7 +111,7 @@ public class MediaService {
             try {
                 clean.add(ImageNormalizer.toCleanJpeg(file.getBytes()));
             } catch (IOException e) {
-                throw new RuntimeException("No s'ha pogut llegir el fitxer");
+                throw new ApiException("file.unreadable");
             }
         }
 
@@ -144,12 +145,27 @@ public class MediaService {
         return saved.stream().map(media -> toResponse(media, uploader, names, 0, 0L)).toList();
     }
 
+    /** Marks (or unmarks) a photo as "everybody in the group appears". Only who uploaded it or the administrator can. */
+    @Transactional
+    public MediaResponse setGroupPhoto(String email, Long mediaId, boolean groupPhoto) {
+        EventMedia media = mediaAsMember(email, mediaId);
+        User user = userService.getByEmail(email);
+        if (!canDelete(media, user)) {
+            throw new ApiException("media.cannotMark");
+        }
+        media.setGroupPhoto(groupPhoto);
+        mediaRepository.save(media);
+        return toResponse(media, user, displayNames.names(media.getEvent().getGroup()),
+            heartRepository.findByMediaAndUser(media, user).map(PhotoHeart::getHearts).orElse(0),
+            heartRepository.totalOfPhoto(media));
+    }
+
     @Transactional
     public void delete(String email, Long mediaId) {
         EventMedia media = mediaAsMember(email, mediaId);
         User user = userService.getByEmail(email);
         if (!canDelete(media, user)) {
-            throw new RuntimeException("Només pot esborrar-la qui l'ha pujada o l'administrador del grup");
+            throw new ApiException("media.cannotDelete");
         }
         commentRepository.deleteByMedia(media);
         heartRepository.deleteByMedia(media);
@@ -159,9 +175,8 @@ public class MediaService {
 
     public List<CommentResponse> getComments(String email, Long mediaId) {
         EventMedia media = mediaAsMember(email, mediaId);
-        Map<Long, String> names = displayNames.names(media.getEvent().getGroup());
-        return commentRepository.findByMediaOrderByCreatedAtAsc(media).stream()
-            .map(c -> CommentResponse.from(c, storage, names)).toList();
+        return commentService.toResponses(commentRepository.findByMediaOrderByCreatedAtAsc(media),
+            media.getEvent().getGroup(), userService.getByEmail(email));
     }
 
     public CommentResponse addComment(String email, Long mediaId, CreateCommentRequest request) {
@@ -169,10 +184,10 @@ public class MediaService {
         Comment comment = new Comment();
         comment.setEvent(media.getEvent());
         comment.setMedia(media);
-        comment.setUser(userService.getByEmail(email));
+        User user = userService.getByEmail(email);
+        comment.setUser(user);
         comment.setContent(request.content());
-        return CommentResponse.from(commentRepository.save(comment), storage,
-            displayNames.names(media.getEvent().getGroup()));
+        return commentService.toResponse(commentRepository.save(comment), media.getEvent().getGroup(), user);
     }
 
     /** Cover picture, photo count and hearts of each event, in two queries, for the timeline. */
@@ -206,6 +221,7 @@ public class MediaService {
             commentRepository.countByMedia(media),
             myHearts,
             totalHearts,
+            media.isGroupPhoto(),
             media.getCreatedAt());
     }
 
@@ -218,18 +234,18 @@ public class MediaService {
 
     private Event eventAsMember(String email, Long eventId) {
         Event event = eventRepository.findById(eventId)
-            .orElseThrow(() -> new RuntimeException("Event no trobat"));
+            .orElseThrow(() -> new ApiException("event.notFound"));
         if (!groupService.isMember(email, event.getGroup().getId())) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         return event;
     }
 
     private EventMedia mediaAsMember(String email, Long mediaId) {
         EventMedia media = mediaRepository.findById(mediaId)
-            .orElseThrow(() -> new RuntimeException("Foto no trobada"));
+            .orElseThrow(() -> new ApiException("media.notFound"));
         if (!groupService.isMember(email, media.getEvent().getGroup().getId())) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         return media;
     }

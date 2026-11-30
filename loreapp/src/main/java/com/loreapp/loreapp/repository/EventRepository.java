@@ -9,6 +9,9 @@ import java.util.List;
 public interface EventRepository extends JpaRepository<Event, Long> {
     List<Event> findByGroupOrderByEventDateAsc(LoreGroup group);
 
+    /** The events of a group from this day on (plans and today's): where somebody who leaves the group is unmarked. */
+    List<Event> findByGroupAndEventDateGreaterThanEqual(LoreGroup group, LocalDate from);
+
     /** Events of this day that have not had their first reminder yet. */
     List<Event> findByEventDateAndFirstReminderAtIsNull(LocalDate date);
 

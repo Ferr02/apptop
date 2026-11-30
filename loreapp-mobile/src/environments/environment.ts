@@ -4,6 +4,8 @@
 
 export const environment = {
   production: false,
+  // Must match invite.required on the server.
+  inviteRequired: false,
   apiUrl: 'http://localhost:8080/api'
 };
 

@@ -7,10 +7,12 @@ import java.util.List;
  * The year of a group in numbers. Categories nobody took part in are left out. To add a statistic, add a
  * category: the app draws whatever comes in the list. {@code songs} are the songs of the year's events, in date order,
  * for the soundtrack of the slideshow. {@code topEvents} (best first) and {@code topPhotos} are the most relevant ones,
- * chosen by EventRanking.
+ * chosen by EventRanking. {@code groupPhoto} is the photo marked as "everybody appears" (null if the year has none): the
+ * app shows it as a last slide, whether or not it is among the best photos.
  */
 public record WrappedResponse(int year, String groupName, List<Total> totals, List<Category> categories,
-                              List<Song> songs, List<TopEvent> topEvents, List<TopPhoto> topPhotos) {
+                              List<Song> songs, List<TopEvent> topEvents, List<TopPhoto> topPhotos,
+                              TopPhoto groupPhoto) {
 
     /** A relevant event: its cover, its score and the signals that weighed most ({@code reasons}, ready to show). */
     public record TopEvent(Long eventId, String title, LocalDate date, String coverUrl, double score, List<String> reasons) {}

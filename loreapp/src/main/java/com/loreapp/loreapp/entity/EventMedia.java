@@ -31,6 +31,10 @@ public class EventMedia {
     private int width;
     private int height;
 
+    /** Marked by hand: everybody in the group appears in this photo (see GroupPhotoReminderService and the Wrapped). */
+    @Column(name = "group_photo", nullable = false, columnDefinition = "boolean not null default false")
+    private boolean groupPhoto = false;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -50,6 +54,8 @@ public class EventMedia {
     public void setWidth(int width) { this.width = width; }
     public int getHeight() { return height; }
     public void setHeight(int height) { this.height = height; }
+    public boolean isGroupPhoto() { return groupPhoto; }
+    public void setGroupPhoto(boolean groupPhoto) { this.groupPhoto = groupPhoto; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

@@ -1,18 +1,19 @@
-<ion-header>
+<!-- Amb el mòbil tombat (mode tele) la capçalera s'amaga mentre es veuen les diapositives -->
+<ion-header [class.playing]="slides.length && !loadError">
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/tabs/group" text="" icon="arrow-back-outline"></ion-back-button>
     </ion-buttons>
     <ion-title>Wrapped</ion-title>
     <ion-buttons slot="end">
-      <ion-button *ngIf="songs.length" (click)="toggleMute()" [attr.aria-label]="muted ? 'Activar la música' : 'Silenciar la música'">
+      <ion-button *ngIf="songs.length" (click)="toggleMute()" [attr.aria-label]="(muted ? 'common.unmuteMusic' : 'common.muteMusic') | transloco">
         <ion-icon [name]="muted ? 'volume-mute-outline' : 'volume-high-outline'" slot="icon-only"></ion-icon>
       </ion-button>
-      <ion-button (click)="changeYear(-1)" aria-label="Any anterior">
+      <ion-button (click)="changeYear(-1)" [attr.aria-label]="'common.previousYear' | transloco">
         <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
       </ion-button>
       <span class="year">{{ year }}</span>
-      <ion-button (click)="changeYear(1)" aria-label="Any següent">
+      <ion-button (click)="changeYear(1)" [attr.aria-label]="'common.nextYear' | transloco">
         <ion-icon name="chevron-forward-outline" slot="icon-only"></ion-icon>
       </ion-button>
     </ion-buttons>
@@ -25,12 +26,12 @@
 
   <div *ngIf="loadError" class="state">
     <p>{{ loadError }}</p>
-    <ion-button fill="outline" size="small" (click)="load()">Reintentar</ion-button>
+    <ion-button fill="outline" size="small" (click)="load()">{{ 'common.retry' | transloco }}</ion-button>
   </div>
 
   <div *ngIf="isEmpty && !loadError" class="state">
     <ion-icon name="sparkles-outline"></ion-icon>
-    <p>Encara no hi ha fotos destacades de {{ data.year }}.</p>
+    <p>{{ 'wrapped.empty' | transloco:{ year: data.year } }}</p>
   </div>
 
   <!-- El pase de diapositives -->
@@ -47,12 +48,13 @@
 
     <div class="slide" *ngFor="let s of visible; trackBy: trackSlide">
       <ng-container>
+        <div class="photo-backdrop" aria-hidden="true" [style.background-image]="'url(&quot;' + s.photo.photoUrl + '&quot;)'"></div>
         <img [src]="s.photo.photoUrl" alt="" class="photo-full">
-        <div class="photo-scrim"></div>
         <button type="button" class="photo-event rise" (click)="openEvent(s.photo)">
           <ion-icon name="calendar-outline"></ion-icon>
           <span>{{ s.photo.eventTitle }}</span>
         </button>
+        <div class="photo-group rise late" *ngIf="s.photo.isGroupPhoto">👥 {{ 'wrapped.together' | transloco }}</div>
         <div class="photo-stats rise late" *ngIf="s.photo.hearts || s.photo.comments">
           <span *ngIf="s.photo.hearts">❤ {{ s.photo.hearts }}</span>
           <span *ngIf="s.photo.comments">💬 {{ s.photo.comments }}</span>

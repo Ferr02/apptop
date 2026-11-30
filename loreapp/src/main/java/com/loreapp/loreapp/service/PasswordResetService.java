@@ -24,7 +24,7 @@ public class PasswordResetService {
     // Asking again within this time does nothing, so nobody can flood an inbox.
     private static final Duration MIN_BETWEEN_REQUESTS = Duration.ofSeconds(60);
 
-    private static final String INVALID_CODE = "El codi és incorrecte o ha caducat";
+    private static final String INVALID_CODE = "password.badCode";
 
     private final SecureRandom random = new SecureRandom();
 
@@ -32,6 +32,7 @@ public class PasswordResetService {
     @Autowired private PasswordResetCodeRepository codeRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private MailService mailService;
+    @Autowired private Messages messages;
 
     /**
      * Always ends the same way, whether the address belongs to an account or not, so nobody can use it to find
@@ -58,30 +59,30 @@ public class PasswordResetService {
         entry.setExpiresAt(LocalDateTime.now().plusMinutes(CODE_MINUTES));
         codeRepository.save(entry);
 
-        mailService.send(user.getEmail(), "Codi per recuperar la contrasenya de LoreApp",
-            "El teu codi és: " + code + "\n\n"
-            + "Caduca d'ací a " + CODE_MINUTES + " minuts. Si no l'has demanat tu, ignora aquest missatge.");
+        // In the language of the app that is asking.
+        mailService.send(user.getEmail(), messages.get("mail.reset.subject"),
+            messages.get("mail.reset.body", code, CODE_MINUTES));
     }
 
     /** Sets the new password when the code is right. A wrong guess counts; after a few, the code is discarded. */
     @Transactional(noRollbackFor = RuntimeException.class)
     public void reset(String rawEmail, String code, String newPassword) {
         if (newPassword == null || newPassword.length() < MIN_PASSWORD_LENGTH) {
-            throw new RuntimeException("La contrasenya ha de tindre almenys " + MIN_PASSWORD_LENGTH + " caràcters");
+            throw new ApiException("password.tooShort", MIN_PASSWORD_LENGTH);
         }
-        User user = userRepository.findByEmail(normalize(rawEmail)).orElseThrow(() -> new RuntimeException(INVALID_CODE));
-        PasswordResetCode entry = codeRepository.findByUser(user).orElseThrow(() -> new RuntimeException(INVALID_CODE));
+        User user = userRepository.findByEmail(normalize(rawEmail)).orElseThrow(() -> new ApiException(INVALID_CODE));
+        PasswordResetCode entry = codeRepository.findByUser(user).orElseThrow(() -> new ApiException(INVALID_CODE));
 
         if (entry.getExpiresAt().isBefore(LocalDateTime.now())) {
             codeRepository.delete(entry);
-            throw new RuntimeException(INVALID_CODE);
+            throw new ApiException(INVALID_CODE);
         }
         String given = code == null ? "" : code.trim();
         if (!passwordEncoder.matches(given, entry.getCodeHash())) {
             entry.setAttempts(entry.getAttempts() + 1);
             if (entry.getAttempts() >= MAX_ATTEMPTS) codeRepository.delete(entry);
             else codeRepository.save(entry);
-            throw new RuntimeException(INVALID_CODE);
+            throw new ApiException(INVALID_CODE);
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));

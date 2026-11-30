@@ -16,7 +16,10 @@
   (asks for a name and a description; the creator becomes its administrator and the new group becomes the active one) and
   (3) the **search box**. The Timeline header only shows the active group's name, and the Perfil tab has none of this. The Android
   back button closes the menu.
-- **Inviting**: the *Convidar* button adds a person **by exact username**, immediately.
+- **More options of the group**: a round button with three lines, to the left of the group's name in the Grup tab, opens a small menu
+  with three boxes: **Convidar** (✚ person), **Adoptar** (✚ paw) and **Eixir del grup** (in red). The old *Convidar* and *Adoptar*
+  buttons that sat above the lists are gone.
+- **Inviting**: *Convidar* adds a person **by exact username**, immediately.
 - **Joining**: in the search box of the group menu, groups appear with a button to ask to join; the administrator sees the
   pending requests in the Group tab and accepts or rejects them.
 - **Group photo**: tap the photo (any member can change it).
@@ -39,6 +42,22 @@
   back arrow; tapping yourself opens the Perfil tab, also with a back arrow.
 - The search box in the group menu (Grup tab) searches **groups** by name and **people** by username (up to 20), and lets you add a
   found person to the currently selected group.
+
+## Leaving a group
+
+*Eixir del grup* (in the more-options menu) asks for confirmation ("Perdràs l'accés als events, les fotos i el xat. Per tornar a
+entrar hauràs de demanar-ho") and calls `DELETE /groups/{id}/members/me` ([GroupService.leave](../../loreapp/src/main/java/com/loreapp/loreapp/service/GroupService.java)).
+Afterwards the app loads the groups again and the next one becomes the active one (or the "no group" state if there is none).
+
+- **What stays**: the events, photos, comments and chat messages the person made stay in the group, with their name.
+- **What goes**: the membership (so no access, no chat notifications), and the person is removed as a **participant of the events
+  from today on** (a plan is a promise to go).
+- **The last administrator**: if the person is the only administrator and other members remain, the member who joined **first**
+  becomes the administrator (`successor`, tested in `GroupLeaveTest`), so a group is never left without one. If the person was the
+  last member, the group is left empty.
+- Coming back means asking to join again (and an administrator accepting).
+- **Not covered yet**: what happens to the votes in progress (nicknames, adoptions) whose majority depends on the number of members;
+  an administrator cannot remove somebody else.
 
 ## How it works
 

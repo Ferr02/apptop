@@ -16,6 +16,7 @@ a file you can find the documents that mention it (search the file name in this 
 | [Music](music.md) | A song per event that plays when the photos are viewed |
 | [Push notifications](push-notifications.md) | Notifications to the phone when a chat message arrives |
 | [Wrapped](wrapped.md) | The yearly summary as a slideshow, with the year's songs in the background |
+| [Languages](languages.md) | English base, Valencian, and how to add more |
 
 ## Who calls whom
 

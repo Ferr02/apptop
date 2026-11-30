@@ -26,6 +26,12 @@ public class GroupMember {
     @Column(name = "joined_at")
     private LocalDateTime joinedAt = LocalDateTime.now();
 
+    /** This member does not want notifications from this group until this moment (null = not muted). */
+    @Column(name = "muted_until")
+    private LocalDateTime mutedUntil;
+
+    public LocalDateTime getMutedUntil() { return mutedUntil; }
+    public void setMutedUntil(LocalDateTime mutedUntil) { this.mutedUntil = mutedUntil; }
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public LoreGroup getGroup() { return group; }

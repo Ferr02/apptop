@@ -50,7 +50,7 @@ public class MediaStorage {
                 ((Number) result.get("width")).intValue(),
                 ((Number) result.get("height")).intValue());
         } catch (IOException e) {
-            throw new RuntimeException("No s'ha pogut pujar la foto", e);
+            throw new ApiException("media.uploadFailed", e);
         }
     }
 
@@ -60,7 +60,7 @@ public class MediaStorage {
             cloudinary.uploader().destroy(publicId, ObjectUtils.asMap(
                 "resource_type", "image", "type", "authenticated", "invalidate", true));
         } catch (IOException e) {
-            throw new RuntimeException("No s'ha pogut esborrar la foto", e);
+            throw new ApiException("media.deleteFailed", e);
         }
     }
 
@@ -131,7 +131,7 @@ public class MediaStorage {
 
     private void requireConfigured() {
         if (!configured) {
-            throw new RuntimeException("El servei de fotos no està configurat (falten les claus de Cloudinary)");
+            throw new ApiException("media.notConfigured");
         }
     }
 }

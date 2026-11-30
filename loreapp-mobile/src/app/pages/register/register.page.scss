@@ -1,5 +1,5 @@
 .login-content {
-  --background: #f8f8f8;
+  --background: var(--lore-bg);
 }
 
 .login-container {
@@ -23,7 +23,7 @@
   }
 
   p {
-    color: #888;
+    color: var(--lore-muted);
     font-size: 14px;
     margin: 0;
   }
@@ -36,9 +36,9 @@
 }
 
 .form-item {
-  --background: #fff;
+  --background: var(--lore-surface);
   --border-radius: 12px;
-  --border-color: #e0e0e0;
+  --border-color: var(--lore-line);
   --highlight-color-focused: #111;
   border-radius: 12px;
   margin-bottom: 4px;
@@ -65,7 +65,7 @@
   text-align: center;
   margin-top: 16px;
   font-size: 14px;
-  color: #666;
+  color: var(--lore-muted);
 
   a {
     color: #111;
@@ -73,4 +73,10 @@
     cursor: pointer;
     text-decoration: underline;
   }
+}
+
+.invite-hint {
+  margin: -10px 4px 2px;
+  font-size: 12px;
+  color: var(--lore-muted);
 }

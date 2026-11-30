@@ -43,6 +43,11 @@ export class EventService {
     return this.http.post<any>(`${environment.apiUrl}/events/${eventId}/comments`, { content });
   }
 
+  /** An event or photo comment: only its author or the group's administrator. */
+  deleteComment(commentId: number) {
+    return this.http.delete<void>(`${environment.apiUrl}/comments/${commentId}`);
+  }
+
   getMedia(eventId: number) {
     return this.http.get<any[]>(`${environment.apiUrl}/events/${eventId}/media`);
   }
@@ -53,10 +58,15 @@ export class EventService {
     return this.http.post<any[]>(`${environment.apiUrl}/events/${eventId}/media`, form);
   }
 
-  /** The viewer's hearts on a photo: 1 or 2, or 0 to take them back. Returns my hearts, the photo's total and the event's. */
+  /** The level of the viewer's heart on a photo: 1 to 5, or 0 to take it off. Returns my hearts, the photo's total and the event's. */
   setHearts(mediaId: number, hearts: number) {
     return this.http.put<{ myHearts: number; totalHearts: number; eventHearts: number }>(
       `${environment.apiUrl}/media/${mediaId}/hearts`, { hearts });
+  }
+
+  /** Marks (or unmarks) a photo as the group photo: everybody in the group appears in it. */
+  setGroupPhoto(mediaId: number, groupPhoto: boolean) {
+    return this.http.put<any>(`${environment.apiUrl}/media/${mediaId}/group-photo`, { groupPhoto });
   }
 
   deleteMedia(mediaId: number) {

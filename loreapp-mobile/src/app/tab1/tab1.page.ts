@@ -1,23 +1,24 @@
+import { FEATURES } from '../features';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { ViewModeService } from '../services/view-mode.service';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { GroupService } from '../services/group.service';
 import { SelectedGroupService } from '../services/selected-group.service';
 import { EventService } from '../services/event.service';
 import { MAX_PHOTOS_PER_EVENT, prepareImage } from '../utils/image';
 import { apiErrorMessage } from '../utils/errors';
+import { t } from '../i18n/i18n';
+import { formatDate, monthNames } from '../i18n/dates';
+import { CameraCaptureService } from '../services/camera-capture.service';
 
 type Side = 'left' | 'right';
-type Lane = 0 | 1;   // 0 = next to the line, 1 = further out
 
-// Every side has two lanes, so up to four events fit side by side without touching. A card is always
-// level with its marker. Only when all four lanes are taken do events share space: events of the
-// same day share a card and take turns showing, and cards of different days that overlap take turns
-// being on top.
+// One card on each side of the line, so up to two events fit side by side without touching. A card is always level
+// with its marker. When both sides are taken, events share space: events of the same day share a card and take turns
+// showing, and cards of different days that overlap take turns being on top.
 interface Card {
   y: number;
   side: Side;
-  lane: Lane;
   members: any[];
   cluster: Cluster;
   shown: number;       // member currently displayed
@@ -30,16 +31,19 @@ interface Card {
 interface Item { event: any; days: number; y: number; }
 
 /**
- * Past: "today" at the top and the past going down (the default). Future: "today" at the bottom and the plans going up.
- * The other side only shows while it is pulled into view, or when the mode changes.
+ * Where the "today" dot is. Past: anchored at the top, the past going down (the default). Future: anchored at the bottom,
+ * the plans going up. Free: left wherever the finger dropped it, with the plans above and the past below. In the two
+ * anchored modes the other side only shows while the dot is dragged away or the mode changes.
  */
-type Mode = 'past' | 'future';
+type Mode = 'past' | 'future' | 'free';
 
 interface PullState {
   lastY: number;
   base: number;        // where the finger was when the pull started
   offset: number;      // how far the timeline has been moved
   active: boolean;
+  loose: boolean;      // the dot has come off its anchor: it follows the finger 1:1
+  startY: number;      // where the dot was on the screen when the drag started
 }
 
 // Cards of the same side that overlap each other.
@@ -48,6 +52,12 @@ interface Cluster {
   sequence: { card: Card; member: number }[];  // every event of the cluster, in date order
   offset: number;                              // so that both sides do not flip at the very same moment
 }
+
+// Inertia after letting go of a drag: the speed fades out with this time constant (ms), so the timeline travels
+// speed × GLIDE_TAU_MS further. Below the minimum speed (px per ms) it stays where it was left.
+const GLIDE_TAU_MS = 250;
+const GLIDE_MIN_SPEED = 0.15;
+const SPEED_WINDOW_MS = 100;   // the speed of the finger is measured over its last movements
 
 interface PinchState {
   startDistance: number;
@@ -64,25 +74,29 @@ function todayIso(): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
-// The card width depends on the screen (see --card-w in the scss); the height is a fixed share of it.
-const DEFAULT_CARD_HEIGHT = 72;
-const CARD_HEIGHT_RATIO = 0.82;   // height / width, same as aspect-ratio in the scss
-// These three give the BASE card width, from which the card height comes (it must match --card-w in the scss). The cards
-// themselves have no margins: the inner one is LANE_GAP_X wider and the outer one EDGE wider, filling those spaces.
-const CONNECTOR = 16;          // same as $connector in the scss
-const LANE_GAP_X = 6;          // same as $lane-gap in the scss
-const EDGE = 8;                // same as $edge in the scss
+// A card is as tall as one day is on screen, so events of consecutive days do not touch; zoomed out, where a day is only a
+// few pixels, it stays at the minimum. Its width is set in the scss.
+const MIN_CARD_HEIGHT = 80;
 const LANE_GAP = 4;            // min vertical gap between two cards in the same lane
+/** From how many photos a card shows one, two and three sheets under it, like a pile of prints. */
+const STACK_FROM = [2, 4, 7];
 const ROTATE_MS = 3000;        // how often the next event of a group comes to the front
 const PIN_MS = 6000;           // how long a card the user tapped stays in front
 const ZOOM_BAR_Y = 0;
 const BOTTOM_PADDING = 70;
-const MAX_ZOOM_DAYS = 7;       // fully zoomed in: today → bottom of the screen = one week
+const MAX_ZOOM_DAYS = 5;       // fully zoomed in: today → bottom of the screen = five days
 const MIN_ZOOM_DAYS = 91;      // fully zoomed out: three months on screen, scroll for older events
 const TICK_DAYS = 7;
+const DAY_DOTS_MIN_PX = 30;    // zoomed in this much (px per day), every day gets its own dot (about three weeks on screen)
+const LONG_PRESS_MS = 500;     // holding a day this long opens the form on that date
+const LONG_PRESS_SLOP = 10;    // px the finger may tremble while holding
+const LINE_REACH = 28;         // px at each side of the line where a day can be held
 const ZOOM_BAR_MIN_PCT = 12;
-const MODE_BAR_SPACE = 64;     // bottom of the screen taken by the Passat / Futur buttons
-const PULL_SWITCH_MIN = 70;    // px the timeline must be pulled (after the resistance) to change mode
+const DOT_RADIUS = 9;          // px; the dot is "gone" once it is wholly off the screen
+const PULL_RELEASE = 70;       // px the finger must drag an anchored dot before it comes loose
+const PULL_RESISTANCE = 0.35;  // how much of that first drag the dot follows
+const ANCHOR_TOLERANCE = 1;    // px: only rounding; the dot is anchored when it actually reaches the end, never pulled to it
+const FREE_SLOP = 6;           // px before a free dot starts following (so that taps stay taps)
 const MODE_ANIM_MS = 320;
 
 @Component({
@@ -97,20 +111,24 @@ export class Tab1Page implements OnInit, OnDestroy {
   @ViewChild('trackEl') trackEl?: ElementRef<HTMLElement>;
 
   mode: Mode = 'past';
+  /** Distance from the top of the screen to the dot in the free mode. */
+  private freeY = 0;
   // Centre of the "today" dot = day 0, in timeline coordinates. In the past mode it is near the top (room for the zoom bar
   // and a card centred on it); in the future mode it is near the bottom, above the Passat / Futur buttons.
-  nowY = ZOOM_BAR_Y + 18 + DEFAULT_CARD_HEIGHT / 2;
+  nowY = ZOOM_BAR_Y + 18 + MIN_CARD_HEIGHT / 2;
   /** Distance from the top of the screen to the dot in the past mode. */
-  private topOffset = ZOOM_BAR_Y + 18 + DEFAULT_CARD_HEIGHT / 2;
-  private cardHeight = DEFAULT_CARD_HEIGHT;
+  private topOffset = ZOOM_BAR_Y + 18 + MIN_CARD_HEIGHT / 2;
+  cardHeight = MIN_CARD_HEIGHT;
+  /** The height of a card fully zoomed in: the dot's two anchors leave room for it, so they do not move with the zoom. */
+  private tallestCard = MIN_CARD_HEIGHT;
   futureLine = { top: 0, height: 0 };
   pastLine = { top: 0, height: 0 };
   hasPast = false;
   hasFuture = false;
   /** Bottom edge of the "no plans yet" text: above the dot, and outside the box in the past mode (it shows when pulled). */
   noPlansY = 0;
-  /** The pull has gone far enough: letting go changes the mode. */
-  pullReady = false;
+  /** While dragging: the anchor the dot would snap to if the finger let go now (its button lights up). */
+  snapTarget: 'past' | 'future' | null = null;
   private pull: PullState | null = null;
   private animating = false;
   private animTimer?: ReturnType<typeof setTimeout>;
@@ -127,9 +145,18 @@ export class Tab1Page implements OnInit, OnDestroy {
 
   cards: Card[] = [];
   ticks: number[] = [];
+  /** One dot per day, only when zoomed in enough. {@code days}: positive in the past, negative in the future. */
+  dayDots: { days: number; y: number }[] = [];
+  trackDay = (_: number, d: { days: number }) => d.days;
+  /** The day being held, to mark it on the line. */
+  pressedDay: { days: number; y: number } | null = null;
+  private pressTimer?: ReturnType<typeof setTimeout>;
+  private pressStart = { x: 0, y: 0 };
+  private longPressed = false;
   yearMarks: { year: number; y: number }[] = [];
   /** One band per calendar month behind the timeline; every other month is a bit darker. */
-  monthBands: { y: number; h: number; shaded: boolean }[] = [];
+  /** {@code name}: written at the left, just over the change of colour where the month begins (null if that is not drawn). */
+  monthBands: { y: number; h: number; shaded: boolean; name: string | null }[] = [];
   timelineHeight = 600;
 
   private clusters: Cluster[] = [];
@@ -140,6 +167,9 @@ export class Tab1Page implements OnInit, OnDestroy {
   private pxPerDay = 0;
   private userZoomed = false;
   private pinch: PinchState | null = null;
+  private samples: { t: number; y: number }[] = [];   // where the finger has just been, to know how fast it let go
+  /** The timeline still moving on its own after a drag; {@code finish} leaves it where it is right now. */
+  private glide: { frame: number; finish: () => void } | null = null;
   private scrollEl?: HTMLElement;
   private rotation = 0;
   private rotateTimer?: ReturnType<typeof setInterval>;
@@ -170,25 +200,141 @@ export class Tab1Page implements OnInit, OnDestroy {
     private eventService: EventService,
     private router: Router,
     private cdr: ChangeDetectorRef,
-    public viewMode: ViewModeService
+    private capture: CameraCaptureService
   ) {}
 
-  ngOnInit() {}
+  private captureSub?: { unsubscribe(): void };
 
-  // ---------- Visualization mode: header and tab bar hidden until you go back ----------
-
-  enterViewMode() {
-    this.viewMode.active = true;
-    this.viewMode.onExit = () => this.exitViewMode();
-    this.cdr.detectChanges();
-    setTimeout(() => this.measureViewport(), 50);
+  ngOnInit() {
+    this.captureSub = this.capture.photo$.subscribe(photo => { if (photo) this.useCapturedPhoto(photo); });
   }
 
-  exitViewMode() {
-    if (!this.viewMode.active) return;
-    this.viewMode.active = false;
+  /** A photo from the camera button: a new event of today with it (or one more photo, if the form is already open). */
+  private useCapturedPhoto(photo: File) {
+    this.capture.taken();
+    // The app may have just started: wait for the groups before knowing where the event goes.
+    if (!this.groupsLoaded) {
+      this.groupsState.refresh(() => this.openWithPhoto(photo));
+      return;
+    }
+    this.openWithPhoto(photo);
+  }
+
+  private openWithPhoto(photo: File) {
+    if (!this.selectedGroup) {
+      this.showNotice(t('tabs.cameraNoGroup'));
+      return;
+    }
+    if (!this.showCreateEvent) this.openCreateEvent(todayIso());
+    this.addPhotos([photo]);
+  }
+
+  // ---------- Search by filters ----------
+
+  /** The little window beside the filter button: closed, the list of filters, or the year and month of the time filter. */
+  filterStep: 'menu' | 'time' | null = null;
+  filterYear = new Date().getFullYear();
+  filterMonth = new Date().getMonth();   // 0 = January
+  readonly monthNames = monthNames('long');
+  /** Height the past needs so that the month jumped to can be scrolled to the top, even if it is the oldest one. */
+  private minDepth = 0;
+
+  toggleFilter() {
+    this.filterStep = this.filterStep ? null : 'menu';
+  }
+
+  closeFilter() {
+    this.filterStep = null;
     this.cdr.detectChanges();
-    setTimeout(() => this.measureViewport(), 50);
+  }
+
+  /** Starts on the month the timeline is showing, so the first arrow moves from there. */
+  openTimeFilter() {
+    const el = this.scrollEl;
+    let days = 0;
+    if (el && this.pxPerDay) {
+      // The day at the place a jump leaves its month: the top anchor in the past, the bottom one in the future.
+      const anchor = this.mode === 'future' ? this.viewportHeight - this.bottomOffset() : this.topOffset;
+      days = Math.round((el.scrollTop + anchor - this.nowY) / this.pxPerDay);
+    }
+    const shown = new Date(this.todayUtc() - days * DAY_MS);
+    this.chooseMonth(shown.getUTCFullYear() * 12 + shown.getUTCMonth());
+    this.filterStep = 'time';
+  }
+
+  /** Months are counted as year × 12 + month. The range goes from the oldest event to the furthest plan (today included). */
+  private monthRange() {
+    const now = new Date();
+    const current = now.getFullYear() * 12 + now.getMonth();
+    const months = this.events.map(e => {
+      const [year, month] = String(e.eventDate).split('-').map(Number);
+      return year * 12 + month - 1;
+    });
+    return { current, first: Math.min(current, ...months), last: Math.max(current, ...months) };
+  }
+
+  get hasPreviousYear(): boolean { return this.filterYear > Math.floor(this.monthRange().first / 12); }
+  get hasNextYear(): boolean { return this.filterYear < Math.floor(this.monthRange().last / 12); }
+  get hasPreviousMonth(): boolean { return this.filterYear * 12 + this.filterMonth > this.monthRange().first; }
+  get hasNextMonth(): boolean { return this.filterYear * 12 + this.filterMonth < this.monthRange().last; }
+
+  stepYear(delta: number) {
+    this.chooseMonth((this.filterYear + delta) * 12 + this.filterMonth);
+    this.jumpToMonth();
+  }
+
+  /** The month arrows carry over to the next or the previous year. */
+  stepMonth(delta: number) {
+    this.chooseMonth(this.filterYear * 12 + this.filterMonth + delta);
+    this.jumpToMonth();
+  }
+
+  /** Chooses a month, kept between the oldest event and the furthest plan. */
+  private chooseMonth(index: number) {
+    const { first, last } = this.monthRange();
+    const within = this.clamp(index, first, last);
+    this.filterYear = Math.floor(within / 12);
+    this.filterMonth = within % 12;
+  }
+
+  /** The chosen month has something in it. */
+  get filterMonthHasEvents(): boolean {
+    const prefix = `${this.filterYear}-${String(this.filterMonth + 1).padStart(2, '0')}`;
+    return this.events.some(e => String(e.eventDate).startsWith(prefix));
+  }
+
+  /** Takes the timeline to a month: in the past its last day goes to the top; in the future its first day to the bottom. */
+  private jumpToMonth() {
+    const year = this.filterYear;
+    const month = this.filterMonth;
+    const { current } = this.monthRange();
+    const index = year * 12 + month;
+    const el = this.scrollEl;
+    if (!el) return;
+    this.glide?.finish();
+
+    const today = this.todayUtc();
+    const lastDayAgo = (today - Date.UTC(year, month + 1, 0)) / DAY_MS;
+    this.setTrackOffset(0);
+    this.mode = index <= current ? 'past' : 'future';
+    this.minDepth = index < current ? lastDayAgo * this.pxPerDay + this.viewportHeight : 0;
+    this.computeLayout();
+    this.cdr.detectChanges();
+
+    if (index < current) {
+      el.scrollTop = lastDayAgo * this.pxPerDay;
+    } else if (index > current) {
+      const firstDayAhead = (Date.UTC(year, month, 1) - today) / DAY_MS;
+      el.scrollTop = this.nowY - firstDayAhead * this.pxPerDay - (this.viewportHeight - this.bottomOffset());
+    } else {
+      el.scrollTop = 0;
+    }
+    this.onScroll();
+  }
+
+  /** How many sheets show under the card of this event: the more photos, the thicker the pile (0 to 3). */
+  stackLayers(event: any): number {
+    return STACK_FROM.filter(from => (event?.mediaCount || 0) >= from).length;
   }
 
   ionViewWillEnter() {
@@ -208,8 +354,9 @@ export class Tab1Page implements OnInit, OnDestroy {
   private onScroll() {
     const top = this.scrollEl?.scrollTop ?? 0;
     const hidden = this.mode === 'past'
-      ? top > this.nowY + 9                                          // dot radius: it went off the top
-      : this.nowY - top > this.viewportHeight - MODE_BAR_SPACE;     // it went below the Passat / Futur buttons
+      ? top > this.nowY + DOT_RADIUS                                   // it went off the top
+      : this.mode === 'future'
+        && this.nowY - top > this.viewportHeight + DOT_RADIUS;          // it went off the bottom
     if (hidden !== this.todayHidden) {
       this.todayHidden = hidden;
       this.cdr.detectChanges();
@@ -242,6 +389,7 @@ export class Tab1Page implements OnInit, OnDestroy {
     const dotOnScreen = el ? this.nowY - el.scrollTop : 0;
     this.computeLayout();
     this.cdr.detectChanges();
+    if (el && this.mode === 'free') el.scrollTop = 0;
     if (el && this.mode === 'future') {
       el.scrollTop = atEnd ? el.scrollHeight - el.clientHeight : this.nowY - dotOnScreen;
     }
@@ -249,33 +397,26 @@ export class Tab1Page implements OnInit, OnDestroy {
 
   // ---------- Past / future ----------
 
-  /** The Passat / Futur buttons. The one already chosen brings "today" back into view. */
-  selectMode(target: Mode) {
-    if (this.animating) return;
-    if (target === this.mode) {
-      this.scrollToToday();
-      return;
-    }
-    this.switchMode(target, 0);
-  }
-
   /**
-   * Changes the mode. {@code pulled}: how far the timeline was being pulled when the finger let go. The dot slides from
-   * where it is on the screen to its new place (top for the past, bottom for the future).
+   * Changes the mode. {@code from}: where the dot is on the screen right now (when it was being dragged); it slides from
+   * there to its new place. In the free mode that place is {@code from} itself.
    */
-  private switchMode(target: Mode, pulled: number) {
+  private switchMode(target: Mode, from?: number) {
     const el = this.scrollEl;
+    if (target === 'free' && from !== undefined) this.freeY = from;
     if (!el) {
       this.mode = target;
       this.computeLayout();
       return;
     }
-    const before = this.nowY - el.scrollTop + pulled;
+    const before = from ?? this.nowY - el.scrollTop;
     this.mode = target;
-    this.pullReady = false;
+    this.minDepth = 0;
+    this.snapTarget = null;
+    this.todayHidden = false;
     this.computeLayout();
     this.cdr.detectChanges();
-    el.scrollTop = target === 'past' ? 0 : el.scrollHeight - el.clientHeight;
+    el.scrollTop = target === 'future' ? el.scrollHeight - el.clientHeight : 0;
     const after = this.nowY - el.scrollTop;
     const limit = 1.5 * this.viewportHeight;   // the part drawn beyond the visible box
     this.animateTrack(this.clamp(before - after, -limit, limit));
@@ -284,6 +425,7 @@ export class Tab1Page implements OnInit, OnDestroy {
 
   /** The card belongs to the side that is not being shown: it only appears while the timeline is pulled or moving. */
   isOtherSide(c: Card): boolean {
+    if (this.mode === 'free') return false;
     return this.mode === 'past' ? c.future : !c.future && !c.today;
   }
 
@@ -299,6 +441,8 @@ export class Tab1Page implements OnInit, OnDestroy {
   /** Starts the timeline {@code from} px away and slides it back to its place. */
   private animateTrack(from: number) {
     const el = this.trackEl?.nativeElement;
+    // Less than a pixel is nothing to animate, and an animation would ignore the next touch while it lasts.
+    if (Math.abs(from) < 1) from = 0;
     this.setTrackOffset(from);
     if (!el || !from) return;
     void el.offsetHeight;   // the start position must be applied before the transition begins
@@ -312,14 +456,18 @@ export class Tab1Page implements OnInit, OnDestroy {
     }, MODE_ANIM_MS + 30);
   }
 
-  /** Rubber band: the further you pull, the less it moves. */
-  private resist(distance: number): number {
-    const v = this.viewportHeight;
-    return (1 - 1 / ((distance * 0.55) / v + 1)) * v;
+  /** The highest and lowest the dot can be on the screen: its two anchors. */
+  private dotLimits() {
+    const top = this.topOffset;
+    return { top, bottom: Math.max(top, this.viewportHeight - this.bottomOffset()) };
   }
 
-  private switchDistance(): number {
-    return Math.max(PULL_SWITCH_MIN, this.viewportHeight * 0.1);
+  /** The anchor a dot left at {@code y} has reached, or null if it is anywhere short of it (it stays right there). */
+  private anchorAt(y: number): 'past' | 'future' | null {
+    const { top, bottom } = this.dotLimits();
+    if (y <= top + ANCHOR_TOLERANCE) return 'past';
+    if (y >= bottom - ANCHOR_TOLERANCE) return 'future';
+    return null;
   }
 
   loadGroups() {
@@ -337,9 +485,11 @@ export class Tab1Page implements OnInit, OnDestroy {
       return;
     }
     if (group.id !== this.shownGroupId) {
+      this.glide?.finish();
       // Another group: back to the default view.
       this.userZoomed = false;
       this.mode = 'past';
+      this.minDepth = 0;
       if (this.scrollEl) this.scrollEl.scrollTop = 0;
     }
     this.shownGroupId = group.id;
@@ -360,20 +510,25 @@ export class Tab1Page implements OnInit, OnDestroy {
 
   // ---------- Layout ----------
 
-  // Same formula as --card-w in the scss: two lanes fit between the line and the screen edge.
-  private updateCardSize() {
-    const width = (this.viewportWidth / 2 - CONNECTOR - LANE_GAP_X - EDGE) / 2;
-    this.cardHeight = Math.max(30, Math.round(width * CARD_HEIGHT_RATIO));
-    this.topOffset = ZOOM_BAR_Y + 18 + this.cardHeight / 2;
+  private cardHeightFor(pxPerDay: number): number {
+    return Math.max(MIN_CARD_HEIGHT, Math.floor(pxPerDay - LANE_GAP));
   }
 
-  /** Room below the dot in the future mode: half a card and the Passat / Futur buttons. */
+  // The dot's top anchor leaves room for the tallest card, whose height depends on the zoom range, which in turn depends on
+  // where the anchor is. Solving usable = height - (18 + (usable / MAX_ZOOM_DAYS - LANE_GAP) / 2) - padding gives:
+  private updateAnchors() {
+    const usable = (this.viewportHeight - ZOOM_BAR_Y - 18 + LANE_GAP / 2 - BOTTOM_PADDING) / (1 + 1 / (2 * MAX_ZOOM_DAYS));
+    this.tallestCard = this.cardHeightFor(usable / MAX_ZOOM_DAYS);
+    this.topOffset = ZOOM_BAR_Y + 18 + this.tallestCard / 2;
+  }
+
+  /** Room below the dot in the future mode: half a card, so that today's is seen whole. */
   private bottomOffset(): number {
-    return MODE_BAR_SPACE + this.cardHeight / 2 + 6;
+    return this.tallestCard / 2 + 6;
   }
 
   private computeLayout() {
-    this.updateCardSize();
+    this.updateAnchors();
     const today = this.todayUtc();
     // Days before today: positive in the past, 0 today, negative for the plans.
     const all = this.events.map(e => ({ event: e, days: Math.round((today - Date.parse(e.eventDate)) / DAY_MS) }));
@@ -389,11 +544,18 @@ export class Tab1Page implements OnInit, OnDestroy {
     this.pxPerDay = this.clamp(this.userZoomed ? this.pxPerDay : this.oneMonthPxPerDay(today), min, max);
     const zoomFraction = (this.pxPerDay - min) / (max - min);
     this.zoomBarPct = ZOOM_BAR_MIN_PCT + zoomFraction * (100 - ZOOM_BAR_MIN_PCT);
+    this.cardHeight = this.cardHeightFor(this.pxPerDay);
 
     const v = this.viewportHeight;
-    this.nowY = this.mode === 'past'
-      ? this.topOffset
-      : Math.max(v - this.bottomOffset(), this.topOffset + furthestDays * this.pxPerDay);
+    if (this.mode === 'free') {
+      const { top, bottom } = this.dotLimits();
+      this.freeY = this.clamp(this.freeY, top, bottom);
+      this.nowY = this.freeY;
+    } else {
+      this.nowY = this.mode === 'past'
+        ? this.topOffset
+        : Math.max(v - this.bottomOffset(), this.topOffset + furthestDays * this.pxPerDay);
+    }
     const yFor = (days: number) => this.nowY + days * this.pxPerDay;
     this.noPlansY = this.nowY - this.topOffset - 8;
     const withY =(items: { event: any; days: number }[]) => items.map(i => ({ ...i, y: yFor(i.days) }));
@@ -402,14 +564,16 @@ export class Tab1Page implements OnInit, OnDestroy {
 
     if (this.mode === 'past') {
       const deepestCard = Math.max(0, ...this.cards.filter(c => !c.future).map(c => c.y + this.cardHeight / 2));
-      this.timelineHeight = Math.max(v, yFor(oldestDays) + BOTTOM_PADDING, deepestCard + BOTTOM_PADDING / 2);
-    } else {
+      this.timelineHeight = Math.max(v, this.minDepth, yFor(oldestDays) + BOTTOM_PADDING, deepestCard + BOTTOM_PADDING / 2);
+    } else if (this.mode === 'future') {
       this.timelineHeight = this.nowY + this.bottomOffset();
+    } else {
+      this.timelineHeight = v;   // nothing to scroll: the finger moves the dot itself
     }
 
     // The other side is drawn beyond the visible box too (the box clips it): it shows while it is pulled into view
     // and while the mode changes.
-    const yMin = this.mode === 'past' ? -1.5 * v : 0;
+    const yMin = this.mode === 'future' ? 0 : -1.5 * v;
     const yMax = this.mode === 'past' ? this.timelineHeight : this.timelineHeight + 1.5 * v;
     this.futureLine = { top: yMin, height: Math.max(0, this.nowY - yMin) };
     this.pastLine = { top: this.nowY, height: Math.max(0, yMax - this.nowY) };
@@ -419,6 +583,10 @@ export class Tab1Page implements OnInit, OnDestroy {
     this.ticks = [];
     for (let d = TICK_DAYS; d <= daysDown; d += TICK_DAYS) this.ticks.push(yFor(d));
     for (let d = TICK_DAYS; d <= daysUp; d += TICK_DAYS) this.ticks.push(yFor(-d));
+    this.dayDots = [];
+    if (this.pxPerDay >= DAY_DOTS_MIN_PX) {
+      for (let d = -Math.floor(daysUp); d <= daysDown; d++) this.dayDots.push({ days: d, y: yFor(d) });
+    }
     this.yearMarks = this.computeYearMarks(today, daysUp, daysDown, yFor);
     this.monthBands = this.computeMonthBands(today, yMin, yMax, yFor);
   }
@@ -427,7 +595,8 @@ export class Tab1Page implements OnInit, OnDestroy {
   // next month (top) to its own first day (bottom). Which ones are shaded depends on the calendar month, so a month keeps
   // its shade as days pass.
   private computeMonthBands(today: number, yMin: number, yMax: number, yFor: (d: number) => number) {
-    const bands: { y: number; h: number; shaded: boolean }[] = [];
+    const bands: { y: number; h: number; shaded: boolean; name: string | null }[] = [];
+    const thisYear = new Date(today).getUTCFullYear();
     const top = new Date(today - ((yMin - this.nowY) / this.pxPerDay) * DAY_MS);
     let year = top.getUTCFullYear();
     let month = top.getUTCMonth();
@@ -436,83 +605,82 @@ export class Tab1Page implements OnInit, OnDestroy {
       const upper = yFor((today - Date.UTC(year, month + 1, 1)) / DAY_MS);
       const y = Math.max(yMin, upper);
       const end = Math.min(yMax, bottom);
-      if (end > y) bands.push({ y, h: end - y, shaded: (year * 12 + month) % 2 === 1 });
+      if (end > y) {
+        // The year is only written when it is not this one.
+        const name = bottom > yMax ? null : this.monthNames[month] + (year === thisYear ? '' : ` ${year}`);
+        bands.push({ y, h: end - y, shaded: (year * 12 + month) % 2 === 1, name });
+      }
       if (bottom >= yMax) break;
       if (--month < 0) { month = 11; year--; }
     }
     return bands;
   }
 
-  // Each event takes the first free lane (alternating sides, inner lane before outer lane); every card sits at the real
-  // height of its date, so each marker has its own straight line. The past is placed going down from today, and then the
-  // plans going up from today: each lane starts from its card nearest to today, so a plan for tomorrow does not land on
-  // top of today's event.
+  // Each event takes the first free side (alternating); every card sits at the real height of its date, so each marker
+  // has its own straight line. The past is placed going down from today, and then the plans going up from today: each side
+  // starts from its card nearest to today, so a plan for tomorrow does not land on top of today's event.
   private buildCards(past: Item[], future: Item[]) {
     const cards: Card[] = [];
-    const lastInLane = new Map<string, Card>();
-    const laneKey = (side: Side, lane: Lane) => `${side}:${lane}`;
+    const lastOnSide = new Map<Side, Card>();
 
     // dir 1: each event is lower than the one before (the past); -1: higher (the future).
     const place = (input: Item[], dir: 1 | -1) => input.forEach((item, i) => {
       const preferred: Side = i % 2 === 0 ? 'right' : 'left';
       const other: Side = preferred === 'right' ? 'left' : 'right';
-      const candidates: [Side, Lane][] = [[preferred, 0], [other, 0], [preferred, 1], [other, 1]];
+      const candidates: Side[] = [preferred, other];
 
-      let target = candidates.find(([side, lane]) => {
-        const last = lastInLane.get(laneKey(side, lane));
+      let target = candidates.find(side => {
+        const last = lastOnSide.get(side);
         return !last || (item.y - last.y) * dir >= this.cardHeight + LANE_GAP;
       });
 
       if (!target) {
-        // All four lanes are taken: use the one whose last card is furthest away, and fewest events.
+        // Both sides are taken: use the one whose last card is furthest away, and fewest events.
         let bestScore = -Infinity;
-        candidates.forEach(candidate => {
-          const last = lastInLane.get(laneKey(...candidate))!;
+        candidates.forEach(side => {
+          const last = lastOnSide.get(side)!;
           const score = (item.y - last.y) * dir * 1000 - last.members.length;
           if (score > bestScore) {
             bestScore = score;
-            target = candidate;
+            target = side;
           }
         });
       }
 
-      const [side, lane] = target!;
-      const last = lastInLane.get(laneKey(side, lane));
+      const side = target!;
+      const last = lastOnSide.get(side);
       if (last && Math.abs(item.y - last.y) < 0.5) {
-        last.members.push(item.event);   // same day in a crowded lane: share the card
+        last.members.push(item.event);   // same day with no free side: share the card
         return;
       }
       const card: Card = {
-        y: item.y, side, lane, members: [item.event],
+        y: item.y, side, members: [item.event],
         cluster: null as unknown as Cluster, shown: 0, front: true, z: 1, future: dir < 0, today: item.days === 0
       };
       cards.push(card);
-      lastInLane.set(laneKey(side, lane), card);
+      lastOnSide.set(side, card);
     });
 
     place(past, 1);
-    lastInLane.clear();
+    lastOnSide.clear();
     cards.forEach(c => {
-      const key = laneKey(c.side, c.lane);
-      const nearest = lastInLane.get(key);
-      if (!nearest || c.y < nearest.y) lastInLane.set(key, c);
+      const nearest = lastOnSide.get(c.side);
+      if (!nearest || c.y < nearest.y) lastOnSide.set(c.side, c);
     });
     place(future, -1);
 
     const clusters: Cluster[] = [];
     (['right', 'left'] as const).forEach(side => {
-      ([0, 1] as const).forEach(lane => {
-        let cluster: Cluster | null = null;
-        cards.filter(c => c.side === side && c.lane === lane).sort((a, b) => a.y - b.y).forEach(card => {
-          const previous: Card | undefined = cluster?.cards[cluster.cards.length - 1];
-          if (!cluster || !previous || card.y - previous.y >= this.cardHeight) {
-            cluster = { cards: [], sequence: [], offset: side === 'left' ? 1 : 0 };
-            clusters.push(cluster);
-          }
-          cluster.cards.push(card);
-          card.cluster = cluster;
-          card.members.forEach((_, member) => cluster!.sequence.push({ card, member }));
-        });
+      let cluster: Cluster | null = null;
+      cards.filter(c => c.side === side).sort((a, b) => a.y - b.y).forEach(card => {
+        const previous: Card | undefined = cluster?.cards[cluster.cards.length - 1];
+        if (!cluster || !previous || card.y - previous.y >= this.cardHeight) {
+          cluster = { cards: [], sequence: [], offset: side === 'left' ? 1 : 0 };
+          clusters.push(cluster);
+        }
+        cluster.cards.push(card);
+        card.cluster = cluster;
+        card.members.forEach((_, member) => cluster!.sequence.push({ card, member }));
       });
     });
 
@@ -582,15 +750,18 @@ export class Tab1Page implements OnInit, OnDestroy {
   }
 
   ionViewWillLeave() {
-    this.exitViewMode();
+    this.glide?.finish();
+    this.filterStep = null;
+    this.cancelLongPress();
     this.stopRotation();
   }
 
   ngOnDestroy() {
-    this.viewMode.active = false;
+    this.captureSub?.unsubscribe();
     this.stopRotation();
     clearTimeout(this.noticeTimer);
     clearTimeout(this.animTimer);
+    clearTimeout(this.pressTimer);
     this.newPhotos.forEach(p => URL.revokeObjectURL(p.preview));
     if (this.scrollEl && this.scrollHandler) this.scrollEl.removeEventListener('scroll', this.scrollHandler);
   }
@@ -632,11 +803,48 @@ export class Tab1Page implements OnInit, OnDestroy {
     return marks;
   }
 
-  // ---------- Touch: one finger pulls towards the other side, two fingers zoom ----------
+  // ---------- Touch: one finger drags the dot, two fingers zoom ----------
+
+  /** Holding a day on the line (only while the day dots show) opens the new-event form on that date. */
+  private startLongPress(ev: TouchEvent) {
+    this.cancelLongPress();
+    this.longPressed = false;
+    if (ev.touches.length !== 1 || this.animating || !this.dayDots.length) return;
+    if ((ev.target as HTMLElement).closest('.tl-card')) return;
+    const touch = ev.touches[0];
+    const box = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+    if (Math.abs(touch.clientX - box.left - box.width / 2) > LINE_REACH) return;
+    const days = Math.round((touch.clientY - box.top - this.nowY) / this.pxPerDay);
+    this.pressStart = { x: touch.clientX, y: touch.clientY };
+    this.pressedDay = { days, y: this.nowY + days * this.pxPerDay };
+    this.pressTimer = setTimeout(() => this.createOnDay(days), LONG_PRESS_MS);
+    this.cdr.detectChanges();
+  }
+
+  private cancelLongPress() {
+    clearTimeout(this.pressTimer);
+    if (!this.pressedDay) return;
+    this.pressedDay = null;
+    this.cdr.detectChanges();
+  }
+
+  private createOnDay(days: number) {
+    this.longPressed = true;
+    this.pressedDay = null;
+    this.pull = null;
+    this.setTrackOffset(0);
+    Haptics.impact({ style: ImpactStyle.Medium }).catch(() => { });
+    this.openCreateEvent(new Date(this.todayUtc() - days * DAY_MS).toISOString().slice(0, 10));
+  }
 
   onTouchStart(ev: TouchEvent) {
+    // A finger on a moving timeline stops it; holding it there must not create an event.
+    const stopped = !!this.glide;
+    this.glide?.finish();
+    this.samples = [];
+    if (!stopped) this.startLongPress(ev);
     if (ev.touches.length === 1 && !this.animating) {
-      this.pull = { lastY: ev.touches[0].clientY, base: 0, offset: 0, active: false };
+      this.pull = { lastY: ev.touches[0].clientY, base: 0, offset: 0, active: false, loose: false, startY: 0 };
       return;
     }
     this.endPull(false);   // a second finger: no pulling while zooming
@@ -654,7 +862,17 @@ export class Tab1Page implements OnInit, OnDestroy {
   }
 
   onTouchMove(ev: TouchEvent) {
+    if (this.longPressed) {
+      if (ev.cancelable) ev.preventDefault();
+      return;
+    }
+    if (this.pressedDay && (ev.touches.length !== 1
+        || Math.hypot(ev.touches[0].clientX - this.pressStart.x, ev.touches[0].clientY - this.pressStart.y) > LONG_PRESS_SLOP)) {
+      this.cancelLongPress();
+    }
     if (this.pull && ev.touches.length === 1) {
+      this.samples.push({ t: ev.timeStamp, y: ev.touches[0].clientY });
+      this.samples = this.samples.filter(p => ev.timeStamp - p.t <= SPEED_WINDOW_MS);
       this.movePull(ev);
       return;
     }
@@ -669,63 +887,135 @@ export class Tab1Page implements OnInit, OnDestroy {
   }
 
   onTouchEnd(ev: TouchEvent) {
+    this.cancelLongPress();
+    // The finger lifting after a long press must not click what has just opened under it.
+    if (this.longPressed && ev.cancelable) ev.preventDefault();
     if (ev.touches.length < 2) this.pinch = null;
-    if (ev.touches.length === 0) this.endPull(true);
+    if (ev.touches.length === 0) this.endPull(true, this.releaseSpeed(ev.timeStamp));
   }
 
   /**
-   * At the edge where "today" is (the top in the past mode, the bottom in the future mode), moving the finger towards the
-   * other side does not scroll: it pulls the whole timeline, with resistance, and the other side shows behind the dot.
+   * Dragging the dot. Anchored (past or future): only at the edge where the dot is, moving the finger towards the other
+   * side does not scroll; the timeline follows with resistance until the dot comes loose, and from then on 1:1. Free:
+   * the timeline simply follows the finger.
    */
   private movePull(ev: TouchEvent) {
     const pull = this.pull!;
     const el = this.scrollEl;
     const y = ev.touches[0].clientY;
     if (!el) return;
-    const dir = this.mode === 'past' ? 1 : -1;   // the finger goes down to see the future, up to see the past
+    const free = this.mode === 'free';
+    const dir = this.mode === 'future' ? -1 : 1;   // anchored: the way the finger takes the dot off its anchor
     if (!pull.active) {
-      const atEdge = this.mode === 'past'
-        ? el.scrollTop <= 0
-        : el.scrollTop >= el.scrollHeight - el.clientHeight - 1;
-      if (!atEdge || (y - pull.lastY) * dir <= 0) {
-        pull.lastY = y;
-        return;
+      if (free) {
+        if (Math.abs(y - pull.lastY) < FREE_SLOP) return;
+        pull.loose = true;
+        pull.base = y;
+      } else {
+        const atEdge = this.mode === 'past'
+          ? el.scrollTop <= 0
+          : el.scrollTop >= el.scrollHeight - el.clientHeight - 1;
+        if (!atEdge || (y - pull.lastY) * dir <= 0) {
+          pull.lastY = y;
+          return;
+        }
+        pull.base = pull.lastY;
       }
       pull.active = true;
-      pull.base = pull.lastY;
+      pull.startY = this.nowY - el.scrollTop;
     }
-    const distance = (y - pull.base) * dir;
     pull.lastY = y;
-    if (distance <= 0) {
-      // Back past the starting point: the normal scroll takes over again.
+    const distance = (y - pull.base) * dir;
+    if (!pull.loose && distance <= 0) {
+      // Back past the starting point before coming loose: the normal scroll takes over again.
       pull.active = false;
       pull.offset = 0;
       this.setTrackOffset(0);
-      this.setPullReady(false);
       return;
     }
     if (ev.cancelable) ev.preventDefault();
-    pull.offset = this.resist(distance) * dir;
+
+    let move: number;   // how far the dot goes from where it started, in screen px (down is positive)
+    if (free) {
+      move = y - pull.base;
+    } else {
+      if (distance > PULL_RELEASE) pull.loose = true;
+      // The same value on both sides of the release, so the dot does not jump when it comes loose.
+      const followed = pull.loose
+        ? Math.max(0, distance - PULL_RELEASE * (1 - PULL_RESISTANCE))
+        : distance * PULL_RESISTANCE;
+      move = followed * dir;
+    }
+    const { top, bottom } = this.dotLimits();
+    pull.offset = this.clamp(pull.startY + move, top, bottom) - pull.startY;
     this.setTrackOffset(pull.offset);
-    this.setPullReady(Math.abs(pull.offset) >= this.switchDistance());
+    const target = pull.loose ? this.anchorAt(pull.startY + pull.offset) : null;
+    this.setSnapTarget(target === this.mode ? null : target);
   }
 
-  /** The finger let go ({@code release}) or a second finger came: change mode if pulled far enough, otherwise go back. */
-  private endPull(release: boolean) {
+  /** Speed of the finger as it let go, in px per ms (down is positive); 0 if it had stopped before. */
+  private releaseSpeed(now: number): number {
+    const recent = this.samples.filter(p => now - p.t <= SPEED_WINDOW_MS);
+    if (recent.length < 2) return 0;
+    const first = recent[0];
+    const last = recent[recent.length - 1];
+    return last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0;
+  }
+
+  /** The finger let go ({@code release}) or a second finger came: leave the dot, snap it to an anchor, or put it back. */
+  private endPull(release: boolean, speed = 0) {
     const pull = this.pull;
     this.pull = null;
     if (!pull?.active) return;
-    if (release && Math.abs(pull.offset) >= this.switchDistance()) {
-      this.switchMode(this.mode === 'past' ? 'future' : 'past', pull.offset);
-    } else {
-      this.setPullReady(false);
+    this.setSnapTarget(null);
+    if (!release || !pull.loose) {
       this.animateTrack(pull.offset);
+      return;
     }
+    const { top, bottom } = this.dotLimits();
+    const from = pull.offset;
+    const to = this.clamp(pull.startY + from + speed * GLIDE_TAU_MS, top, bottom) - pull.startY;
+    if (Math.abs(speed) < GLIDE_MIN_SPEED || to === from) this.dropDot(pull.startY, from);
+    else this.startGlide(pull.startY, from, to);
   }
 
-  private setPullReady(ready: boolean) {
-    if (ready === this.pullReady) return;
-    this.pullReady = ready;
+  /** Slides the timeline from {@code from} to {@code to} px, slowing down, and then drops the dot there. */
+  private startGlide(startY: number, from: number, to: number) {
+    let offset = from;
+    let began: number | null = null;
+    const finish = () => {
+      cancelAnimationFrame(this.glide!.frame);
+      this.glide = null;
+      this.setSnapTarget(null);
+      this.dropDot(startY, offset);
+    };
+    const step = (now: number) => {
+      began ??= now;
+      offset = to - (to - from) * Math.exp(-(now - began) / GLIDE_TAU_MS);
+      if (Math.abs(to - offset) < 0.5) {
+        offset = to;
+        finish();
+        return;
+      }
+      this.setTrackOffset(offset);
+      const target = this.anchorAt(startY + offset);
+      this.setSnapTarget(target === this.mode ? null : target);
+      this.glide!.frame = requestAnimationFrame(step);
+    };
+    this.glide = { frame: requestAnimationFrame(step), finish };
+  }
+
+  /** Leaves the dot {@code offset} px away from where the drag started: free there, or snapped to the anchor nearby. */
+  private dropDot(startY: number, offset: number) {
+    const y = startY + offset;
+    const target = this.anchorAt(y) ?? 'free';
+    if (target === this.mode && target !== 'free') this.animateTrack(offset);
+    else this.switchMode(target, y);
+  }
+
+  private setSnapTarget(target: 'past' | 'future' | null) {
+    if (target === this.snapTarget) return;
+    this.snapTarget = target;
     this.cdr.detectChanges();
   }
 
@@ -755,6 +1045,7 @@ export class Tab1Page implements OnInit, OnDestroy {
       next: (members) => { this.members = members; }
     });
     const groupId = this.selectedGroup.id;
+    if (!FEATURES.adoptees) return;
     this.groupService.getAdoptees(groupId).subscribe({
       next: (adoptees) => { if (this.selectedGroup?.id === groupId) this.adoptees = adoptees; },
       error: () => { this.adoptees = []; }
@@ -789,9 +1080,12 @@ export class Tab1Page implements OnInit, OnDestroy {
     const input = ev.target as HTMLInputElement;
     const files = Array.from(input.files ?? []);
     input.value = '';   // lets the same picture be chosen again later
+    await this.addPhotos(files);
+  }
 
+  private async addPhotos(files: File[]) {
     const room = Math.max(0, MAX_PHOTOS_PER_EVENT - this.newPhotos.length);
-    this.createError = files.length > room ? `Un event pot tindre com a màxim ${MAX_PHOTOS_PER_EVENT} fotos` : '';
+    this.createError = files.length > room ? t('create.photoLimit', { max: MAX_PHOTOS_PER_EVENT }) : '';
 
     this.preparing = true;
     this.cdr.detectChanges();
@@ -800,7 +1094,7 @@ export class Tab1Page implements OnInit, OnDestroy {
         const { upload, preview } = await prepareImage(file);
         this.newPhotos.push({ upload, preview: URL.createObjectURL(preview) });
       } catch (e: any) {
-        this.createError = e?.message || 'No s\'ha pogut preparar la foto';
+        this.createError = e?.message || t('errors.photoPrepare');
       }
       this.cdr.detectChanges();
     }
@@ -817,6 +1111,13 @@ export class Tab1Page implements OnInit, OnDestroy {
   onSongPicked(song: any) {
     this.newEventSong = song;
     this.newEvent.musicTrackId = song ? song.trackId : null;
+  }
+
+  openCreateEvent(date = todayIso()) {
+    this.filterStep = null;
+    this.newEvent.eventDate = date;
+    this.showCreateEvent = true;
+    this.cdr.detectChanges();
   }
 
   closeCreateEvent() {
@@ -860,13 +1161,13 @@ export class Tab1Page implements OnInit, OnDestroy {
           next: () => this.finishCreate('', plan),
           error: (err) => {
             this.finishCreate(
-              `L'event s'ha creat, però no s'han pogut pujar les fotos: ${apiErrorMessage(err, 'error desconegut')}. Pots afegir-les des de l'event.`,
+              t('create.photosFailed', { reason: apiErrorMessage(err, t('create.unknownError')) }),
               plan);
           }
         });
       },
       error: (err) => {
-        this.createError = apiErrorMessage(err, 'No s\'ha pogut crear l\'event');
+        this.createError = apiErrorMessage(err, t('create.failed'));
         this.creating = false;
       }
     });
@@ -878,17 +1179,17 @@ export class Tab1Page implements OnInit, OnDestroy {
     this.closeCreateEvent();
     this.newEvent = { title: '', description: '', eventDate: todayIso(), participantIds: [], adopteeIds: [], musicTrackId: null };
     this.newEventSong = null;
-    this.loadTimeline(plan ? () => { if (this.mode === 'past') this.switchMode('future', 0); } : undefined);
+    this.loadTimeline(plan ? () => { if (this.mode === 'past') this.switchMode('future'); } : undefined);
     if (notice) this.showNotice(notice);
   }
 
-  private showNotice(text: string) {
+  private showNotice(text: string, ms = 8000) {
     this.notice = text;
     clearTimeout(this.noticeTimer);
     this.noticeTimer = setTimeout(() => {
       this.notice = '';
       this.cdr.detectChanges();
-    }, 8000);
+    }, ms);
     this.cdr.detectChanges();
   }
 
@@ -897,10 +1198,7 @@ export class Tab1Page implements OnInit, OnDestroy {
   }
 
   shortDate(dateStr: string): string {
-    const months = ['gen', 'febr', 'març', 'abr', 'maig', 'juny', 'jul', 'ag', 'set', 'oct', 'nov', 'des'];
-    const d = new Date(dateStr);
-    const year = d.getUTCFullYear();
-    const base = `${d.getUTCDate()} ${months[d.getUTCMonth()]}`;
-    return year === new Date().getFullYear() ? base : `${base} ${year}`;
+    const sameYear = new Date(dateStr).getUTCFullYear() === new Date().getFullYear();
+    return formatDate(dateStr, { day: 'numeric', month: 'short', timeZone: 'UTC', ...(sameYear ? {} : { year: 'numeric' }) });
   }
 }

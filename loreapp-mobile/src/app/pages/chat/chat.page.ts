@@ -4,6 +4,8 @@ import { AuthService } from '../../services/auth.service';
 import { GroupService } from '../../services/group.service';
 import { SelectedGroupService } from '../../services/selected-group.service';
 import { apiErrorMessage } from '../../utils/errors';
+import { t } from '../../i18n/i18n';
+import { capitalize, formatDate, formatTime } from '../../i18n/dates';
 
 export const MAX_MESSAGE_LENGTH = 1000;
 const PAGE_SIZE = 50;
@@ -45,7 +47,7 @@ export class ChatPage {
 
   get groupName(): string {
     const selected = this.groupsState.selected;
-    return selected && selected.id === this.groupId ? selected.name : 'Xat';
+    return selected && selected.id === this.groupId ? selected.name : t('chat.title');
   }
 
   ionViewWillEnter() {
@@ -84,7 +86,7 @@ export class ChatPage {
   }
 
   time(message: any): string {
-    return this.toDate(message).toLocaleTimeString('ca', { hour: '2-digit', minute: '2-digit' });
+    return formatTime(this.toDate(message));
   }
 
   dayLabel(message: any): string {
@@ -92,11 +94,10 @@ export class ChatPage {
     const today = new Date();
     const yesterday = new Date();
     yesterday.setDate(today.getDate() - 1);
-    if (date.toDateString() === today.toDateString()) return 'Avui';
-    if (date.toDateString() === yesterday.toDateString()) return 'Ahir';
+    if (date.toDateString() === today.toDateString()) return t('common.today');
+    if (date.toDateString() === yesterday.toDateString()) return t('common.yesterday');
     // Only the first letter in capitals ("Dimarts, 10 de novembre"), not every word.
-    const label = date.toLocaleDateString('ca', { weekday: 'long', day: 'numeric', month: 'long' });
-    return label.charAt(0).toUpperCase() + label.slice(1);
+    return capitalize(formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' }));
   }
 
   private dayKey(message: any): string {
@@ -122,7 +123,7 @@ export class ChatPage {
         if (wasEmpty) this.scrollToBottom();
       },
       error: (err) => {
-        this.loadError = apiErrorMessage(err, 'No s\'ha pogut carregar el xat');
+        this.loadError = apiErrorMessage(err, t('chat.loadFailed'));
         this.cdr.detectChanges();
       }
     });
@@ -186,7 +187,7 @@ export class ChatPage {
       },
       error: (err) => {
         this.sending = false;
-        this.sendError = apiErrorMessage(err, 'No s\'ha pogut enviar');
+        this.sendError = apiErrorMessage(err, t('chat.sendFailed'));
         this.cdr.detectChanges();
       }
     });

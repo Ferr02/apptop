@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { t } from '../../i18n/i18n';
 
 @Component({
   selector: 'app-login',
@@ -22,10 +23,10 @@ export class LoginPage {
   ionViewWillEnter() {
     const params = this.route.snapshot.queryParamMap;
     if (params.get('expired')) {
-      this.error = 'La sessió ha caducat. Torna a entrar.';
+      this.error = t('login.expired');
     }
     if (params.get('reset')) {
-      this.info = 'Contrasenya canviada. Ja pots entrar.';
+      this.info = t('login.passwordChanged');
       this.email = params.get('email') || this.email;
       this.password = '';
     }
@@ -46,7 +47,7 @@ export class LoginPage {
       },
       error: (err) => {
         this.loading = false;
-        this.error = 'Email o contrasenya incorrectes';
+        this.error = t('login.wrong');
       }
     });
   }

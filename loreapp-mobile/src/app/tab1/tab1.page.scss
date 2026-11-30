@@ -2,6 +2,19 @@
   --background: var(--lore-bg);
 }
 
+// A light down the middle, where the line is, getting darker towards the sides only (the same from top to bottom): so
+// the cards seem to float.
+.timeline-content::part(background) {
+  // A still grid over the light: only the line and the cards move across it.
+  background-image:
+    linear-gradient(90deg, rgba(60, 45, 30, 0.13) 0 1px, transparent 1px),
+    linear-gradient(180deg, rgba(60, 45, 30, 0.13) 0 1px, transparent 1px),
+    linear-gradient(90deg, #8f8577 0%, #bab1a3 15%, #ebe7e0 35%, #ffffff 50%, #ebe7e0 65%, #bab1a3 85%, #8f8577 100%);
+  background-size: 28px 28px, 28px 28px, 100% 100%;
+  // Centred across, so it is the same on both sides of the line.
+  background-position: center top;
+}
+
 // Pulling past the top (or the bottom) moves the timeline itself: no stretch or glow from the system.
 .timeline-content::part(scroll) {
   overscroll-behavior-y: none;
@@ -43,7 +56,7 @@ $future: var(--lore-future);
   ion-icon {
     font-size: 48px;
     margin-bottom: 16px;
-    color: #ccc;
+    color: #8f8981;
   }
 
   p { margin: 4px 0; font-size: 14px; }
@@ -52,12 +65,8 @@ $future: var(--lore-future);
 
 
 $line-width: 4px;
-$connector: 16px;   // gap between the line and the first lane
-// There are no margins between cards or to the screen edge: the inner card is widened by $lane-gap (it fills the space
-// that used to separate the two lanes) and the outer card by $edge (it reaches the screen edge). Where each card starts
-// does not change, and neither does its height, which comes from the base width --card-w.
-$lane-gap: 6px;
-$edge: 8px;
+$connector: 16px;   // gap between the line and a card
+$edge: 16px;        // margin between a card and the screen edge
 
 .timeline {
   position: relative;
@@ -66,8 +75,52 @@ $edge: 8px;
   overflow: hidden;
   // Base width of a card. In vw (not %) so it also works for the height, where a percentage would refer to the
   // height of the container.
-  --card-w: calc((50vw - #{$connector} - #{$lane-gap} - #{$edge}) / 2);
+  --card-w: calc(50vw - #{$connector} - #{$edge});
 }
+
+// Holding a finger on the line must not select text or open the system's menu.
+.timeline {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+// One dot per day (only zoomed in), over the line.
+.tl-day {
+  position: absolute;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #4a4a4a;                  // a bit lighter than the black line
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  pointer-events: none;
+
+  &.future { background: #e87a69; }      // a pink a bit stronger than the future line
+}
+
+// The day being held: a ring that grows until the form opens.
+.tl-press {
+  position: absolute;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--lore-pop);
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  pointer-events: none;
+  animation: tl-press 0.5s ease-out both;
+}
+
+@keyframes tl-press {
+  from { transform: translate(-50%, -50%) scale(0.35); opacity: 0.3; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+// The dot was left in the middle: the finger moves it, nothing scrolls by itself.
+.timeline.free { touch-action: none; }
 
 // Background of each month: the page colour, and every other month a slightly darker grey.
 .tl-month {
@@ -75,8 +128,24 @@ $edge: 8px;
   left: 0;
   right: 0;
   pointer-events: none;
+  // Where a month ends, across the whole width.
+  border-bottom: 2px solid rgba(45, 32, 18, 0.32);
 
-  &.shaded { background: var(--lore-band); }
+  // One month lighter and the next darker, only towards the sides: down the middle the light is the same from top to bottom.
+  &:not(.shaded) { background: linear-gradient(90deg, rgba(255, 255, 255, 0.32), transparent 42%, transparent 58%, rgba(255, 255, 255, 0.32)); }
+  &.shaded { background: linear-gradient(90deg, rgba(30, 16, 0, 0.24), transparent 42%, transparent 58%, rgba(30, 16, 0, 0.24)); }
+}
+
+// The month's name, at the left, resting on the change of colour. It is part of the background: cards go over it.
+.tl-month-name {
+  position: absolute;
+  left: 10px;
+  bottom: 3px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #1c1a17;
 }
 
 // Everything inside the timeline; it is moved (transform) while it is pulled and when the mode changes.
@@ -101,6 +170,11 @@ $edge: 8px;
 }
 
 .tl-now {
+  transition: width 0.15s ease, height 0.15s ease;
+
+  // While dragging: letting go here sends the dot to that end.
+  &.ready { width: 28px; height: 28px; }
+
   position: absolute;
   left: 50%;
   width: 18px;
@@ -116,7 +190,7 @@ $edge: 8px;
   position: absolute;
   left: 0;
   right: 0;
-  border-top: 1px dashed #ccc;
+  border-top: 1px dashed var(--lore-line);
 
   span {
     position: absolute;
@@ -185,43 +259,11 @@ $edge: 8px;
 
   ion-icon { font-size: 22px; }
 
-  // Future mode: "today" is at the bottom, so the shortcut back to it sits above the Passat / Futur buttons.
+  // Future mode: "today" is at the bottom, and so is the shortcut back to it.
   &.bottom {
     top: auto;
-    bottom: 64px;
+    bottom: 24px;
   }
-}
-
-// Passat (left of the line) / Futur (right of it), at the bottom between the two round buttons.
-.tl-modes {
-  position: absolute;
-  bottom: 26px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 14px;   // the line shows through the gap
-  z-index: 25;
-}
-
-.tl-mode {
-  min-width: 72px;
-  padding: 6px 12px;
-  border: 1px solid var(--lore-accent);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--lore-accent);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
-  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
-
-  &.on {
-    background: var(--lore-accent);
-    color: #fff;
-  }
-
-  // While pulling: letting go now will switch to this one.
-  &.ready { transform: scale(1.08); background: var(--lore-pop); color: #111; border-color: var(--lore-pop); }
 }
 
 .tl-tick {
@@ -270,50 +312,62 @@ $edge: 8px;
   ion-icon { flex-shrink: 0; font-size: 20px; color: var(--lore-accent); }
 }
 
-// Distance from the line to the near edge of a card: lane 0 is next to the line, lane 1 further out.
-.tl-connector, .tl-card {
-  --reach: #{$connector};
-
-  &.lane1 { --reach: calc(#{$connector} + var(--card-w) + #{$lane-gap}); }
-}
-
 .tl-connector {
   position: absolute;
   left: 50%;
-  width: var(--reach);
+  width: $connector;
   height: 2px;
   background: var(--lore-accent);
   transform: translateY(-50%);
 
-  &.left { left: calc(50% - var(--reach)); }
+  &.left { left: calc(50% - #{$connector}); }
 }
 
 .tl-card {
-  --card-wide: calc(var(--card-w) + #{$lane-gap});   // inner lane: takes the gap that separated the two lanes
   position: absolute;
-  left: calc(50% + var(--reach));
-  width: var(--card-wide);
-  height: calc(var(--card-w) * 0.82);   // 82% of the base width (CARD_HEIGHT_RATIO in the ts), not of the wider card
+  left: calc(50% + #{$connector});
+  width: var(--card-w);
+  // The height follows the zoom (cardHeight in the ts).
   transform: translateY(-50%);
-  background: #fff;
+  background: var(--lore-surface);
   border-radius: 8px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 6px 12px rgba(50, 38, 25, 0.22), 0 1px 3px rgba(50, 38, 25, 0.14);
   overflow: hidden;
   cursor: pointer;
   transition: background 0.6s ease;
-
-  // Outer lane: takes the margin to the screen edge.
-  &.lane1 { --card-wide: calc(var(--card-w) + #{$edge}); }
 
   // Cards partly hidden by the one in front.
   &.behind { background: var(--lore-behind); }
 
   &.left {
     left: auto;
-    right: calc(50% + var(--reach));
+    right: calc(50% + #{$connector});
   }
 
   &:active { transform: translateY(-50%) scale(0.97); }
+}
+
+// A pile of prints under the card, more of them the more photos the event has: only their bottom edge shows, as a thin grey
+// line each, as wide as the card.
+.tl-card {
+  &[data-stack="1"] {
+    box-shadow:
+      0 2px 0 0 var(--lore-bg), 0 3px 0 0 #9a948a,
+      0 6px 12px rgba(50, 38, 25, 0.22), 0 1px 3px rgba(50, 38, 25, 0.14);
+  }
+  &[data-stack="2"] {
+    box-shadow:
+      0 2px 0 0 var(--lore-bg), 0 3px 0 0 #9a948a,
+      0 5px 0 0 var(--lore-bg), 0 6px 0 0 #9a948a,
+      0 6px 12px rgba(50, 38, 25, 0.22), 0 1px 3px rgba(50, 38, 25, 0.14);
+  }
+  &[data-stack="3"] {
+    box-shadow:
+      0 2px 0 0 var(--lore-bg), 0 3px 0 0 #9a948a,
+      0 5px 0 0 var(--lore-bg), 0 6px 0 0 #9a948a,
+      0 8px 0 0 var(--lore-bg), 0 9px 0 0 #9a948a,
+      0 6px 12px rgba(50, 38, 25, 0.22), 0 1px 3px rgba(50, 38, 25, 0.14);
+  }
 }
 
 // One slide per event; the active one fades in over the others.
@@ -346,7 +400,7 @@ $edge: 8px;
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: #ddd;
+    background: var(--lore-line);
     transition: background 0.6s ease;
 
     &.on { background: var(--lore-accent); }
@@ -356,7 +410,7 @@ $edge: 8px;
 .tl-card-text {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 6px 7px;
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -374,8 +428,14 @@ $edge: 8px;
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.36));
+    // Only sideways: dark under the date and the title (next to the line), fading towards the outer side.
+    background: linear-gradient(to right, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.5) 40%, rgba(0, 0, 0, 0.05));
   }
+}
+
+// On the left of the line the text is on the right of the card, so the shade is mirrored.
+.tl-card.left .tl-slide-photo::after {
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.5) 40%, rgba(0, 0, 0, 0.05));
 }
 
 .tl-slide.has-photo .tl-card-text { position: relative; }
@@ -389,8 +449,8 @@ $edge: 8px;
 }
 
 .tl-card-date {
-  font-size: 9px;
-  line-height: 11px;
+  font-size: 10px;
+  line-height: 12px;
   color: #6b6b6b;
   text-transform: uppercase;
   letter-spacing: 0.2px;
@@ -399,10 +459,10 @@ $edge: 8px;
 }
 
 .tl-card-title {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: #111;
-  line-height: 13px;
+  line-height: 16px;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -431,10 +491,10 @@ ion-modal.event-modal {
   --border-radius: 0;
 }
 
-.event-modal-content { --background: #fff; }
+.event-modal-content { --background: var(--lore-surface); }
 
 .modal-card {
-  background: #fff;
+  background: var(--lore-surface);
   padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(32px + env(safe-area-inset-bottom, 0px));
 }
 
@@ -453,7 +513,7 @@ ion-modal.event-modal {
 }
 
 .form-item {
-  --background: #f8f8f8;
+  --background: var(--lore-soft);
   --border-radius: 10px;
   --highlight-color-focused: #111;
   border-radius: 10px;
@@ -466,7 +526,7 @@ ion-modal.event-modal {
 
 .section-label {
   font-size: 13px;
-  color: #666;
+  color: var(--lore-muted);
   margin: 0 0 8px 4px;
 }
 
@@ -479,7 +539,7 @@ ion-modal.event-modal {
 .chip {
   padding: 6px 14px;
   border-radius: 20px;
-  background: #f0f0f0;
+  background: var(--lore-soft);
   color: #555;
   font-size: 13px;
   cursor: pointer;
@@ -517,7 +577,7 @@ ion-modal.event-modal {
   aspect-ratio: 1;
   border-radius: 10px;
   overflow: hidden;
-  background: #eee;
+  background: var(--lore-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -531,8 +591,8 @@ ion-modal.event-modal {
 
   &.add {
     background: var(--lore-bg);
-    border: 2px dashed #ccc;
-    color: #666;
+    border: 2px dashed var(--lore-line);
+    color: var(--lore-muted);
     cursor: pointer;
 
     ion-icon { font-size: 26px; }
@@ -589,8 +649,73 @@ ion-modal.event-modal {
   font-weight: 600;
 }
 
-// Visualization mode: no header, so the content keeps clear of the status bar and the gesture bar.
-.timeline-content.view-mode {
-  --padding-top: var(--ion-safe-area-top, 0px);
-  --padding-bottom: var(--ion-safe-area-bottom, 0px);
+// Search by filters: a window to the right of the filter button, over the new-event button.
+// The backdrop closes it.
+.tl-filter-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 34;
+}
+
+.tl-filter {
+  position: absolute;
+  left: 80px;      // past the filter button (16px + 52px)
+  right: 16px;
+  bottom: 16px;
+  z-index: 35;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--lore-surface);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+
+  button {
+    border: 0;
+    background: var(--lore-bg);
+    color: var(--lore-ink, #111);
+    border-radius: 10px;
+    font-weight: 600;
+
+    &:disabled { opacity: 0.3; }
+  }
+}
+
+.tl-filter-title {
+  margin-bottom: 8px;
+  color: #6b6b6b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tl-filter .tl-filter-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  font-size: 15px;
+
+  ion-icon { font-size: 20px; }
+}
+
+.tl-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 700;
+
+  span { padding: 4px 10px; border-radius: 999px; }
+
+  & + .tl-filter-row { margin-top: 8px; }
+
+  // A month with something in it.
+  span.has-events { background: var(--lore-pop); color: var(--lore-on-pop); }
+}
+
+.tl-filter .tl-filter-arrow {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }

@@ -18,16 +18,28 @@
 - Tapping an event on the timeline opens its **detail page**: date, title, description, "created by", the **total hearts**
   of its photos ([photos](photos.md#hearts)), the song (if any), the photos grid, the participants and the **comments** thread.
   A comment box is pinned at the bottom.
+- On the detail page, as on the timeline, the **future is above and the past below**: **swiping down** goes to the **following
+  event in time** and **swiping up** to the earlier one. A line at the top and another at the bottom name those two events
+  (date and title) and can be tapped. All without going back to the timeline (events of the same day, in the order they were created; plans included; same group only). On a
+  page that scrolls, the swipe has to start at the bottom (up) or at the top (down). Nothing happens at the first or last
+  event, nor while something is being saved. The back button still returns to where you came from.
 - The creator can add or change the song during the 48 hours from the day of the event, never while it is a plan ([music](music.md)).
+
+**Camera button** (the camera icon in the tab bar): opens the phone's camera and comes back to the Timeline with the
+new-event form, today's date and the photo already in it (with the form open, it adds one more). Nothing is published
+until *Create event*. Needs the `IMAGE_CAPTURE` entry in `AndroidManifest.xml` `<queries>`. The photo is not saved to the
+phone's gallery. Code: [tabs.page.ts](../../loreapp-mobile/src/app/tabs/tabs.page.ts),
+[camera-capture.service.ts](../../loreapp-mobile/src/app/services/camera-capture.service.ts).
 
 ## Rules
 
 - Only **members** of the group can create or see its events.
 - The event date is a calendar day (no time), and may be any day, past or future.
+- The form chooses it on a horizontal day strip. Two arrows above it move **one month** back or forward (same day, or the last of a shorter month), within two years each way.
 - **Past or today:** the participants are chosen when creating the event.
 - **Future (a plan, date after today):** the form hides participants and adoptees. The creator is in by default, and each
-  member marks or unmarks **themselves** from the detail page ("M'hi apunte" / "Hi vaig") until the **day of the event,
-  that day included** (`PUT /events/{id}/attendance`; also open for events dated today). From the next day the
+  member marks or unmarks **themselves** from the detail page ("M'hi apunte" / "Hi vaig") only **while it is a plan**
+  (`PUT /events/{id}/attendance`). **From the day of the event on** (today included) the
   participants are fixed, so a plan that happened is an ordinary event with the people who said they were going. A plan
   cannot have adoptees: it may not happen, so it gives no masterclass points (the server refuses them).
 - Plans do not count in the [Wrapped](wrapped.md) until their day has come (it only reads events up to today).
@@ -38,6 +50,8 @@
   half an event behind.
 - Comments on the event itself are kept separate from comments on a single photo: the event thread only lists comments
   with no photo ([photos](photos.md#comments-on-photos)).
+- A comment (of the event or of a photo) can be deleted by **its author or the group admin**, after a confirmation. The server
+  checks it and tells the app with `canDelete` ([CommentService](../../loreapp/src/main/java/com/loreapp/loreapp/service/CommentService.java)).
 - Comment text may not be blank. All names shown (creator, commenters) go through the nickname system
   ([nicknames](nicknames.md)).
 
@@ -77,5 +91,5 @@ Tables `events`, `event_participants`, `event_adoptees`, `comments`
 - **Events cannot be edited or deleted**, and participants cannot be changed after creation.
 - **No pagination**: the whole timeline of a group is returned at once. Fine for hundreds of events, not for tens of
   thousands.
-- Event comments cannot be edited or deleted.
+- Event comments cannot be edited.
 - The comments of an event and of its photos are loaded one request at a time; there is no live update.

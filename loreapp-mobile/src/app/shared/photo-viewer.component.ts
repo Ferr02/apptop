@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 
 /**
- * A picture shown whole on the full screen (over the header and the tab bar); a tap anywhere closes it.
+ * A picture shown whole on the full screen (over the header and the tab bar); a tap anywhere closes it, except while it
+ * is enlarged by pinching it.
  * With {@code canChange} it also offers a button to choose another picture (even when there is none yet):
  * the chosen file comes out through {@code photoChosen} and the owner uploads it.
  */
@@ -10,18 +11,19 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
   template: `
     <ion-modal class="photo-modal" [isOpen]="open && (!!src || canChange)" (didDismiss)="closed.emit()">
       <ng-template>
-        <div class="photo-viewer" (click)="closed.emit()">
+        <div class="photo-viewer" appPinchZoom #zoom="appPinchZoom" (click)="zoom.claimed || closed.emit()">
+          <div class="photo-backdrop" aria-hidden="true" *ngIf="src" [style.background-image]="'url(&quot;' + src + '&quot;)'"></div>
           <img *ngIf="src" [src]="src" [alt]="alt">
-          <div class="photo-viewer-empty" *ngIf="!src">Encara no hi ha cap foto</div>
+          <div class="photo-viewer-empty" *ngIf="!src">{{ 'photoViewer.empty' | transloco }}</div>
           <ion-spinner *ngIf="busy" name="crescent" class="photo-viewer-spinner"></ion-spinner>
-          <button class="photo-viewer-close" aria-label="Tancar">
+          <button class="photo-viewer-close" [attr.aria-label]="'common.close' | transloco" (click)="$event.stopPropagation(); closed.emit()">
             <ion-icon name="close-outline"></ion-icon>
           </button>
           <div class="photo-viewer-bar" *ngIf="canChange" (click)="$event.stopPropagation()">
             <div class="photo-viewer-error" *ngIf="error">{{ error }}</div>
             <label class="photo-viewer-change" [class.disabled]="busy">
               <ion-icon name="camera-outline"></ion-icon>
-              {{ src ? 'Canviar la foto' : 'Afegir una foto' }}
+              {{ (src ? 'photoViewer.change' : 'photoViewer.add') | transloco }}
               <input type="file" accept="image/*" [disabled]="busy" (change)="photoChosen.emit($event)">
             </label>
           </div>
@@ -45,8 +47,9 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
       align-items: center;
       justify-content: center;
     }
-    .photo-viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .photo-viewer img { position: relative; max-width: 100%; max-height: 100%; object-fit: contain; }
     .photo-viewer-close {
+      z-index: 1;
       position: absolute;
       top: calc(env(safe-area-inset-top, 0px) + 12px);
       right: 12px;
@@ -65,6 +68,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
     .photo-viewer-empty { color: #888; font-size: 15px; }
     .photo-viewer-spinner { position: absolute; color: #fff; }
     .photo-viewer-bar {
+      z-index: 1;
       position: absolute;
       left: 0;
       right: 0;

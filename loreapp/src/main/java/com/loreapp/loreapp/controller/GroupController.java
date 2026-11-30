@@ -62,6 +62,15 @@ public class GroupController {
         return ResponseEntity.ok(groupService.setPhoto(userDetails.getUsername(), id, file));
     }
 
+    /** The user leaves the group (their own membership only). */
+    @DeleteMapping("/{id}/members/me")
+    public ResponseEntity<Void> leave(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @PathVariable Long id) {
+        groupService.leave(userDetails.getUsername(), id);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/{id}/invite")
     public ResponseEntity<Void> inviteMember(
             @AuthenticationPrincipal UserDetails userDetails,

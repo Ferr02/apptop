@@ -3,24 +3,31 @@
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/tabs/tab1"></ion-back-button>
     </ion-buttons>
+    <ion-title class="event-title"><span>{{ event?.title }}</span></ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="event-content">
+<ion-content class="event-content" [class.switching]="switching"
+             (touchstart)="onPageSwipeStart($event)" (touchend)="onPageSwipeEnd($event)">
 
-  <div *ngIf="event" class="event-container">
+  <div #container *ngIf="event" class="event-container">
+    <!-- Els events veïns, com a la línia temporal: el futur a dalt i el passat a baix -->
+    <button type="button" class="neighbour newer" *ngIf="newerEvent as n" (click)="goToNeighbour(1)">
+      <ion-icon name="chevron-up-outline"></ion-icon>
+      <span>{{ shortDate(n.eventDate) }} · {{ n.title }}</span>
+    </button>
+
     <div class="event-header-card">
       <div class="event-date">{{ formatDate(event.eventDate) }}</div>
-      <h1 class="event-title">{{ event.title }}</h1>
       <p class="event-desc" *ngIf="event.description">{{ event.description }}</p>
       <div class="event-creator">
         <ion-icon name="person-circle-outline"></ion-icon>
-        Creat per {{ event.createdByUsername }}
+        {{ 'event.createdBy' | transloco:{ name: event.createdByUsername } }}
       </div>
       <!-- Cors de totes les fotos de l'event, de tots els membres -->
       <div class="event-hearts">
         <ion-icon name="heart"></ion-icon>
-        <b>{{ event.totalHearts || 0 }}</b> {{ event.totalHearts === 1 ? 'cor' : 'cors' }} en total
+        <b>{{ event.totalHearts || 0 }}</b> {{ 'event.hearts' | transloco:{ count: event.totalHearts || 0 } }}
       </div>
       <!-- Cançó de l'event: només s'avisa si n'hi ha -->
       <div class="event-music" *ngIf="event.music">
@@ -29,12 +36,12 @@
       </div>
       <button type="button" class="music-add-btn" *ngIf="event.canSetMusic" (click)="openMusicPicker()">
         <ion-icon name="musical-notes-outline"></ion-icon>
-        {{ event.music ? 'Canviar la cançó' : 'Afegir una cançó' }}
+        {{ (event.music ? 'event.changeSong' : 'event.addSong') | transloco }}
       </button>
     </div>
 
     <div class="photos-card">
-      <div class="card-label">Fotos <span class="photo-count">{{ media.length }}/{{ maxPhotos }}</span></div>
+      <div class="card-label">{{ 'event.photos' | transloco }} <span class="photo-count">{{ media.length }}/{{ maxPhotos }}</span></div>
 
       <div class="photo-grid">
         <button class="photo-tile" *ngFor="let m of media; let i = index" (click)="openViewer(i)">
@@ -43,6 +50,7 @@
           <span class="tile-hearts" *ngIf="m.totalHearts > 0 || m.myHearts > 0" [class.mine]="m.myHearts > 0">
             <ion-icon [name]="m.myHearts > 0 ? 'heart' : 'heart-outline'"></ion-icon>{{ m.totalHearts }}
           </span>
+          <span class="tile-group" *ngIf="m.groupPhoto"><ion-icon name="people"></ion-icon> {{ 'event.groupTag' | transloco }}</span>
           <span class="tile-comments" *ngIf="m.commentCount > 0">
             <ion-icon name="chatbubble"></ion-icon>{{ m.commentCount }}
           </span>
@@ -54,7 +62,7 @@
 
         <label class="photo-tile add-tile" *ngIf="!uploading && media.length < maxPhotos">
           <ion-icon name="add"></ion-icon>
-          <span>Afegir</span>
+          <span>{{ 'common.add' | transloco }}</span>
           <input type="file" accept="image/*" multiple (change)="onFilesSelected($event)" hidden>
         </label>
       </div>
@@ -62,27 +70,16 @@
       <div class="photo-error" *ngIf="uploadError">{{ uploadError }}</div>
     </div>
 
-    <!-- Només l'admin, i només si el servidor té les eines de prova actives: envia els avisos del pla ara mateix -->
-    <div class="participants-card test-card" *ngIf="event.canTestReminders">
-      <div class="card-label">Provar avisos <span class="masterclass-note">admin</span></div>
-      <div class="test-buttons">
-        <button type="button" class="test-btn" [disabled]="testing" (click)="testReminders('first')">Primer</button>
-        <button type="button" class="test-btn" [disabled]="testing" (click)="testReminders('second')">Segon</button>
-        <button type="button" class="test-btn" [disabled]="testing" (click)="testReminders('both')">Tots dos</button>
-      </div>
-      <div class="test-result" *ngIf="testResult">{{ testResult }}</div>
-    </div>
-
     <div class="participants-card" *ngIf="event.participants?.length > 0 || event.attendanceOpen">
-      <div class="card-label">Participants <span class="masterclass-note" *ngIf="event.future">{{ event.participants.length }} hi van</span></div>
+      <div class="card-label">{{ 'create.participants' | transloco }} <span class="masterclass-note" *ngIf="event.future">{{ 'event.goingCount' | transloco:{ count: event.participants.length } }}</span></div>
       <!-- Fins al dia de l'event, cadascú s'apunta o es desapunta ell mateix -->
       <button type="button" class="attend-btn" *ngIf="event.attendanceOpen" [class.going]="imGoing"
               [disabled]="savingAttendance" (click)="toggleAttendance()">
         <ion-icon [name]="imGoing ? 'checkmark-circle' : 'add-circle-outline'"></ion-icon>
-        {{ imGoing ? 'Hi vaig · desapuntar-me' : 'M\'hi apunte' }}
+        {{ (imGoing ? 'event.leaveAttendance' : 'event.join') | transloco }}
       </button>
       <div class="attend-error" *ngIf="attendanceError">{{ attendanceError }}</div>
-      <div class="no-participants" *ngIf="event.participants.length === 0">Encara no s'hi ha apuntat ningú.</div>
+      <div class="no-participants" *ngIf="event.participants.length === 0">{{ 'event.nobody' | transloco }}</div>
       <div class="participant-list">
         <div class="participant-chip" *ngFor="let p of event.participants">
           <app-avatar [name]="p.username" [photo]="p.photoUrl" [size]="28"></app-avatar>
@@ -91,8 +88,8 @@
       </div>
     </div>
 
-    <div class="participants-card" *ngIf="event.adoptees?.length > 0">
-      <div class="card-label">Adoptats <span class="masterclass-note">Masterclass +3</span></div>
+    <div class="participants-card" *ngIf="features.adoptees && event.adoptees?.length > 0">
+      <div class="card-label">{{ 'groups.adoptees' | transloco }} <span class="masterclass-note">{{ 'event.masterclass' | transloco }}</span></div>
       <div class="participant-list">
         <div class="participant-chip" *ngFor="let a of event.adoptees">
           <app-avatar [name]="a.name" [photo]="a.photoUrl" [size]="28"></app-avatar>
@@ -102,10 +99,10 @@
     </div>
 
     <div class="comments-section">
-      <div class="card-label">Comentaris</div>
+      <div class="card-label">{{ 'event.comments' | transloco }}</div>
 
       <div *ngIf="comments.length === 0" class="no-comments">
-        Sigues el primer a comentar!
+        {{ 'event.firstComment' | transloco }}
       </div>
 
       <div class="comment-card" *ngFor="let c of comments">
@@ -115,10 +112,20 @@
             <div class="comment-username">{{ c.username }}</div>
             <div class="comment-time">{{ formatTime(c.createdAt) }}</div>
           </div>
+          <button type="button" class="comment-delete" *ngIf="c.canDelete" (click)="confirmDeleteComment(c)"
+                  [attr.aria-label]="'event.deleteComment' | transloco">
+            <ion-icon name="trash-outline"></ion-icon>
+          </button>
         </div>
         <div class="comment-content">{{ c.content }}</div>
       </div>
+      <div class="photo-error" *ngIf="commentError">{{ commentError }}</div>
     </div>
+
+    <button type="button" class="neighbour older" *ngIf="olderEvent as o" (click)="goToNeighbour(-1)">
+      <span>{{ shortDate(o.eventDate) }} · {{ o.title }}</span>
+      <ion-icon name="chevron-down-outline"></ion-icon>
+    </button>
   </div>
 
 </ion-content>
@@ -128,7 +135,7 @@
     <div class="comment-input-row">
       <ion-input
         [(ngModel)]="newComment"
-        placeholder="Escriu un comentari..."
+        [placeholder]="'event.commentPlaceholder' | transloco"
         class="comment-input"
         (keyup.enter)="addComment()">
       </ion-input>
@@ -143,15 +150,15 @@
 <div class="music-overlay" *ngIf="showMusicPicker" (click)="showMusicPicker = false">
   <div class="music-sheet" (click)="$event.stopPropagation()">
     <div class="music-sheet-head">
-      <h2>Cançó de l'event</h2>
-      <button type="button" class="music-close" (click)="showMusicPicker = false" aria-label="Tancar">
+      <h2>{{ 'event.songTitle' | transloco }}</h2>
+      <button type="button" class="music-close" (click)="showMusicPicker = false" [attr.aria-label]="'common.close' | transloco">
         <ion-icon name="close-outline"></ion-icon>
       </button>
     </div>
     <app-music-picker [selected]="pendingSong" [removable]="false" (selectedChange)="onMusicChosen($event)"></app-music-picker>
-    <p class="music-status" *ngIf="savingMusic">Guardant...</p>
+    <p class="music-status" *ngIf="savingMusic">{{ 'event.saving' | transloco }}</p>
     <p class="music-status error" *ngIf="musicError">{{ musicError }}</p>
-    <p class="music-hint">Sona en veure les fotos. Només es pot triar o canviar durant les 48 hores des del dia de l'event.</p>
+    <p class="music-hint">{{ 'event.songHint' | transloco }}</p>
   </div>
 </div>
 
@@ -164,8 +171,12 @@
     <span class="viewer-counter">{{ viewerIndex! + 1 }} / {{ media.length }}</span>
     <span class="viewer-side end">
       <button class="viewer-btn" *ngIf="event?.music" (click)="toggleMute()"
-              [attr.aria-label]="musicMuted ? 'Activar la música' : 'Silenciar la música'">
+              [attr.aria-label]="(musicMuted ? 'common.unmuteMusic' : 'common.muteMusic') | transloco">
         <ion-icon [name]="musicMuted ? 'volume-mute-outline' : 'volume-high-outline'"></ion-icon>
+      </button>
+      <button class="viewer-btn" *ngIf="current.canDelete" [disabled]="savingGroupPhoto" (click)="toggleGroupPhoto()"
+              [attr.aria-label]="(current.groupPhoto ? 'event.unmarkGroupPhoto' : 'event.markGroupPhoto') | transloco">
+        <ion-icon [name]="current.groupPhoto ? 'people' : 'people-outline'"></ion-icon>
       </button>
       <button class="viewer-btn" *ngIf="current.canDelete" (click)="confirmDelete()">
         <ion-icon name="trash-outline"></ion-icon>
@@ -173,46 +184,49 @@
     </span>
   </div>
 
-  <div class="viewer-image" (touchstart)="onSwipeStart($event)" (touchend)="onSwipeEnd($event)">
+  <div class="viewer-image" appPinchZoom #zoom="appPinchZoom"
+       (touchstart)="onSwipeStart($event)" (touchend)="zoom.claimed || onSwipeEnd($event)">
     <button class="viewer-nav prev" *ngIf="viewerIndex! > 0" (click)="step(-1)">
       <ion-icon name="chevron-back"></ion-icon>
     </button>
+    <div class="photo-backdrop" aria-hidden="true" [style.background-image]="'url(&quot;' + current.fullUrl + '&quot;)'"></div>
     <img [src]="current.fullUrl" alt="">
+    <div class="viewer-group-badge" *ngIf="current.groupPhoto"><ion-icon name="people"></ion-icon> {{ 'event.groupPhotoBadge' | transloco }}</div>
     <button class="viewer-nav next" *ngIf="viewerIndex! < media.length - 1" (click)="step(1)">
       <ion-icon name="chevron-forward"></ion-icon>
     </button>
   </div>
 
   <div class="viewer-panel">
-    <div class="viewer-meta">Pujada per {{ current.uploadedBy }}</div>
-
-    <!-- Els meus cors (1 o 2) i el total entre tots -->
+    <!-- El meu cor (s'ompli tapejant) i el total entre tots -->
     <div class="viewer-hearts">
-      <div class="heart-buttons" role="group" aria-label="Els teus cors">
-        <button type="button" class="heart-btn" [class.on]="current.myHearts >= 1" [disabled]="savingHeart"
-                (click)="setHearts(1)" aria-label="Posar un cor">
-          <ion-icon [name]="current.myHearts >= 1 ? 'heart' : 'heart-outline'"></ion-icon>
-        </button>
-        <button type="button" class="heart-btn" [class.on]="current.myHearts >= 2" [disabled]="savingHeart"
-                (click)="setHearts(2)" aria-label="Posar dos cors">
-          <ion-icon [name]="current.myHearts >= 2 ? 'heart' : 'heart-outline'"></ion-icon>
-        </button>
-      </div>
+      <app-heart-fill [mediaId]="current.id" [level]="current.myHearts" (levelChange)="setHearts($event)"></app-heart-fill>
       <div class="heart-numbers">
-        <span>Els teus: <b>{{ current.myHearts }}</b></span>
-        <span>Total: <b>{{ current.totalHearts }}</b></span>
+        <span>{{ 'event.total' | transloco }} <b>{{ current.totalHearts }}</b></span>
       </div>
+      <div class="viewer-meta">{{ 'event.uploadedBy' | transloco:{ name: current.uploadedBy } }}</div>
     </div>
-    <div class="viewer-comments">
-      <div class="viewer-empty" *ngIf="viewerComments.length === 0">Cap comentari encara</div>
+
+    <!-- Els comentaris queden plegats fins que es demanen -->
+    <button type="button" class="viewer-comments-toggle" [attr.aria-expanded]="showComments" (click)="showComments = !showComments">
+      <ion-icon name="chatbubble-outline"></ion-icon>
+      <span>{{ 'event.commentToggle' | transloco:{ count: viewerComments.length } }}</span>
+      <ion-icon [name]="showComments ? 'chevron-down-outline' : 'chevron-up-outline'"></ion-icon>
+    </button>
+    <div class="viewer-comments" *ngIf="showComments && viewerComments.length">
       <div class="viewer-comment" *ngFor="let c of viewerComments">
         <app-avatar class="viewer-comment-avatar" [name]="c.username" [photo]="c.userPhotoUrl" [size]="22"></app-avatar>
         <strong>{{ c.username }}</strong> {{ c.content }}
+        <button type="button" class="comment-delete inline" *ngIf="c.canDelete" (click)="confirmDeleteComment(c)"
+                [attr.aria-label]="'event.deleteComment' | transloco">
+          <ion-icon name="trash-outline"></ion-icon>
+        </button>
       </div>
     </div>
-    <div class="viewer-input-row">
+    <div class="photo-error" *ngIf="showComments && commentError">{{ commentError }}</div>
+    <div class="viewer-input-row" *ngIf="showComments">
       <input class="viewer-input" [(ngModel)]="viewerComment"
-             placeholder="Comenta aquesta foto..." (keyup.enter)="addViewerComment()">
+             [placeholder]="'event.photoCommentPlaceholder' | transloco" (keyup.enter)="addViewerComment()">
       <button class="viewer-send" (click)="addViewerComment()" [disabled]="!viewerComment.trim()">
         <ion-icon name="send-outline"></ion-icon>
       </button>

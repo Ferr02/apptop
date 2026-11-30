@@ -42,6 +42,7 @@ public class EventService {
     @Autowired private DisplayNameService displayNames;
     @Autowired private MusicService musicService;
     @Autowired private PlanReminderService planReminders;
+    @Autowired private CommentService commentService;
 
     /**
      * How long the song can be set or changed once the event is no longer a plan: from the day of the event (or from when it
@@ -53,7 +54,7 @@ public class EventService {
     @Transactional
     public EventResponse createEvent(String creatorEmail, Long groupId, CreateEventRequest request) {
         if (!groupService.isMember(creatorEmail, groupId)) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         User creator = userService.getByEmail(creatorEmail);
         LoreGroup group = groupService.getGroupEntity(groupId);
@@ -70,7 +71,7 @@ public class EventService {
             event.setParticipants(new ArrayList<>(List.of(creator)));
             // A plan may not happen, so it cannot give adoptees their masterclass points.
             if (request.adopteeIds() != null && !request.adopteeIds().isEmpty()) {
-                throw new RuntimeException("Un event futur no pot tindre adoptats");
+                throw new ApiException("event.planNoAdoptees");
             }
         } else if (request.participantIds() != null && !request.participantIds().isEmpty()) {
             List<User> participants = userRepository.findAllById(request.participantIds());
@@ -82,9 +83,9 @@ public class EventService {
         if (request.adopteeIds() != null && !event.isFuture()) {
             for (Long id : new LinkedHashSet<>(request.adopteeIds())) {
                 Adoptee adoptee = adopteeRepository.findById(id)
-                    .orElseThrow(() -> new RuntimeException("Adoptat no trobat"));
+                    .orElseThrow(() -> new ApiException("adoptee.notFound"));
                 if (!adoptee.getGroup().getId().equals(group.getId())) {
-                    throw new RuntimeException("Aquest adoptat no és d'aquest grup");
+                    throw new ApiException("adoptee.otherGroup");
                 }
                 adoptees.add(adoptee);
             }
@@ -93,7 +94,7 @@ public class EventService {
 
         // A plan has no song yet: it can be chosen once its day has come (see withinMusicWindow).
         if (event.isFuture() && request.musicTrackId() != null) {
-            throw new RuntimeException("Un event futur encara no pot tindre música: es pot triar quan arribe el dia");
+            throw new ApiException("event.planNoMusic");
         }
         // Look the song up before anything is saved: if the music service fails, no event is left half made.
         if (request.musicTrackId() != null) applyMusic(event, musicService.lookup(request.musicTrackId()));
@@ -114,7 +115,7 @@ public class EventService {
 
     public List<EventResponse> getGroupTimeline(String email, Long groupId) {
         if (!groupService.isMember(email, groupId)) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         LoreGroup group = groupService.getGroupEntity(groupId);
         List<Event> events = eventRepository.findByGroupOrderByEventDateAsc(group);
@@ -139,14 +140,13 @@ public class EventService {
         Event event = eventAsMember(email, eventId);
         User viewer = userService.getByEmail(email);
         if (event.getCreatedBy() == null || !event.getCreatedBy().getId().equals(viewer.getId())) {
-            throw new RuntimeException("Només qui ha creat l'event hi pot posar música");
+            throw new ApiException("event.musicOnlyCreator");
         }
         if (event.isFuture()) {
-            throw new RuntimeException("Encara és un pla: la música es pot triar quan arribe el dia de l'event");
+            throw new ApiException("event.stillPlan");
         }
         if (!withinMusicWindow(event)) {
-            throw new RuntimeException("Han passat més de " + MUSIC_WINDOW_HOURS
-                + " hores des del dia de l'event: la música ja no es pot canviar");
+            throw new ApiException("event.musicWindowClosed", MUSIC_WINDOW_HOURS);
         }
         applyMusic(event, musicService.lookup(trackId));
         eventRepository.save(event);
@@ -155,14 +155,14 @@ public class EventService {
     }
 
     /**
-     * The viewer marks ({@code going}) or unmarks themselves as a participant. Only until the day of the event, that day
-     * included; after that the participants stay as they are.
+     * The viewer marks ({@code going}) or unmarks themselves as a participant. Only while the event is a plan (after today);
+     * from the day of the event on, the participants stay as they are.
      */
     @Transactional
     public EventResponse setAttendance(String email, Long eventId, boolean going) {
         Event event = eventAsMember(email, eventId);
         if (!event.isAttendanceOpen()) {
-            throw new RuntimeException("Aquest event ja ha passat: ja no t'hi pots apuntar ni desapuntar");
+            throw new ApiException("event.attendanceClosed");
         }
         User viewer = userService.getByEmail(email);
         boolean in = event.getParticipants().stream().anyMatch(u -> u.getId().equals(viewer.getId()));
@@ -200,21 +200,20 @@ public class EventService {
         comment.setContent(request.content());
         commentRepository.save(comment);
 
-        return CommentResponse.from(comment, storage, displayNames.names(event.getGroup()));
+        return commentService.toResponse(comment, event.getGroup(), user);
     }
 
     public List<CommentResponse> getComments(String email, Long eventId) {
         Event event = eventAsMember(email, eventId);
-        Map<Long, String> names = displayNames.names(event.getGroup());
-        return commentRepository.findByEventAndMediaIsNullOrderByCreatedAtAsc(event)
-            .stream().map(c -> CommentResponse.from(c, storage, names)).toList();
+        return commentService.toResponses(commentRepository.findByEventAndMediaIsNullOrderByCreatedAtAsc(event),
+            event.getGroup(), userService.getByEmail(email));
     }
 
     private Event eventAsMember(String email, Long eventId) {
         Event event = eventRepository.findById(eventId)
-            .orElseThrow(() -> new RuntimeException("Event no trobat"));
+            .orElseThrow(() -> new ApiException("event.notFound"));
         if (!groupService.isMember(email, event.getGroup().getId())) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         return event;
     }

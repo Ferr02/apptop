@@ -1,3 +1,4 @@
+import { FEATURES } from '../features';
 import { Injectable } from '@angular/core';
 import { GroupService } from './group.service';
 
@@ -36,7 +37,7 @@ export class VoteNoticeService {
       next: (votes) => { this.nicknameVotes = votes.map(v => ({ ...v, kind: 'nickname' })); this.rebuild(); },
       error: () => { /* offline or session over: keep what we had, the interceptor handles the session */ }
     });
-    this.groupService.getMyPendingAdopteeVotes().subscribe({
+    if (FEATURES.adoptees) this.groupService.getMyPendingAdopteeVotes().subscribe({
       next: (votes) => { this.adopteeVotes = votes.map(v => ({ ...v, kind: 'adoptee' })); this.rebuild(); },
       error: () => { }
     });

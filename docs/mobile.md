@@ -83,6 +83,8 @@ See [decision 0009](decisions/0009-ionic-capacitor-zoneless.md).
 
 - [AvatarComponent](../loreapp-mobile/src/app/shared/avatar.component.ts): a photo or an initial on the accent black; `size`,
   `shape` (`circle`/`rounded`), `zoom` (magnifies the picture inside its box).
+- `appPinchZoom` (directive): pinch to enlarge the picture of a full-screen viewer; used by the event photos and by
+  `app-photo-viewer` (profile, group, member and adoptee pictures).
 - [PhotoViewerComponent](../loreapp-mobile/src/app/shared/photo-viewer.component.ts): full-screen image viewer.
 - [MusicPickerComponent](../loreapp-mobile/src/app/shared/music-picker.component.ts): song search and choice.
 

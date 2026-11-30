@@ -15,7 +15,8 @@ small, and where each kind of code has one obvious home.
    repositories only query.
 2. **DTOs are Java records** (`dto/request`, `dto/response`). Entities never leave the service layer.
 3. **Permissions are checked inside each service method** (member of the group, admin, owner), not with annotations.
-4. **Rule violations are `RuntimeException`s with a Catalan message**, turned into HTTP 400 + `{message}` by one global handler.
+4. **Rule violations are `RuntimeException`s** (since 2026-11-30 `ApiException`, with a message code: see
+   [languages](../features/languages.md)), turned into HTTP 400 + `{message}` by one global handler.
 5. Field injection with `@Autowired`.
 
 ## Alternatives considered

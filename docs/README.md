@@ -40,7 +40,7 @@ A feature document links to the decisions that shaped it, and each decision link
 
 ## Writing conventions
 
-- Language: English (the user-facing texts of the app are in Catalan; the documentation and code comments are not).
+- Language: English. The app is in English and Valencian ([languages](features/languages.md)).
 - Links to code are **relative links to files**, never to line numbers (lines move; files move far less).
 - Do not paste code into the documents; link to it. Short snippets only when they explain a rule.
 - Every feature document follows [features/_template.md](features/_template.md); every decision follows

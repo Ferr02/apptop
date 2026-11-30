@@ -7,16 +7,22 @@ import com.loreapp.loreapp.dto.response.MemberResponse;
 import com.loreapp.loreapp.entity.GroupMember;
 import com.loreapp.loreapp.entity.LoreGroup;
 import com.loreapp.loreapp.entity.User;
+import com.loreapp.loreapp.entity.Event;
+import com.loreapp.loreapp.repository.EventRepository;
 import com.loreapp.loreapp.repository.GroupMemberRepository;
 import com.loreapp.loreapp.repository.GroupRepository;
 import com.loreapp.loreapp.repository.JoinRequestRepository;
 import com.loreapp.loreapp.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -28,6 +34,7 @@ public class GroupService {
     @Autowired private GroupMemberRepository groupMemberRepository;
     @Autowired private UserRepository userRepository;
     @Autowired private JoinRequestRepository joinRequestRepository;
+    @Autowired private EventRepository eventRepository;
     @Autowired private UserService userService;
     @Autowired private MediaStorage storage;
     @Autowired private DisplayNameService displayNames;
@@ -74,7 +81,7 @@ public class GroupService {
     public GroupResponse getGroup(String email, Long groupId) {
         LoreGroup group = getGroupEntity(groupId);
         if (!isMember(email, groupId)) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         return toResponse(group);
     }
@@ -84,13 +91,13 @@ public class GroupService {
         LoreGroup group = getGroupEntity(groupId);
 
         groupMemberRepository.findByGroupAndUser(group, requester)
-            .orElseThrow(() -> new RuntimeException("No ets membre d'aquest grup"));
+            .orElseThrow(() -> new ApiException("group.notMember"));
 
         User invitee = userRepository.findByUsername(usernameToInvite == null ? "" : usernameToInvite.trim())
-            .orElseThrow(() -> new RuntimeException("Usuari no trobat"));
+            .orElseThrow(() -> new ApiException("user.notFound"));
 
         if (groupMemberRepository.existsByGroupAndUser(group, invitee)) {
-            throw new RuntimeException("L'usuari ja és membre del grup");
+            throw new ApiException("group.alreadyMemberOther");
         }
 
         GroupMember newMember = new GroupMember();
@@ -100,11 +107,49 @@ public class GroupService {
         groupMemberRepository.save(newMember);
     }
 
+    /**
+     * The user leaves the group. What they did stays (events, photos, comments, messages); they lose access, stop being a
+     * participant of the plans that have not happened yet, and would have to ask to join again. If they were the only
+     * administrator and other members remain, the member who has been in the group the longest becomes the administrator,
+     * so the group is never left without one.
+     */
+    @Transactional
+    public void leave(String email, Long groupId) {
+        User user = userService.getByEmail(email);
+        LoreGroup group = getGroupEntity(groupId);
+        GroupMember me = groupMemberRepository.findByGroupAndUser(group, user)
+            .orElseThrow(() -> new ApiException("group.notMember"));
+
+        successor(groupMemberRepository.findByGroup(group), me).ifPresent(next -> {
+            next.setRole("ADMIN");
+            groupMemberRepository.save(next);
+        });
+
+        // A plan is a promise to go: someone who is no longer in the group is not going.
+        for (Event event : eventRepository.findByGroupAndEventDateGreaterThanEqual(group, LocalDate.now())) {
+            if (event.getParticipants().removeIf(p -> p.getId().equals(user.getId()))) eventRepository.save(event);
+        }
+        groupMemberRepository.delete(me);
+    }
+
+    /**
+     * Who becomes the administrator when {@code leaving} goes: nobody if they are not an administrator, if another
+     * administrator remains, or if they are the last member; otherwise the member who joined first.
+     */
+    static Optional<GroupMember> successor(List<GroupMember> members, GroupMember leaving) {
+        if (!"ADMIN".equals(leaving.getRole())) return Optional.empty();
+        List<GroupMember> others = members.stream().filter(m -> !m.getId().equals(leaving.getId())).toList();
+        if (others.isEmpty() || others.stream().anyMatch(m -> "ADMIN".equals(m.getRole()))) return Optional.empty();
+        return others.stream().min(Comparator
+            .comparing(GroupMember::getJoinedAt, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(GroupMember::getId));
+    }
+
     /** Only the members of a group can see who else is in it. */
     public List<MemberResponse> getMembers(String requesterEmail, Long groupId) {
         LoreGroup group = getGroupEntity(groupId);
         if (!isMember(requesterEmail, groupId)) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         Map<Long, String> names = displayNames.names(group);
         return groupMemberRepository.findByGroup(group).stream()
@@ -118,14 +163,14 @@ public class GroupService {
         User user = userService.getByEmail(email);
         LoreGroup group = getGroupEntity(groupId);
         if (!groupMemberRepository.existsByGroupAndUser(group, user)) {
-            throw new RuntimeException("Només els membres del grup poden canviar la foto");
+            throw new ApiException("group.photoMembersOnly");
         }
 
         byte[] jpeg;
         try {
             jpeg = ImageNormalizer.toCleanJpeg(file.getBytes());
         } catch (IOException e) {
-            throw new RuntimeException("No s'ha pogut llegir el fitxer");
+            throw new ApiException("file.unreadable");
         }
 
         String oldPublicId = group.getPhotoPublicId();
@@ -147,7 +192,7 @@ public class GroupService {
 
     public LoreGroup getGroupEntity(Long groupId) {
         return groupRepository.findById(groupId)
-            .orElseThrow(() -> new RuntimeException("Grup no trobat"));
+            .orElseThrow(() -> new ApiException("group.notFound"));
     }
 
     public boolean isMember(String email, Long groupId) {

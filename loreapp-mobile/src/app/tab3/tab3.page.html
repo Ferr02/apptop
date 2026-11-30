@@ -3,10 +3,10 @@
     <ion-buttons slot="start" *ngIf="fromGroup">
       <ion-back-button defaultHref="/tabs/group"></ion-back-button>
     </ion-buttons>
-    <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">Perfil</span></ion-title>
+    <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">{{ 'tabs.profile' | transloco }}</span></ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="logout()" fill="clear" aria-label="Tancar sessió">
-        <ion-icon name="log-out-outline"></ion-icon>
+      <ion-button routerLink="/tabs/settings" fill="clear" [attr.aria-label]="'profile.advanced' | transloco">
+        <ion-icon name="settings-outline" slot="icon-only"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -17,7 +17,7 @@
   <div *ngIf="profile" class="profile-container">
     <div class="avatar-wrap">
       <div class="avatar-photo zoomable" (click)="viewingPhoto = true">
-        <app-avatar [name]="profile.username" [photo]="profile.photoUrl" [size]="130" shape="rounded"></app-avatar>
+        <app-avatar [name]="profile.username" [photo]="profile.photoUrl" [size]="130"></app-avatar>
         <ion-spinner *ngIf="uploadingPhoto" name="crescent" class="avatar-spinner"></ion-spinner>
       </div>
     </div>
@@ -28,31 +28,30 @@
     <p class="email">{{ profile.email }}</p>
 
     <div class="votes-section" *ngIf="voteNotice.pending.length">
-      <div class="nicknames-label">Votacions pendents</div>
+      <div class="nicknames-label">{{ 'profile.pendingVotes' | transloco }}</div>
       <div class="vote-item" *ngFor="let v of voteNotice.pending">
         <!-- Adopció: foto, nom, descripció i qui ho proposa -->
         <div class="vote-adoptee" *ngIf="v.kind === 'adoptee'">
           <app-avatar [name]="v.name" [photo]="v.photoUrl" [size]="52" shape="rounded"></app-avatar>
           <div class="vote-adoptee-info">
             <p class="vote-text">
-              <strong>{{ v.proposedByName }}</strong> proposa adoptar <strong>{{ v.name }}</strong>
+              {{ 'profile.proposesAdopting' | transloco:{ name: v.proposedByName, adoptee: v.name } }}
             </p>
             <p class="vote-adoptee-desc" *ngIf="v.description">{{ v.description }}</p>
           </div>
         </div>
         <!-- Malnom -->
         <p class="vote-text" *ngIf="v.kind !== 'adoptee'">
-          <strong>{{ v.proposedByName }}</strong> ha iniciat posar a <strong>{{ v.targetName }}</strong>
-          el malnom «<strong>{{ v.text }}</strong>»
+          {{ 'profile.startedNickname' | transloco:{ name: v.proposedByName, target: v.targetName, nickname: v.text } }}
         </p>
         <p class="vote-meta">
-          {{ v.groupName }} · {{ v.inFavor }} sí · {{ v.against }} no
-          <ng-container *ngIf="v.kind === 'adoptee'"> · cal majoria de {{ v.voters }}</ng-container>
-          · acaba {{ v.endsAt | date:'dd/MM HH:mm' }}
+          {{ v.groupName }} · {{ 'common.tally' | transloco:{ inFavor: v.inFavor, against: v.against } }}
+          <ng-container *ngIf="v.kind === 'adoptee'"> · {{ 'profile.majority' | transloco:{ count: v.voters } }}</ng-container>
+          · {{ 'common.endsAt' | transloco:{ date: (v.endsAt | when) } }}
         </p>
         <div class="vote-buttons">
-          <button class="vote-btn" (click)="vote(v, true)">Sí</button>
-          <button class="vote-btn" (click)="vote(v, false)">No</button>
+          <button class="vote-btn" (click)="vote(v, true)">{{ 'common.yes' | transloco }}</button>
+          <button class="vote-btn" (click)="vote(v, false)">{{ 'common.no' | transloco }}</button>
         </div>
       </div>
       <p class="vote-error" *ngIf="voteError">{{ voteError }}</p>
@@ -61,35 +60,49 @@
     <div class="description-section">
       <div *ngIf="!editing">
         <p class="description" *ngIf="profile.description">{{ profile.description }}</p>
-        <p class="description empty" *ngIf="!profile.description">Sense descripció</p>
+        <p class="description empty" *ngIf="!profile.description">{{ 'common.noDescription' | transloco }}</p>
         <ion-button fill="outline" size="small" class="edit-btn" (click)="startEdit()">
           <ion-icon name="pencil-outline" slot="start"></ion-icon>
-          Editar descripció
+          {{ 'profile.editDescription' | transloco }}
         </ion-button>
       </div>
 
       <div *ngIf="editing">
         <ion-item class="form-item">
-          <ion-label position="floating">Descripció</ion-label>
+          <ion-label position="floating">{{ 'common.description' | transloco }}</ion-label>
           <ion-textarea [(ngModel)]="editDescription" rows="4"></ion-textarea>
         </ion-item>
         <div class="edit-actions">
-          <ion-button fill="outline" size="small" (click)="editing = false">Cancel·lar</ion-button>
-          <ion-button size="small" class="save-btn" (click)="saveProfile()">Guardar</ion-button>
+          <ion-button fill="outline" size="small" (click)="editing = false">{{ 'common.cancel' | transloco }}</ion-button>
+          <ion-button size="small" class="save-btn" (click)="saveProfile()">{{ 'common.save' | transloco }}</ion-button>
         </div>
       </div>
     </div>
 
     <div class="nicknames-section">
-      <div class="nicknames-label">Els teus malnoms</div>
-      <p class="nicknames-empty" *ngIf="nicknameGroups.length === 0">Encara no t'han posat cap malnom.</p>
+      <div class="nicknames-label">{{ 'profile.yourNicknames' | transloco }}</div>
+      <p class="nicknames-empty" *ngIf="nicknameGroups.length === 0">{{ 'profile.noNicknames' | transloco }}</p>
       <div class="nicknames-group" *ngFor="let g of nicknameGroups">
         <div class="nicknames-group-name">{{ g.groupName }}</div>
         <div class="nicknames-chips">
           <span class="nickname-chip" *ngFor="let n of g.nicknames">{{ n.text }}</span>
         </div>
       </div>
-      <p class="nicknames-note">Només els pot canviar la resta del grup.</p>
+      <p class="nicknames-note">{{ 'profile.nicknamesNote' | transloco }}</p>
+    </div>
+
+    <!-- Només l'admin, i només si el servidor té les eines de prova actives: envia ara mateix els avisos d'un event -->
+    <div class="nicknames-section" *ngIf="testEvents.length">
+      <div class="nicknames-label">{{ 'profile.testTitle' | transloco }}</div>
+      <select class="test-select" [attr.aria-label]="'profile.event' | transloco" [(ngModel)]="testEventId" [disabled]="testing" (ngModelChange)="testResult = ''">
+        <option *ngFor="let e of testEvents" [ngValue]="e.id">{{ e.eventDate | date:'dd/MM/yy' }} · {{ e.title }} ({{ e.groupName }})</option>
+      </select>
+      <div class="test-buttons">
+        <button type="button" class="test-btn" [disabled]="testing" (click)="testReminders('first')">{{ 'profile.first' | transloco }}</button>
+        <button type="button" class="test-btn" [disabled]="testing" (click)="testReminders('second')">{{ 'profile.second' | transloco }}</button>
+        <button type="button" class="test-btn" [disabled]="testing" (click)="testReminders('both')">{{ 'profile.both' | transloco }}</button>
+      </div>
+      <div class="test-result" *ngIf="testResult">{{ testResult }}</div>
     </div>
   </div>
 </ion-content>
