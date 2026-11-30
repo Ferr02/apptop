@@ -14,16 +14,16 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
         <div class="photo-viewer" appPinchZoom #zoom="appPinchZoom" (click)="zoom.claimed || closed.emit()">
           <div class="photo-backdrop" aria-hidden="true" *ngIf="src" [style.background-image]="'url(&quot;' + src + '&quot;)'"></div>
           <img *ngIf="src" [src]="src" [alt]="alt">
-          <div class="photo-viewer-empty" *ngIf="!src">Encara no hi ha cap foto</div>
+          <div class="photo-viewer-empty" *ngIf="!src">{{ 'photoViewer.empty' | transloco }}</div>
           <ion-spinner *ngIf="busy" name="crescent" class="photo-viewer-spinner"></ion-spinner>
-          <button class="photo-viewer-close" aria-label="Tancar" (click)="$event.stopPropagation(); closed.emit()">
+          <button class="photo-viewer-close" [attr.aria-label]="'common.close' | transloco" (click)="$event.stopPropagation(); closed.emit()">
             <ion-icon name="close-outline"></ion-icon>
           </button>
           <div class="photo-viewer-bar" *ngIf="canChange" (click)="$event.stopPropagation()">
             <div class="photo-viewer-error" *ngIf="error">{{ error }}</div>
             <label class="photo-viewer-change" [class.disabled]="busy">
               <ion-icon name="camera-outline"></ion-icon>
-              {{ src ? 'Canviar la foto' : 'Afegir una foto' }}
+              {{ (src ? 'photoViewer.change' : 'photoViewer.add') | transloco }}
               <input type="file" accept="image/*" [disabled]="busy" (change)="photoChosen.emit($event)">
             </label>
           </div>

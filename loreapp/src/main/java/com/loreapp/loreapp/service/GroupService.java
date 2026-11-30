@@ -81,7 +81,7 @@ public class GroupService {
     public GroupResponse getGroup(String email, Long groupId) {
         LoreGroup group = getGroupEntity(groupId);
         if (!isMember(email, groupId)) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         return toResponse(group);
     }
@@ -91,13 +91,13 @@ public class GroupService {
         LoreGroup group = getGroupEntity(groupId);
 
         groupMemberRepository.findByGroupAndUser(group, requester)
-            .orElseThrow(() -> new RuntimeException("No ets membre d'aquest grup"));
+            .orElseThrow(() -> new ApiException("group.notMember"));
 
         User invitee = userRepository.findByUsername(usernameToInvite == null ? "" : usernameToInvite.trim())
-            .orElseThrow(() -> new RuntimeException("Usuari no trobat"));
+            .orElseThrow(() -> new ApiException("user.notFound"));
 
         if (groupMemberRepository.existsByGroupAndUser(group, invitee)) {
-            throw new RuntimeException("L'usuari ja és membre del grup");
+            throw new ApiException("group.alreadyMemberOther");
         }
 
         GroupMember newMember = new GroupMember();
@@ -118,7 +118,7 @@ public class GroupService {
         User user = userService.getByEmail(email);
         LoreGroup group = getGroupEntity(groupId);
         GroupMember me = groupMemberRepository.findByGroupAndUser(group, user)
-            .orElseThrow(() -> new RuntimeException("No ets membre d'aquest grup"));
+            .orElseThrow(() -> new ApiException("group.notMember"));
 
         successor(groupMemberRepository.findByGroup(group), me).ifPresent(next -> {
             next.setRole("ADMIN");
@@ -149,7 +149,7 @@ public class GroupService {
     public List<MemberResponse> getMembers(String requesterEmail, Long groupId) {
         LoreGroup group = getGroupEntity(groupId);
         if (!isMember(requesterEmail, groupId)) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         Map<Long, String> names = displayNames.names(group);
         return groupMemberRepository.findByGroup(group).stream()
@@ -163,14 +163,14 @@ public class GroupService {
         User user = userService.getByEmail(email);
         LoreGroup group = getGroupEntity(groupId);
         if (!groupMemberRepository.existsByGroupAndUser(group, user)) {
-            throw new RuntimeException("Només els membres del grup poden canviar la foto");
+            throw new ApiException("group.photoMembersOnly");
         }
 
         byte[] jpeg;
         try {
             jpeg = ImageNormalizer.toCleanJpeg(file.getBytes());
         } catch (IOException e) {
-            throw new RuntimeException("No s'ha pogut llegir el fitxer");
+            throw new ApiException("file.unreadable");
         }
 
         String oldPublicId = group.getPhotoPublicId();
@@ -192,7 +192,7 @@ public class GroupService {
 
     public LoreGroup getGroupEntity(Long groupId) {
         return groupRepository.findById(groupId)
-            .orElseThrow(() -> new RuntimeException("Grup no trobat"));
+            .orElseThrow(() -> new ApiException("group.notFound"));
     }
 
     public boolean isMember(String email, Long groupId) {

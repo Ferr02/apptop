@@ -8,6 +8,8 @@ import { Observable } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { UserService } from '../../services/user.service';
 import { apiErrorMessage } from '../../utils/errors';
+import { currentLanguage, setLanguage, t } from '../../i18n/i18n';
+import { LANGUAGES } from '../../i18n/languages';
 
 type Section = 'username' | 'email' | 'password' | 'delete';
 
@@ -54,16 +56,19 @@ export class SettingsPage {
   /** The phone itself does not let the app notify: nothing chosen here would arrive. */
   blockedByPhone = false;
   version = '';
+  readonly languages = LANGUAGES;
+  readonly language = currentLanguage;
+  readonly changeLanguage = setLanguage;
   readonly kinds = [
-    { key: 'chat', label: 'Missatges del xat' },
-    { key: 'plans', label: 'Recordatoris de plans' },
-    { key: 'groupPhoto', label: 'Foto de grup (al desembre)' },
+    { key: 'chat', label: t('settings.kindChat') },
+    { key: 'plans', label: t('settings.kindPlans') },
+    { key: 'groupPhoto', label: t('settings.kindGroupPhoto') },
   ];
   readonly muteChoices = [
-    { value: 'OFF', label: 'No' },
-    { value: 'HOURS_8', label: '8 hores' },
-    { value: 'WEEK', label: '1 setmana' },
-    { value: 'ALWAYS', label: 'Sempre' },
+    { value: 'OFF', label: t('settings.muteOff') },
+    { value: 'HOURS_8', label: t('settings.mute8h') },
+    { value: 'WEEK', label: t('settings.muteWeek') },
+    { value: 'ALWAYS', label: t('settings.muteAlways') },
   ];
 
   constructor(
@@ -74,7 +79,8 @@ export class SettingsPage {
     route: ActivatedRoute
   ) {
     this.section = route.snapshot.data['section'] ?? null;
-    this.title = this.section === 'notifications' ? 'Notificacions' : this.section === 'account' ? 'Compte' : 'Opcions avançades';
+    this.title = t(this.section === 'notifications' ? 'settings.notifications'
+      : this.section === 'account' ? 'settings.account' : 'settings.title');
   }
 
   ionViewWillEnter() {
@@ -103,7 +109,7 @@ export class SettingsPage {
     this.userService.getNotificationSettings().subscribe({
       next: (n) => { this.notifications = n; this.cdr.detectChanges(); },
       error: (err) => {
-        this.notificationsError = apiErrorMessage(err, 'No s\'han pogut carregar les notificacions');
+        this.notificationsError = apiErrorMessage(err, t('settings.notificationsLoadFailed'));
         this.cdr.detectChanges();
       }
     });
@@ -122,14 +128,13 @@ export class SettingsPage {
   /** What the folded drop-downs say, so there is no need to open them to know. */
   get kindsSummary(): string {
     const on = this.kinds.filter(k => this.notifications?.[k.key]).length;
-    if (on === this.kinds.length) return 'Totes activades';
-    return on === 0 ? 'Totes desactivades' : `${on} de ${this.kinds.length} activades`;
+    if (on === this.kinds.length) return t('settings.allOn');
+    return on === 0 ? t('settings.allOff') : t('settings.someOn', { on, total: this.kinds.length });
   }
 
   get mutesSummary(): string {
     const muted = (this.notifications?.groups ?? []).filter((g: any) => g.mute !== 'OFF').length;
-    if (muted === 0) return 'Cap grup silenciat';
-    return muted === 1 ? '1 grup silenciat' : `${muted} grups silenciats`;
+    return t('settings.mutedGroups', { count: muted });
   }
 
   setKind(key: string, on: boolean) {
@@ -150,10 +155,10 @@ export class SettingsPage {
   }
 
   muteLeft(group: any): string {
-    if (group.mute === 'ALWAYS') return 'Silenciat';
+    if (group.mute === 'ALWAYS') return t('settings.muted');
     if (group.mute !== 'TEMPORARY') return '';
     const hours = Math.ceil(group.minutesLeft / 60);
-    return hours > 24 ? `Silenciat, queden ${Math.ceil(hours / 24)} dies` : `Silenciat, queden ${hours} h`;
+    return hours > 24 ? t('settings.mutedDays', { count: Math.ceil(hours / 24) }) : t('settings.mutedHours', { count: hours });
   }
 
   /** The screen shows what the server has: if saving fails it is read again. */
@@ -162,7 +167,7 @@ export class SettingsPage {
     request.subscribe({
       next: (n) => { this.notifications = n; this.cdr.detectChanges(); },
       error: (err) => {
-        const message = apiErrorMessage(err, 'No s\'ha pogut guardar');
+        const message = apiErrorMessage(err, t('common.couldNotSave'));
         this.userService.getNotificationSettings().subscribe({
           next: (n) => { this.notifications = n; this.notificationsError = message; this.cdr.detectChanges(); },
           error: () => { this.notificationsError = message; this.cdr.detectChanges(); }
@@ -175,7 +180,7 @@ export class SettingsPage {
     this.userService.getInvites().subscribe({
       next: (invites) => { this.invites = invites; this.cdr.detectChanges(); },
       error: (err) => {
-        this.invitesError = apiErrorMessage(err, 'No s\'han pogut carregar les invitacions');
+        this.invitesError = apiErrorMessage(err, t('settings.invitesLoadFailed'));
         this.cdr.detectChanges();
       }
     });
@@ -192,7 +197,7 @@ export class SettingsPage {
       },
       error: (err) => {
         this.creatingInvite = false;
-        this.invitesError = apiErrorMessage(err, 'No s\'ha pogut crear el codi');
+        this.invitesError = apiErrorMessage(err, t('settings.codeFailed'));
         this.cdr.detectChanges();
       }
     });
@@ -214,22 +219,21 @@ export class SettingsPage {
     this.userService.revokeInvite(invite.id).subscribe({
       next: () => this.loadInvites(),
       error: (err) => {
-        this.invitesError = apiErrorMessage(err, 'No s\'ha pogut anul·lar');
+        this.invitesError = apiErrorMessage(err, t('settings.revokeFailed'));
         this.loadInvites();
       }
     });
   }
 
   inviteState(invite: any): string {
-    if (invite.status === 'ACTIVE') return invite.daysLeft === 1 ? 'Caduca hui o demà' : `Caduca en ${invite.daysLeft} dies`;
-    if (invite.status === 'USED') return `Usat per ${invite.usedBy}`;
-    return invite.status === 'EXPIRED' ? 'Caducat' : 'Anul·lat';
+    if (invite.status === 'ACTIVE') return t('settings.expiresIn', { count: invite.daysLeft });
+    if (invite.status === 'USED') return t('settings.usedBy', { name: invite.usedBy });
+    return t(invite.status === 'EXPIRED' ? 'settings.expired' : 'settings.revoked');
   }
 
   get invitesSummary(): string {
     const active = this.invites.filter(i => i.status === 'ACTIVE').length;
-    if (active === 0) return 'Cap codi pendent';
-    return active === 1 ? '1 codi pendent' : `${active} codis pendents`;
+    return t('settings.pendingCodes', { count: active });
   }
 
   toggle(section: Section) {
@@ -247,39 +251,39 @@ export class SettingsPage {
   }
 
   saveUsername() {
-    if (!this.username.trim()) { this.error = 'Escriu un nom'; return; }
+    if (!this.username.trim()) { this.error = t('settings.writeName'); return; }
     this.send(this.userService.changeUsername(this.username.trim()), (p) => {
       this.profile = p;
       localStorage.setItem('username', p.username);
-      this.finish('Nom canviat');
+      this.finish(t('settings.nameChanged'));
     });
   }
 
   saveEmail() {
-    if (!this.email.trim() || !this.password) { this.error = 'Omple els dos camps'; return; }
+    if (!this.email.trim() || !this.password) { this.error = t('settings.fillBoth'); return; }
     this.send(this.userService.changeEmail(this.email.trim(), this.password), (session) => {
       this.authService.saveSession(session);   // the token carries the e-mail
       this.profile = { ...this.profile, email: session.email };
-      this.finish('Correu canviat');
+      this.finish(t('settings.emailChanged'));
     });
   }
 
   savePassword() {
-    if (!this.password || !this.newPassword) { this.error = 'Omple tots els camps'; return; }
-    if (this.newPassword.length < 6) { this.error = 'La contrasenya ha de tindre almenys 6 caràcters'; return; }
-    if (this.newPassword !== this.repeatPassword) { this.error = 'Les dues contrasenyes noves no coincideixen'; return; }
-    this.send(this.userService.changePassword(this.password, this.newPassword), () => this.finish('Contrasenya canviada'));
+    if (!this.password || !this.newPassword) { this.error = t('settings.fillAll'); return; }
+    if (this.newPassword.length < 6) { this.error = t('forgot.tooShort', { min: 6 }); return; }
+    if (this.newPassword !== this.repeatPassword) { this.error = t('settings.newMismatch'); return; }
+    this.send(this.userService.changePassword(this.password, this.newPassword), () => this.finish(t('settings.passwordChanged')));
   }
 
   async deleteAccount() {
-    if (!this.password) { this.error = 'Escriu la contrasenya per a confirmar'; return; }
+    if (!this.password) { this.error = t('settings.confirmWithPassword'); return; }
     const alert = await this.alertCtrl.create({
-      header: 'Borrar el compte',
-      message: 'No es pot desfer. Segur que vols borrar el compte?',
+      header: t('settings.deleteAccount'),
+      message: t('settings.deleteConfirm'),
       buttons: [
-        { text: 'Cancel·lar', role: 'cancel' },
+        { text: t('common.cancel'), role: 'cancel' },
         {
-          text: 'Borrar', role: 'destructive',
+          text: t('settings.deleteShort'), role: 'destructive',
           handler: () => { this.send(this.userService.deleteAccount(this.password), () => this.authService.clearSession()); }
         },
       ],
@@ -289,11 +293,11 @@ export class SettingsPage {
 
   async logout() {
     const alert = await this.alertCtrl.create({
-      header: 'Tancar sessió',
-      message: 'Segur que vols tancar la sessió?',
+      header: t('settings.signOut'),
+      message: t('settings.signOutConfirm'),
       buttons: [
-        { text: 'Cancel·lar', role: 'cancel' },
-        { text: 'Tancar sessió', role: 'confirm', handler: () => { this.authService.logout(); } },
+        { text: t('common.cancel'), role: 'cancel' },
+        { text: t('settings.signOut'), role: 'confirm', handler: () => { this.authService.logout(); } },
       ],
     });
     await alert.present();
@@ -308,7 +312,7 @@ export class SettingsPage {
       next: (result) => { this.busy = false; then(result); this.cdr.detectChanges(); },
       error: (err) => {
         this.busy = false;
-        this.error = apiErrorMessage(err, 'No s\'ha pogut guardar');
+        this.error = apiErrorMessage(err, t('common.couldNotSave'));
         this.cdr.detectChanges();
       }
     });

@@ -27,10 +27,10 @@ public class JoinRequestService {
         User user = userService.getByEmail(email);
         LoreGroup group = groupService.getGroupEntity(groupId);
         if (groupMemberRepository.existsByGroupAndUser(group, user)) {
-            throw new RuntimeException("Ja ets membre d'aquest grup");
+            throw new ApiException("group.alreadyMember");
         }
         if (requestRepository.findByGroupAndUser(group, user).isPresent()) {
-            throw new RuntimeException("Ja has enviat una sol·licitud a aquest grup");
+            throw new ApiException("join.alreadySent");
         }
         JoinRequest request = new JoinRequest();
         request.setGroup(group);
@@ -80,12 +80,12 @@ public class JoinRequestService {
 
     private JoinRequest find(Long requestId) {
         return requestRepository.findById(requestId)
-            .orElseThrow(() -> new RuntimeException("Sol·licitud no trobada"));
+            .orElseThrow(() -> new ApiException("join.notFound"));
     }
 
     private void requireAdmin(User user, LoreGroup group) {
         boolean admin = groupMemberRepository.findByGroupAndUser(group, user)
             .map(m -> "ADMIN".equals(m.getRole())).orElse(false);
-        if (!admin) throw new RuntimeException("Només l'administrador del grup pot gestionar les sol·licituds");
+        if (!admin) throw new ApiException("join.adminOnly");
     }
 }

@@ -64,7 +64,7 @@ public class NotificationSettingsService {
             case "HOURS_8" -> now.plusHours(8);
             case "WEEK" -> now.plusWeeks(1);
             case "ALWAYS" -> ALWAYS;
-            default -> throw new RuntimeException("Durada no vàlida");
+            default -> throw new ApiException("notifications.badDuration");
         };
     }
 
@@ -88,7 +88,7 @@ public class NotificationSettingsService {
         User user = userService.getByEmail(email);
         GroupMember member = groupMemberRepository.findByUser(user).stream()
             .filter(m -> m.getGroup().getId().equals(groupId)).findFirst()
-            .orElseThrow(() -> new RuntimeException("No ets membre d'aquest grup"));
+            .orElseThrow(() -> new ApiException("group.notMember"));
         member.setMutedUntil(mutedUntil(duration, LocalDateTime.now()));
         groupMemberRepository.save(member);
         return response(user);

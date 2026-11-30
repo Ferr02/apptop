@@ -43,7 +43,7 @@ public class AccountService {
         String username = rawUsername.trim();
         if (!username.equals(user.getUsername())) {
             if (userRepository.existsByUsername(username)) {
-                throw new RuntimeException("Nom d'usuari ja en ús");
+                throw new ApiException("user.nameTaken");
             }
             user.setUsername(username);
             userRepository.save(user);
@@ -59,7 +59,7 @@ public class AccountService {
         String newEmail = rawEmail.trim();
         if (!newEmail.equals(user.getEmail())) {
             if (userRepository.existsByEmail(newEmail) || newEmail.endsWith(DELETED_DOMAIN)) {
-                throw new RuntimeException("Email ja en ús");
+                throw new ApiException("user.emailTaken");
             }
             user.setEmail(newEmail);
             userRepository.save(user);
@@ -73,8 +73,7 @@ public class AccountService {
         User user = userService.getByEmail(email);
         checkPassword(user, currentPassword);
         if (newPassword.length() < PasswordResetService.MIN_PASSWORD_LENGTH) {
-            throw new RuntimeException("La contrasenya ha de tindre almenys "
-                + PasswordResetService.MIN_PASSWORD_LENGTH + " caràcters");
+            throw new ApiException("password.tooShort", PasswordResetService.MIN_PASSWORD_LENGTH);
         }
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
@@ -83,7 +82,7 @@ public class AccountService {
     /**
      * Deletes the account: every personal datum goes (name, e-mail, password, description, picture, nicknames, phones) and
      * the user leaves all their groups. What they put in the groups (events, photos, comments, messages) stays, signed
-     * "Usuari eliminat", so the others do not lose their memories. The row itself remains because that content points to it.
+     * "Deleted user", so the others do not lose their memories. The row itself remains because that content points to it.
      */
     @Transactional
     public void delete(String email, String password) {
@@ -105,7 +104,7 @@ public class AccountService {
         }
 
         String photo = user.getPhotoPublicId();
-        user.setUsername("Usuari eliminat #" + user.getId());
+        user.setUsername("Deleted user #" + user.getId());
         user.setEmail("user-" + user.getId() + DELETED_DOMAIN);
         user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
         user.setDescription(null);
@@ -121,7 +120,7 @@ public class AccountService {
     // A RuntimeException (400), not a 401: the app would take a 401 for an expired session and sign out.
     private void checkPassword(User user, String password) {
         if (!passwordEncoder.matches(password, user.getPassword())) {
-            throw new RuntimeException("La contrasenya no és correcta");
+            throw new ApiException("user.wrongPassword");
         }
     }
 }

@@ -25,6 +25,12 @@
   event, nor while something is being saved. The back button still returns to where you came from.
 - The creator can add or change the song during the 48 hours from the day of the event, never while it is a plan ([music](music.md)).
 
+**Camera button** (the camera icon in the tab bar): opens the phone's camera and comes back to the Timeline with the
+new-event form, today's date and the photo already in it (with the form open, it adds one more). Nothing is published
+until *Create event*. Needs the `IMAGE_CAPTURE` entry in `AndroidManifest.xml` `<queries>`. The photo is not saved to the
+phone's gallery. Code: [tabs.page.ts](../../loreapp-mobile/src/app/tabs/tabs.page.ts),
+[camera-capture.service.ts](../../loreapp-mobile/src/app/services/camera-capture.service.ts).
+
 ## Rules
 
 - Only **members** of the group can create or see its events.
@@ -44,6 +50,8 @@
   half an event behind.
 - Comments on the event itself are kept separate from comments on a single photo: the event thread only lists comments
   with no photo ([photos](photos.md#comments-on-photos)).
+- A comment (of the event or of a photo) can be deleted by **its author or the group admin**, after a confirmation. The server
+  checks it and tells the app with `canDelete` ([CommentService](../../loreapp/src/main/java/com/loreapp/loreapp/service/CommentService.java)).
 - Comment text may not be blank. All names shown (creator, commenters) go through the nickname system
   ([nicknames](nicknames.md)).
 
@@ -83,5 +91,5 @@ Tables `events`, `event_participants`, `event_adoptees`, `comments`
 - **Events cannot be edited or deleted**, and participants cannot be changed after creation.
 - **No pagination**: the whole timeline of a group is returned at once. Fine for hundreds of events, not for tens of
   thousands.
-- Event comments cannot be edited or deleted.
+- Event comments cannot be edited.
 - The comments of an event and of its photos are loaded one request at a time; there is no live update.

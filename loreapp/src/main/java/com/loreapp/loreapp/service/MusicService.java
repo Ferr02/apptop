@@ -56,7 +56,7 @@ public class MusicService {
     /** The song with this iTunes id, with its data as iTunes gives it. */
     public MusicResponse lookup(long trackId) {
         List<MusicResponse> songs = fetch("l:" + trackId, LOOKUP_URL + trackId);
-        if (songs.isEmpty()) throw new RuntimeException("No s'ha trobat aquesta cançó");
+        if (songs.isEmpty()) throw new ApiException("music.notFound");
         return songs.get(0);
     }
 
@@ -79,10 +79,10 @@ public class MusicService {
             if (response.statusCode() != 200) throw new IOException("HTTP " + response.statusCode());
             return response.body();
         } catch (IOException e) {
-            throw new RuntimeException("No s'ha pogut consultar el servei de música ara mateix");
+            throw new ApiException("music.unavailable");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new RuntimeException("No s'ha pogut consultar el servei de música ara mateix");
+            throw new ApiException("music.unavailable");
         }
     }
 
@@ -101,7 +101,7 @@ public class MusicService {
                     r.path("trackViewUrl").asText()));
             }
         } catch (JacksonException e) {
-            throw new RuntimeException("La resposta del servei de música no és vàlida");
+            throw new ApiException("music.badResponse");
         }
         return songs;
     }

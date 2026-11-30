@@ -26,7 +26,7 @@ public class InviteService {
     static final int LENGTH = 8;
     // No 0/O, 1/I/L: a code is often read out or typed from a screenshot.
     static final String ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-    private static final String INVALID = "El codi d'invitació no és vàlid o ja s'ha utilitzat";
+    private static final String INVALID = "invite.invalid";
 
     private final SecureRandom random = new SecureRandom();
 
@@ -40,9 +40,9 @@ public class InviteService {
     public InviteCode check(String typed) {
         if (!required) return null;
         InviteCode invite = inviteRepository.findByCode(normalize(typed))
-            .orElseThrow(() -> new RuntimeException(INVALID));
+            .orElseThrow(() -> new ApiException(INVALID));
         if (!"ACTIVE".equals(status(invite.isRevoked(), invite.getUsedBy() != null, invite.getExpiresAt(), LocalDateTime.now()))) {
-            throw new RuntimeException(INVALID);
+            throw new ApiException(INVALID);
         }
         return invite;
     }
@@ -50,7 +50,7 @@ public class InviteService {
     /** Spends the code on the account just created; call it in the same transaction, so a lost race undoes the account. */
     public void use(InviteCode invite, User user) {
         if (invite != null && inviteRepository.claim(invite.getId(), user, LocalDateTime.now()) != 1) {
-            throw new RuntimeException(INVALID);
+            throw new ApiException(INVALID);
         }
     }
 
@@ -83,14 +83,14 @@ public class InviteService {
     @Transactional
     public void revoke(String email, Long id) {
         requireAdmin(email);
-        InviteCode invite = inviteRepository.findById(id).orElseThrow(() -> new RuntimeException("Codi no trobat"));
-        if (invite.getUsedBy() != null) throw new RuntimeException("Este codi ja s'ha utilitzat");
+        InviteCode invite = inviteRepository.findById(id).orElseThrow(() -> new ApiException("invite.notFound"));
+        if (invite.getUsedBy() != null) throw new ApiException("invite.used");
         invite.setRevoked(true);
         inviteRepository.save(invite);
     }
 
     private void requireAdmin(String email) {
-        if (!canInvite(email)) throw new RuntimeException("No pots gestionar invitacions");
+        if (!canInvite(email)) throw new ApiException("invite.notAllowed");
     }
 
     private static InviteResponse response(InviteCode invite, LocalDateTime now) {

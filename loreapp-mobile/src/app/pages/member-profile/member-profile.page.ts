@@ -3,6 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { GroupService } from '../../services/group.service';
 import { VoteNoticeService } from '../../services/vote-notice.service';
 import { apiErrorMessage } from '../../utils/errors';
+import { t } from '../../i18n/i18n';
 
 export const MAX_NICKNAME_LENGTH = 30;
 
@@ -50,7 +51,7 @@ export class MemberProfilePage {
         this.loadVote();
         this.voteNotice.refresh();   // my vote may have changed what is pending
       },
-      error: (err) => { this.loadError = apiErrorMessage(err, 'No s\'ha pogut carregar el perfil'); }
+      error: (err) => { this.loadError = apiErrorMessage(err, t('member.loadFailed')); }
     });
   }
 
@@ -72,7 +73,7 @@ export class MemberProfilePage {
     this.groupService.proposeNicknameVote(this.groupId, nickname.id).subscribe({
       // The vote may already be decided (e.g. a tiny group): reload everything to show the result.
       next: () => this.load(),
-      error: (err) => { this.voteError = apiErrorMessage(err, 'No s\'ha pogut iniciar la votació'); }
+      error: (err) => { this.voteError = apiErrorMessage(err, t('member.voteStartFailed')); }
     });
   }
 
@@ -81,7 +82,7 @@ export class MemberProfilePage {
     this.voteError = '';
     this.groupService.castNicknameBallot(this.vote.id, inFavor).subscribe({
       next: () => this.load(),
-      error: (err) => { this.voteError = apiErrorMessage(err, 'No s\'ha pogut votar'); this.loadVote(); }
+      error: (err) => { this.voteError = apiErrorMessage(err, t('common.couldNotVote')); this.loadVote(); }
     });
   }
 
@@ -97,7 +98,7 @@ export class MemberProfilePage {
         this.saving = false;
       },
       error: (err) => {
-        this.nicknameError = apiErrorMessage(err, 'No s\'ha pogut afegir el malnom');
+        this.nicknameError = apiErrorMessage(err, t('member.nicknameAddFailed'));
         this.saving = false;
       }
     });
@@ -108,7 +109,7 @@ export class MemberProfilePage {
       next: () => {
         this.profile.nicknames = this.profile.nicknames.filter((n: any) => n.id !== nickname.id);
       },
-      error: (err) => { this.nicknameError = apiErrorMessage(err, 'No s\'ha pogut esborrar'); }
+      error: (err) => { this.nicknameError = apiErrorMessage(err, t('member.deleteFailed')); }
     });
   }
 }

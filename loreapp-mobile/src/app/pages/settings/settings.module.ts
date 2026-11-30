@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular/lazy';
 import { RouterModule, Routes } from '@angular/router';
 import { SettingsPage } from './settings.page';
+import { TranslocoModule } from '@jsverse/transloco';
 
 const routes: Routes = [
   { path: '', component: SettingsPage },
@@ -12,7 +13,7 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  imports: [CommonModule, FormsModule, IonicModule, RouterModule.forChild(routes), RouterModule],
+  imports: [TranslocoModule, CommonModule, FormsModule, IonicModule, RouterModule.forChild(routes), RouterModule],
   declarations: [SettingsPage]
 })
 export class SettingsPageModule {}

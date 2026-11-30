@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SystemBars } from '@capacitor/core';
 import { GroupService } from '../../services/group.service';
 import { apiErrorMessage } from '../../utils/errors';
+import { t } from '../../i18n/i18n';
 
 /** One screen of the slideshow: one of the best photos of the year. `id` is its position, so each slide is drawn from scratch. */
 interface Slide {
@@ -129,7 +130,7 @@ export class WrappedPage implements OnDestroy {
         this.cdr.detectChanges();
       },
       error: (err) => {
-        this.loadError = apiErrorMessage(err, 'No s\'ha pogut carregar el wrapped');
+        this.loadError = apiErrorMessage(err, t('wrapped.loadFailed'));
         this.loading = false;
         this.cdr.detectChanges();
       }

@@ -236,6 +236,21 @@
   padding-left: 42px;
 }
 
+.comment-delete {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  padding: 8px;
+  color: var(--lore-muted);
+  font-size: 16px;
+
+  &.inline {
+    padding: 2px 8px;
+    vertical-align: middle;
+    font-size: 14px;
+  }
+}
+
 .comment-footer ion-toolbar {
   --background: var(--lore-surface);
   --border-color: var(--lore-line);

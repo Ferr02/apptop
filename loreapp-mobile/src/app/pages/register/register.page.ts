@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { environment } from '../../../environments/environment';
+import { t } from '../../i18n/i18n';
 
 @Component({
   selector: 'app-register',
@@ -14,6 +16,7 @@ export class RegisterPage {
   email = '';
   password = '';
   inviteCode = '';
+  readonly inviteRequired = environment.inviteRequired;
   error = '';
   loading = false;
 
@@ -21,7 +24,7 @@ export class RegisterPage {
 
   register() {
     this.error = '';
-    if (!this.inviteCode.trim()) { this.error = 'Escriu el codi d\'invitació'; return; }
+    if (this.inviteRequired && !this.inviteCode.trim()) { this.error = t('register.writeCode'); return; }
     this.loading = true;
     this.authService.register(this.username, this.email, this.password, this.inviteCode).subscribe({
       next: () => {
@@ -30,7 +33,7 @@ export class RegisterPage {
       },
       error: (err) => {
         this.loading = false;
-        this.error = err.error?.message || 'Error en el registre';
+        this.error = err.error?.message || t('register.failed');
       }
     });
   }

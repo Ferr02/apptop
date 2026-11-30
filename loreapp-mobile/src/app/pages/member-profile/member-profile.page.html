@@ -11,7 +11,7 @@
 
   <div *ngIf="loadError" class="empty-state">
     <p>{{ loadError }}</p>
-    <ion-button fill="outline" size="small" (click)="load()">Reintentar</ion-button>
+    <ion-button fill="outline" size="small" (click)="load()">{{ 'common.retry' | transloco }}</ion-button>
   </div>
 
   <div *ngIf="profile" class="member-container">
@@ -23,52 +23,52 @@
                       (closed)="viewingPhoto = false"></app-photo-viewer>
     <h2 class="username">
       {{ profile.username }}
-      <span class="role" *ngIf="profile.role === 'ADMIN'">Admin</span>
+      <span class="role" *ngIf="profile.role === 'ADMIN'">{{ 'common.admin' | transloco }}</span>
     </h2>
     <div class="real-name" *ngIf="profile.realName">
-      {{ profile.realName }} · malnom fins {{ profile.nicknameUntil | date:'dd/MM HH:mm' }}
+      {{ profile.realName }} · {{ 'member.nicknameUntil' | transloco:{ date: (profile.nicknameUntil | when) } }}
     </div>
 
     <div class="card vote-card" *ngIf="vote">
-      <div class="card-label">Votació oberta</div>
-      <p class="vote-text">Que s'use «<strong>{{ vote.text }}</strong>» en lloc del nom.</p>
+      <div class="card-label">{{ 'member.openVote' | transloco }}</div>
+      <p class="vote-text">{{ 'member.voteText' | transloco:{ nickname: vote.text } }}</p>
       <p class="vote-meta">
-        Proposat per {{ vote.proposedByName }} · {{ vote.inFavor }} sí · {{ vote.against }} no
-        · {{ vote.voters }} votants · acaba {{ vote.endsAt | date:'dd/MM HH:mm' }}
+        {{ 'member.proposedBy' | transloco:{ name: vote.proposedByName } }} · {{ 'common.tally' | transloco:{ inFavor: vote.inFavor, against: vote.against } }}
+        · {{ 'member.voters' | transloco:{ count: vote.voters } }} · {{ 'common.endsAt' | transloco:{ date: (vote.endsAt | when) } }}
       </p>
       <div class="vote-buttons">
-        <button class="vote-btn" [class.chosen]="vote.myVote === true" (click)="cast(true)">Sí</button>
-        <button class="vote-btn" [class.chosen]="vote.myVote === false" (click)="cast(false)">No</button>
+        <button class="vote-btn" [class.chosen]="vote.myVote === true" (click)="cast(true)">{{ 'common.yes' | transloco }}</button>
+        <button class="vote-btn" [class.chosen]="vote.myVote === false" (click)="cast(false)">{{ 'common.no' | transloco }}</button>
       </div>
     </div>
     <p class="error vote-error" *ngIf="voteError">{{ voteError }}</p>
 
     <div class="card">
       <p class="description" *ngIf="profile.description">{{ profile.description }}</p>
-      <p class="description empty" *ngIf="!profile.description">Sense descripció</p>
+      <p class="description empty" *ngIf="!profile.description">{{ 'common.noDescription' | transloco }}</p>
     </div>
 
     <div class="card">
-      <div class="card-label">Malnoms <span class="count" *ngIf="profile.nicknames.length">{{ profile.nicknames.length }}</span></div>
+      <div class="card-label">{{ 'member.nicknames' | transloco }} <span class="count" *ngIf="profile.nicknames.length">{{ profile.nicknames.length }}</span></div>
 
-      <p class="hint empty" *ngIf="profile.nicknames.length === 0">Encara no té cap malnom.</p>
+      <p class="hint empty" *ngIf="profile.nicknames.length === 0">{{ 'member.noNicknames' | transloco }}</p>
 
       <div class="nickname" *ngFor="let n of profile.nicknames">
         <div class="nickname-text">
           <span class="nickname-name">{{ n.text }}</span>
-          <span class="nickname-author" *ngIf="n.authorUsername">per {{ n.authorUsername }}</span>
+          <span class="nickname-author" *ngIf="n.authorUsername">{{ 'member.by' | transloco:{ name: n.authorUsername } }}</span>
         </div>
-        <button *ngIf="canPropose" class="nickname-vote" (click)="propose(n)">Votar</button>
-        <button *ngIf="n.canDelete" class="nickname-remove" (click)="deleteNickname(n)" aria-label="Esborrar malnom">
+        <button *ngIf="canPropose" class="nickname-vote" (click)="propose(n)">{{ 'member.vote' | transloco }}</button>
+        <button *ngIf="n.canDelete" class="nickname-remove" (click)="deleteNickname(n)" [attr.aria-label]="'member.deleteNickname' | transloco">
           <ion-icon name="close-outline"></ion-icon>
         </button>
       </div>
 
       <div class="nickname-add" *ngIf="!profile.self">
         <ion-input class="nickname-input" [(ngModel)]="newNickname" [maxlength]="maxLength"
-                   placeholder="Afegir un malnom" (keyup.enter)="addNickname()"></ion-input>
+                   [placeholder]="'member.addNickname' | transloco" (keyup.enter)="addNickname()"></ion-input>
         <ion-button size="small" class="add-btn" [disabled]="!newNickname.trim() || saving" (click)="addNickname()">
-          Afegir
+          {{ 'common.add' | transloco }}
         </ion-button>
       </div>
       <p class="error" *ngIf="nicknameError">{{ nicknameError }}</p>

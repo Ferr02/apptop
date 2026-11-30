@@ -19,7 +19,7 @@ public class UserService {
 
     public User getByEmail(String email) {
         return userRepository.findByEmail(email)
-            .orElseThrow(() -> new RuntimeException("Usuari no trobat"));
+            .orElseThrow(() -> new ApiException("user.notFound"));
     }
 
     public UserResponse getProfile(String email) {
@@ -47,7 +47,7 @@ public class UserService {
         try {
             jpeg = ImageNormalizer.toCleanJpeg(file.getBytes());
         } catch (IOException e) {
-            throw new RuntimeException("No s'ha pogut llegir el fitxer");
+            throw new ApiException("file.unreadable");
         }
 
         String oldPublicId = user.getPhotoPublicId();

@@ -1,6 +1,6 @@
 <ion-header>
   <ion-toolbar>
-    <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">Timeline</span></ion-title>
+    <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">{{ 'timeline.title' | transloco }}</span></ion-title>
     <ion-buttons slot="end">
       <div *ngIf="selectedGroup" class="group-label">
         <app-avatar class="group-selector-photo" [name]="selectedGroup?.name"
@@ -15,15 +15,15 @@
 
   <div *ngIf="connectionError" class="empty-state">
     <ion-icon name="cloud-offline-outline"></ion-icon>
-    <p>No es pot connectar amb el servidor.</p>
-    <p>Comprova que el backend està en marxa.</p>
-    <ion-button fill="outline" size="small" (click)="loadGroups()">Reintentar</ion-button>
+    <p>{{ 'errors.serverUnreachable' | transloco }}</p>
+    <p>{{ 'errors.checkBackend' | transloco }}</p>
+    <ion-button fill="outline" size="small" (click)="loadGroups()">{{ 'common.retry' | transloco }}</ion-button>
   </div>
 
   <div *ngIf="groupsLoaded && !connectionError && groups.length === 0" class="empty-state">
     <ion-icon name="people-outline"></ion-icon>
-    <p>No pertanys a cap grup encara.</p>
-    <p>Crea un grup des de la pestanya <strong>Grup</strong> o busca'n un des del buscador de <strong>Perfil</strong>.</p>
+    <p>{{ 'groups.none' | transloco }}</p>
+    <p [innerHTML]="'timeline.noGroupHint' | transloco"></p>
   </div>
 
   <div *ngIf="selectedGroup && !showCreateEvent" slot="fixed" class="tl-zoom-bar"
@@ -39,7 +39,7 @@
   <!-- Crear event: botó flotant a baix a la dreta -->
   <!-- Buscador per filtres: botó a baix a l'esquerra i la seua finestreta -->
   <button *ngIf="selectedGroup && !showCreateEvent" type="button" slot="fixed" class="tl-fab left"
-          aria-label="Buscar amb filtres" (click)="toggleFilter()">
+          [attr.aria-label]="'timeline.filters' | transloco" (click)="toggleFilter()">
     <ion-icon name="filter-outline"></ion-icon>
   </button>
 
@@ -48,35 +48,35 @@
 
   <div *ngIf="filterStep && !showCreateEvent" slot="fixed" class="tl-filter">
     <ng-container *ngIf="filterStep === 'menu'">
-      <div class="tl-filter-title">Filtrar per</div>
+      <div class="tl-filter-title">{{ 'timeline.filterBy' | transloco }}</div>
       <button type="button" class="tl-filter-option" (click)="openTimeFilter()">
-        <ion-icon name="calendar-outline"></ion-icon> Temps
+        <ion-icon name="calendar-outline"></ion-icon> {{ 'timeline.time' | transloco }}
       </button>
     </ng-container>
 
     <ng-container *ngIf="filterStep === 'time'">
       <div class="tl-filter-row">
-        <button type="button" class="tl-filter-arrow" aria-label="Any anterior" [disabled]="!hasPreviousYear" (click)="stepYear(-1)">
+        <button type="button" class="tl-filter-arrow" [attr.aria-label]="'common.previousYear' | transloco" [disabled]="!hasPreviousYear" (click)="stepYear(-1)">
           <ion-icon name="chevron-back-outline"></ion-icon>
         </button>
         <span>{{ filterYear }}</span>
-        <button type="button" class="tl-filter-arrow" aria-label="Any següent" [disabled]="!hasNextYear" (click)="stepYear(1)">
+        <button type="button" class="tl-filter-arrow" [attr.aria-label]="'common.nextYear' | transloco" [disabled]="!hasNextYear" (click)="stepYear(1)">
           <ion-icon name="chevron-forward-outline"></ion-icon>
         </button>
       </div>
       <div class="tl-filter-row">
-        <button type="button" class="tl-filter-arrow" aria-label="Mes anterior" [disabled]="!hasPreviousMonth" (click)="stepMonth(-1)">
+        <button type="button" class="tl-filter-arrow" [attr.aria-label]="'timeline.previousMonth' | transloco" [disabled]="!hasPreviousMonth" (click)="stepMonth(-1)">
           <ion-icon name="chevron-back-outline"></ion-icon>
         </button>
         <span [class.has-events]="filterMonthHasEvents">{{ monthNames[filterMonth] }}</span>
-        <button type="button" class="tl-filter-arrow" aria-label="Mes següent" [disabled]="!hasNextMonth" (click)="stepMonth(1)">
+        <button type="button" class="tl-filter-arrow" [attr.aria-label]="'timeline.nextMonth' | transloco" [disabled]="!hasNextMonth" (click)="stepMonth(1)">
           <ion-icon name="chevron-forward-outline"></ion-icon>
         </button>
       </div>
     </ng-container>
   </div>
 
-  <button *ngIf="selectedGroup && !showCreateEvent" type="button" slot="fixed" class="tl-fab" aria-label="Nou event"
+  <button *ngIf="selectedGroup && !showCreateEvent" type="button" slot="fixed" class="tl-fab" [attr.aria-label]="'timeline.newEvent' | transloco"
           (click)="openCreateEvent()">
     <ion-icon name="add"></ion-icon>
   </button>
@@ -111,17 +111,17 @@
     <ng-container *ngFor="let c of cards">
       <div class="tl-marker" [class.small]="!c.front" [class.future]="c.future" [class.other]="isOtherSide(c)"
            [style.top.px]="c.y"></div>
-      <div class="tl-connector" [class.left]="c.side === 'left'" [class.lane1]="c.lane === 1" [class.future]="c.future"
+      <div class="tl-connector" [class.left]="c.side === 'left'" [class.future]="c.future"
            [class.other]="isOtherSide(c)" [style.top.px]="c.y"></div>
-      <div class="tl-card" [class.left]="c.side === 'left'" [class.lane1]="c.lane === 1" [class.behind]="!c.front"
-           [class.other]="isOtherSide(c)" [style.top.px]="c.y" [style.zIndex]="c.z + 2" (click)="onCardTap(c)"
+      <div class="tl-card" [class.left]="c.side === 'left'" [class.behind]="!c.front"
+           [class.other]="isOtherSide(c)" [style.top.px]="c.y" [style.height.px]="cardHeight" [style.zIndex]="c.z + 2" (click)="onCardTap(c)"
            [attr.data-stack]="stackLayers(c.members[c.shown])">
         <div class="tl-slide" *ngFor="let ev of c.members; let i = index"
              [class.active]="i === c.shown" [class.has-photo]="!!ev.coverUrl">
           <div class="tl-slide-photo" *ngIf="ev.coverUrl"
                [style.backgroundImage]="'url(&quot;' + ev.coverUrl + '&quot;)'"></div>
           <div class="tl-card-text">
-            <div class="tl-card-date">{{ shortDate(ev.eventDate) }}<ng-container *ngIf="c.future"> · {{ ev.participants?.length || 0 }} hi van</ng-container></div>
+            <div class="tl-card-date">{{ shortDate(ev.eventDate) }}<ng-container *ngIf="c.future"> · {{ 'timeline.going' | transloco:{ count: ev.participants?.length || 0 } }}</ng-container></div>
             <div class="tl-card-title">{{ ev.title }}</div>
           </div>
           <div class="tl-card-media"></div>
@@ -133,10 +133,10 @@
     </ng-container>
 
     <div class="tl-empty" *ngIf="!hasPast" [style.top.px]="nowY + 60">
-      Encara no hi ha events.<br>Prem el <strong>+</strong> per afegir el primer!
+      <span [innerHTML]="'timeline.noEvents' | transloco"></span>
     </div>
     <div class="tl-empty above" *ngIf="!hasFuture" [style.top.px]="noPlansY">
-      Encara no hi ha plans.<br>Prem el <strong>+</strong> i tria una data futura.
+      <span [innerHTML]="'timeline.noPlans' | transloco"></span>
     </div>
    </div>
   </div>
@@ -147,34 +147,34 @@
     <ion-content class="event-modal-content">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>Nou event</h2>
+        <h2>{{ 'timeline.newEvent' | transloco }}</h2>
         <ion-button fill="clear" (click)="closeCreateEvent()">
           <ion-icon name="close-outline"></ion-icon>
         </ion-button>
       </div>
 
       <ion-item class="form-item">
-        <ion-label position="floating">Títol *</ion-label>
+        <ion-label position="floating">{{ 'create.name' | transloco }}</ion-label>
         <ion-input [(ngModel)]="newEvent.title"></ion-input>
       </ion-item>
 
       <ion-item class="form-item">
-        <ion-label position="floating">Descripció</ion-label>
+        <ion-label position="floating">{{ 'common.description' | transloco }}</ion-label>
         <ion-textarea [(ngModel)]="newEvent.description" rows="3"></ion-textarea>
       </ion-item>
 
       <!-- Data: una línia del temps horitzontal; avui al mig, passat a l'esquerra i futur a la dreta -->
-      <p class="section-label">Data *</p>
+      <p class="section-label">{{ 'create.date' | transloco }}</p>
       <app-date-strip [value]="newEvent.eventDate" (valueChange)="newEvent.eventDate = $event"></app-date-strip>
 
       <!-- Data futura: és un pla. Cadascú s'hi apunta ell mateix des de l'event -->
       <div class="future-hint" *ngIf="newEventIsFuture">
         <ion-icon name="calendar-outline"></ion-icon>
-        <span>És un pla futur: cada membre s'hi apuntarà ell mateix des de l'event i tu ja hi quedes apuntat. La música es podrà triar quan arribe el dia.</span>
+        <span>{{ 'create.futureHint' | transloco }}</span>
       </div>
 
       <div class="participants-section" *ngIf="members.length > 0 && !newEventIsFuture">
-        <p class="section-label">Participants</p>
+        <p class="section-label">{{ 'create.participants' | transloco }}</p>
         <div class="participant-chips">
           <div class="chip" *ngFor="let m of members"
                [class.selected]="isMemberSelected(m.id)"
@@ -185,7 +185,7 @@
       </div>
 
       <div class="participants-section" *ngIf="adoptees.length > 0 && !newEventIsFuture">
-        <p class="section-label">Adoptats <span class="hint-inline">(compta com a masterclass, +3)</span></p>
+        <p class="section-label">{{ 'groups.adoptees' | transloco }} <span class="hint-inline">{{ 'create.masterclassHint' | transloco }}</span></p>
         <div class="participant-chips">
           <div class="chip adoptee-chip" *ngFor="let a of adoptees"
                [class.selected]="isAdopteeSelected(a.id)"
@@ -196,12 +196,12 @@
       </div>
 
       <div class="participants-section" *ngIf="!newEventIsFuture">
-        <p class="section-label">Música (opcional)</p>
+        <p class="section-label">{{ 'create.music' | transloco }}</p>
         <app-music-picker [selected]="newEventSong" (selectedChange)="onSongPicked($event)"></app-music-picker>
       </div>
 
       <div class="new-photos">
-        <p class="section-label">Fotos (opcional) <span class="new-photos-count">{{ newPhotos.length }}/{{ maxPhotos }}</span></p>
+        <p class="section-label">{{ 'create.photos' | transloco }} <span class="new-photos-count">{{ newPhotos.length }}/{{ maxPhotos }}</span></p>
         <div class="new-photos-grid">
           <div class="new-photo" *ngFor="let p of newPhotos; let i = index">
             <img [src]="p.preview" alt="">
@@ -223,7 +223,7 @@
 
       <ion-button expand="block" class="save-btn" (click)="createEvent()" [disabled]="creating || preparing">
         <ion-spinner *ngIf="creating" name="crescent"></ion-spinner>
-        <span *ngIf="!creating">{{ newEventIsFuture ? 'Crear pla' : 'Crear event' }}</span>
+        <span *ngIf="!creating">{{ (newEventIsFuture ? 'create.plan' : 'create.event') | transloco }}</span>
       </ion-button>
     </div>
     </ion-content>

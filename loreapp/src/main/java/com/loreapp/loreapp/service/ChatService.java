@@ -11,6 +11,7 @@ import com.loreapp.loreapp.repository.ChatMessageRepository;
 import com.loreapp.loreapp.repository.ChatReadRepository;
 import com.loreapp.loreapp.repository.GroupMemberRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +35,8 @@ public class ChatService {
     @Autowired private PushService pushService;
     @Autowired private NotificationSettingsService notificationSettings;
     @Autowired private AdopteeService adopteeService;
+    /** Hidden for now: see docs/features/adoptees.md. The app has its own switch, features.ts. */
+    @Value("${features.adoptees:false}") private boolean adopteesEnabled;
 
     /**
      * Oldest first. With no parameter: the latest messages. With {@code after}: what is newer than that id (to
@@ -103,9 +106,9 @@ public class ChatService {
         User user = requireMember(email, group);
 
         String content = rawContent == null ? "" : rawContent.strip();
-        if (content.isEmpty()) throw new RuntimeException("El missatge no pot estar buit");
+        if (content.isEmpty()) throw new ApiException("chat.empty");
         if (content.length() > MAX_LENGTH) {
-            throw new RuntimeException("El missatge pot tindre com a màxim " + MAX_LENGTH + " caràcters");
+            throw new ApiException("chat.tooLong", MAX_LENGTH);
         }
 
         ChatMessage message = new ChatMessage();
@@ -127,8 +130,8 @@ public class ChatService {
                 .toList();
             String text = message.getContent();
             String preview = text.length() > 120 ? text.substring(0, 117) + "..." : text;
-            // the notification "speaks" as the group's leading adoptee; without adoptees it shows the group name
-            String title = adopteeService.topName(group).orElse(group.getName());
+            // With adoptees on, the notification "speaks" as the group's leading one; otherwise it shows the group name.
+            String title = adopteesEnabled ? adopteeService.topName(group).orElse(group.getName()) : group.getName();
             pushService.send(notificationSettings.recipients(others, NotificationSettingsService.Kind.CHAT, group), title, DisplayNameService.of(sender, names) + ": " + preview,
                 "chat", Map.of("type", "chat", "groupId", String.valueOf(group.getId())));
         } catch (RuntimeException e) {
@@ -140,7 +143,7 @@ public class ChatService {
     private User requireMember(String email, LoreGroup group) {
         User user = userService.getByEmail(email);
         if (!groupMemberRepository.existsByGroupAndUser(group, user)) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         return user;
     }

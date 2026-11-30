@@ -4,6 +4,7 @@ import { IonTabs } from '@ionic/angular/lazy';
 import { VoteNoticeService } from '../services/vote-notice.service';
 import { ChatUnreadService } from '../services/chat-unread.service';
 import { PushService } from '../services/push.service';
+import { CameraCaptureService } from '../services/camera-capture.service';
 
 /** The three main views, in the order of the tab bar, and the element each one is drawn in. */
 const TABS = ['tab1', 'group', 'tab3'];
@@ -52,7 +53,17 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
   warming = false;
 
   constructor(public voteNotice: VoteNoticeService, private chatUnread: ChatUnreadService, private push: PushService,
-              private router: Router, private host: ElementRef<HTMLElement>) {}
+              private router: Router, private host: ElementRef<HTMLElement>, private capture: CameraCaptureService) {}
+
+  /** Back from the camera: go to the Timeline, which opens the new event with this photo. */
+  async onPhotoTaken(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const photo = input.files?.[0];
+    input.value = '';
+    if (!photo) return;   // the camera was closed without taking anything
+    if (this.currentTab() !== 0) await this.router.navigate(['/tabs/tab1']);
+    this.capture.send(photo);
+  }
 
   // A sideways drag on a main view brings in the one next to it, following the finger: left for the next, right for the
   // previous. The listeners are added by hand because touchmove has to be able to stop the vertical scroll.

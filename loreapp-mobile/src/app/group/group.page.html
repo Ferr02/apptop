@@ -1,11 +1,11 @@
 <ion-header>
   <ion-toolbar>
-    <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">Grup</span></ion-title>
+    <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">{{ 'tabs.group' | transloco }}</span></ion-title>
     <ion-buttons slot="end">
       <!-- El grup actiu, desplegable: triar, crear o buscar grups i persones -->
       <button type="button" class="group-menu-btn" [class.open]="menuOpen" (click)="toggleMenu()"
-              aria-label="Grups: triar, crear o buscar">
-        <span class="group-selector-name">{{ group?.name || 'Grups' }}</span>
+              [attr.aria-label]="'groups.menuLabel' | transloco">
+        <span class="group-selector-name">{{ group?.name || ('groups.groups' | transloco) }}</span>
         <ion-icon [name]="menuOpen ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
       </button>
     </ion-buttons>
@@ -18,7 +18,7 @@
   <ng-container *ngIf="menuOpen">
     <div slot="fixed" class="group-menu-backdrop" data-back-close (click)="closeMenu()"></div>
     <div slot="fixed" class="group-menu">
-      <div class="menu-title">Els teus grups</div>
+      <div class="menu-title">{{ 'groups.yours' | transloco }}</div>
       <button type="button" class="menu-group" *ngFor="let g of groups" [class.current]="g.id === group?.id"
               (click)="selectGroup(g)">
         <app-avatar [name]="g.name" [photo]="g.photoUrl" [size]="34" [zoom]="1.4" shape="rounded"></app-avatar>
@@ -27,17 +27,17 @@
       </button>
       <button type="button" class="menu-group create" (click)="newGroup()">
         <span class="menu-plus"><ion-icon name="add"></ion-icon></span>
-        <span class="menu-group-name">Crear un grup nou</span>
+        <span class="menu-group-name">{{ 'groups.createNew' | transloco }}</span>
       </button>
 
-      <div class="menu-title">Buscar grups i persones</div>
+      <div class="menu-title">{{ 'groups.searchTitle' | transloco }}</div>
       <ion-searchbar
         class="menu-search"
         [(ngModel)]="searchQuery"
         (ionInput)="search()"
         (ionCancel)="clearSearch()"
-        placeholder="Buscar..."
-        cancelButtonText="Tancar"
+        [placeholder]="'groups.searchPlaceholder' | transloco"
+        [cancelButtonText]="'common.close' | transloco"
         showCancelButton="focus"
         debounce="400">
       </ion-searchbar>
@@ -46,16 +46,16 @@
       <ion-spinner *ngIf="searching" name="crescent" class="center-spinner"></ion-spinner>
 
       <div *ngIf="failed" class="empty-state">
-        No s'ha pogut fer la cerca. Comprova la connexió amb el servidor.
+        {{ 'groups.searchFailed' | transloco }}
       </div>
 
       <div *ngIf="noResults" class="empty-state">
-        No s'ha trobat res.
+        {{ 'groups.noResults' | transloco }}
       </div>
 
       <!-- Grups -->
       <div *ngIf="groupResults.length > 0">
-        <div class="section-title">Grups</div>
+        <div class="section-title">{{ 'groups.groups' | transloco }}</div>
         <div class="result-card" *ngFor="let g of groupResults">
           <div class="result-avatar square">
             <img *ngIf="g.photoUrl" [src]="g.photoUrl" alt="">
@@ -66,21 +66,21 @@
             <div class="result-desc" *ngIf="g.description">{{ g.description }}</div>
             <div class="result-msg" *ngIf="groupMsg[g.id]">{{ groupMsg[g.id] }}</div>
           </div>
-          <span class="result-badge" *ngIf="g.status === 'MEMBER'">Ja en ets membre</span>
+          <span class="result-badge" *ngIf="g.status === 'MEMBER'">{{ 'groups.alreadyMember' | transloco }}</span>
           <div class="join-col" *ngIf="g.status === 'PENDING'">
-            <span class="result-badge">Sol·licitud enviada</span>
-            <button type="button" class="link-btn" (click)="cancelJoin(g)">Cancel·lar</button>
+            <span class="result-badge">{{ 'groups.requestSent' | transloco }}</span>
+            <button type="button" class="link-btn" (click)="cancelJoin(g)">{{ 'common.cancel' | transloco }}</button>
           </div>
           <ion-button *ngIf="g.status === 'NONE'" fill="outline" size="small" class="add-btn" (click)="requestJoin(g)">
             <ion-icon name="enter-outline" slot="start"></ion-icon>
-            Sol·licitar entrada
+            {{ 'groups.askToJoin' | transloco }}
           </ion-button>
         </div>
       </div>
 
       <!-- Persones -->
       <div *ngIf="userResults.length > 0">
-        <div class="section-title">Persones</div>
+        <div class="section-title">{{ 'groups.people' | transloco }}</div>
         <div class="result-card" *ngFor="let u of userResults">
           <app-avatar [name]="u.username" [photo]="u.photoUrl" [size]="44"></app-avatar>
           <div class="result-info">
@@ -91,7 +91,7 @@
           <ion-button *ngIf="group && !rowMsg[u.id]?.ok" fill="outline" size="small" class="add-btn"
                       (click)="addToCurrentGroup(u)">
             <ion-icon name="person-add-outline" slot="start"></ion-icon>
-            Afegir a {{ group.name }}
+            {{ 'groups.addTo' | transloco:{ group: group.name } }}
           </ion-button>
         </div>
       </div>
@@ -101,15 +101,15 @@
 
   <div *ngIf="connectionError" class="empty-state">
     <ion-icon name="cloud-offline-outline"></ion-icon>
-    <p>No es pot connectar amb el servidor.</p>
-    <p>Comprova que el backend està en marxa.</p>
-    <ion-button fill="outline" size="small" (click)="reload()">Reintentar</ion-button>
+    <p>{{ 'errors.serverUnreachable' | transloco }}</p>
+    <p>{{ 'errors.checkBackend' | transloco }}</p>
+    <ion-button fill="outline" size="small" (click)="reload()">{{ 'common.retry' | transloco }}</ion-button>
   </div>
 
   <div *ngIf="loaded && !connectionError && groups.length === 0" class="empty-state">
     <ion-icon name="people-outline"></ion-icon>
-    <p>No pertanys a cap grup encara.</p>
-    <p>Crea'n un o busca'n un des de <strong>Perfil</strong>.</p>
+    <p>{{ 'groups.none' | transloco }}</p>
+    <p [innerHTML]="'groups.noneHint' | transloco"></p>
   </div>
 
   <div *ngIf="group" class="group-page">
@@ -126,11 +126,11 @@
 
       <h1 class="group-title">{{ group.name }}</h1>
       <p class="group-description" *ngIf="group.description">{{ group.description }}</p>
-      <p class="group-description empty" *ngIf="!group.description">Sense descripció</p>
+      <p class="group-description empty" *ngIf="!group.description">{{ 'common.noDescription' | transloco }}</p>
 
       <div class="group-actions">
         <!-- Més opcions del grup: convidar, adoptar i eixir -->
-        <button type="button" class="more-btn" id="group-more-btn" aria-label="Més opcions del grup">
+        <button type="button" class="more-btn" id="group-more-btn" [attr.aria-label]="'groups.moreOptions' | transloco">
           <ion-icon name="menu-outline"></ion-icon>
         </button>
         <ion-popover trigger="group-more-btn" triggerAction="click" side="bottom" alignment="start" class="group-more-popover">
@@ -138,15 +138,15 @@
             <div class="more-list">
               <button type="button" class="more-item" (click)="moreAction('invite')">
                 <span class="more-icons"><ion-icon name="add"></ion-icon><ion-icon name="person-outline"></ion-icon></span>
-                <span>Convidar</span>
+                <span>{{ 'groups.invite' | transloco }}</span>
               </button>
-              <button type="button" class="more-item" (click)="moreAction('adopt')">
+              <button type="button" class="more-item" *ngIf="features.adoptees" (click)="moreAction('adopt')">
                 <span class="more-icons"><ion-icon name="add"></ion-icon><ion-icon name="paw-outline"></ion-icon></span>
-                <span>Adoptar</span>
+                <span>{{ 'groups.adopt' | transloco }}</span>
               </button>
               <button type="button" class="more-item danger" (click)="moreAction('leave')">
                 <span class="more-icons"><ion-icon name="log-out-outline"></ion-icon></span>
-                <span>Eixir del grup</span>
+                <span>{{ 'groups.leave' | transloco }}</span>
               </button>
             </div>
           </ng-template>
@@ -157,7 +157,7 @@
           Wrapped {{ currentYear }}
         </button>
 
-        <button type="button" class="chat-btn" (click)="openChat()" aria-label="Xat del grup">
+        <button type="button" class="chat-btn" (click)="openChat()" [attr.aria-label]="'groups.chat' | transloco">
           <ion-icon name="chatbubbles-outline"></ion-icon>
           <span class="chat-badge" *ngIf="chatUnread.count(group.id) > 0">{{ chatUnread.count(group.id) > 99 ? '99+' : chatUnread.count(group.id) }}</span>
         </button>
@@ -168,27 +168,27 @@
     <div class="group-tabs" role="tablist">
       <button type="button" role="tab" class="group-tab" [class.active]="tab === 'members'"
               [attr.aria-selected]="tab === 'members'" (click)="tab = 'members'">
-        Membres <span class="tab-count" *ngIf="members.length">{{ members.length }}</span>
+        {{ 'groups.members' | transloco }} <span class="tab-count" *ngIf="members.length">{{ members.length }}</span>
       </button>
-      <button type="button" role="tab" class="group-tab" [class.active]="tab === 'adoptees'"
+      <button type="button" role="tab" class="group-tab" *ngIf="features.adoptees" [class.active]="tab === 'adoptees'"
               [attr.aria-selected]="tab === 'adoptees'" (click)="tab = 'adoptees'">
-        Adoptats
+        {{ 'groups.adoptees' | transloco }}
       </button>
     </div>
 
     <!-- Membres -->
     <div *ngIf="tab === 'members'">
       <div class="requests" *ngIf="isAdmin && joinRequests.length > 0">
-        <div class="requests-title">Sol·licituds d'entrada <span>{{ joinRequests.length }}</span></div>
+        <div class="requests-title">{{ 'groups.joinRequests' | transloco }} <span>{{ joinRequests.length }}</span></div>
         <div class="request-row" *ngFor="let r of joinRequests">
           <app-avatar [name]="r.username" [photo]="r.photoUrl" [size]="40"></app-avatar>
           <div class="request-name">{{ r.username }}</div>
           <button type="button" class="request-btn reject" [disabled]="decidingRequest === r.id"
-                  (click)="decideRequest(r, false)" aria-label="Rebutjar">
+                  (click)="decideRequest(r, false)" [attr.aria-label]="'groups.reject' | transloco">
             <ion-icon name="close-outline"></ion-icon>
           </button>
           <button type="button" class="request-btn accept" [disabled]="decidingRequest === r.id"
-                  (click)="decideRequest(r, true)" aria-label="Acceptar">
+                  (click)="decideRequest(r, true)" [attr.aria-label]="'groups.accept' | transloco">
             <ion-icon name="checkmark-outline"></ion-icon>
           </button>
         </div>
@@ -202,7 +202,7 @@
         <div class="member-info">
           <div class="member-name">
             {{ m.username }}
-            <span class="member-role" *ngIf="m.role === 'ADMIN'">Admin</span>
+            <span class="member-role" *ngIf="m.role === 'ADMIN'">{{ 'common.admin' | transloco }}</span>
           </div>
           <div class="member-desc" *ngIf="m.description">{{ m.description }}</div>
         </div>
@@ -226,19 +226,19 @@
           </div>
         </div>
         <p class="adopt-vote-meta">
-          En votació · proposat per {{ v.proposedByName }} · {{ v.inFavor }} sí · {{ v.against }} no
-          · calen {{ neededYes(v) }} "sí" de {{ v.voters }} · acaba {{ v.endsAt | date:'dd/MM HH:mm' }}
+          {{ 'adoptees.voteMeta' | transloco:{ name: v.proposedByName, inFavor: v.inFavor, against: v.against,
+              needed: neededYes(v), voters: v.voters, date: (v.endsAt | when) } }}
         </p>
         <div class="adopt-vote-buttons">
-          <button type="button" class="adopt-vote-btn" [class.chosen]="v.myVote === true" (click)="castAdopteeVote(v, true)">Sí</button>
-          <button type="button" class="adopt-vote-btn" [class.chosen]="v.myVote === false" (click)="castAdopteeVote(v, false)">No</button>
+          <button type="button" class="adopt-vote-btn" [class.chosen]="v.myVote === true" (click)="castAdopteeVote(v, true)">{{ 'common.yes' | transloco }}</button>
+          <button type="button" class="adopt-vote-btn" [class.chosen]="v.myVote === false" (click)="castAdopteeVote(v, false)">{{ 'common.no' | transloco }}</button>
         </div>
       </div>
 
       <div class="adoptees-empty" *ngIf="adopteesLoaded && adoptees.length === 0 && adopteeVotes.length === 0">
         <ion-icon name="paw-outline"></ion-icon>
-        <p>Encara no hi ha adoptats.</p>
-        <p class="sub">Adopta algú amb el botó de dalt.</p>
+        <p>{{ 'adoptees.none' | transloco }}</p>
+        <p class="sub">{{ 'adoptees.noneHint' | transloco }}</p>
       </div>
 
       <div class="adoptee-card" *ngFor="let a of adoptees; let i = index">
@@ -248,12 +248,12 @@
         <div class="adoptee-info">
           <div class="adoptee-name">{{ a.name }}</div>
           <div class="adoptee-desc" *ngIf="a.description">{{ a.description }}</div>
-          <div class="adoptee-points"><span class="rank">#{{ i + 1 }}</span> {{ a.points }} {{ a.points === 1 ? 'punt' : 'punts' }}</div>
+          <div class="adoptee-points"><span class="rank">#{{ i + 1 }}</span> {{ 'adoptees.points' | transloco:{ count: a.points } }}</div>
         </div>
         <div class="adoptee-actions">
           <button type="button" class="score-btn" [disabled]="actingOn === a.id" (click)="openScore(a)">
             <ion-icon name="star-outline"></ion-icon>
-            <span>Puntuar</span>
+            <span>{{ 'adoptees.score' | transloco }}</span>
           </button>
         </div>
       </div>
@@ -269,7 +269,7 @@
   <div slot="fixed" class="modal-overlay" *ngIf="showAdopt" (click)="showAdopt = false">
     <div class="modal-card" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h2>Proposar adopció</h2>
+        <h2>{{ 'adoptees.propose' | transloco }}</h2>
         <ion-button fill="clear" (click)="showAdopt = false">
           <ion-icon name="close-outline"></ion-icon>
         </ion-button>
@@ -281,25 +281,25 @@
           <ion-icon *ngIf="!adoptPhotoPreview" name="camera-outline"></ion-icon>
           <input type="file" accept="image/*" (change)="onAdoptPhotoChosen($event)">
         </label>
-        <span class="adopt-photo-hint">{{ adoptPhotoPreview ? 'Toca per canviar la foto' : 'Afegeix una foto (opcional)' }}</span>
+        <span class="adopt-photo-hint">{{ (adoptPhotoPreview ? 'adoptees.tapToChange' : 'adoptees.addPhoto') | transloco }}</span>
       </div>
 
       <ion-item class="form-item">
-        <ion-label position="floating">Nom *</ion-label>
+        <ion-label position="floating">{{ 'adoptees.name' | transloco }}</ion-label>
         <ion-input [(ngModel)]="adoptForm.name" maxlength="60"></ion-input>
       </ion-item>
 
       <ion-item class="form-item">
-        <ion-label position="floating">Descripció</ion-label>
+        <ion-label position="floating">{{ 'common.description' | transloco }}</ion-label>
         <ion-textarea [(ngModel)]="adoptForm.description" rows="3" maxlength="500"></ion-textarea>
       </ion-item>
 
       <div class="invite-msg" *ngIf="adoptError">{{ adoptError }}</div>
 
-      <p class="adopt-rule">Tot el grup ho votarà durant 24 hores. Perquè s'adopte, més de la meitat dels membres han de dir que sí.</p>
+      <p class="adopt-rule">{{ 'adoptees.rule' | transloco }}</p>
 
       <ion-button expand="block" class="save-btn" [disabled]="adopting" (click)="adopt()">
-        {{ adopting ? 'Enviant...' : 'Proposar adopció' }}
+        {{ (adopting ? 'adoptees.sending' : 'adoptees.propose') | transloco }}
       </ion-button>
     </div>
   </div>
@@ -313,23 +313,23 @@
   <div slot="fixed" class="modal-overlay" *ngIf="showInvite" (click)="showInvite = false">
     <div class="modal-card" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h2>Convidar a {{ group?.name }}</h2>
+        <h2>{{ 'groups.inviteTo' | transloco:{ group: group?.name } }}</h2>
         <ion-button fill="clear" (click)="showInvite = false">
           <ion-icon name="close-outline"></ion-icon>
         </ion-button>
       </div>
 
       <ion-item class="form-item">
-        <ion-label position="floating">Nom d'usuari</ion-label>
+        <ion-label position="floating">{{ 'common.username' | transloco }}</ion-label>
         <ion-input [(ngModel)]="inviteUsername"></ion-input>
       </ion-item>
 
-      <div class="invite-msg" *ngIf="inviteMsg" [class.success]="inviteMsg.includes('correctament')">
+      <div class="invite-msg" *ngIf="inviteMsg" [class.success]="inviteOk">
         {{ inviteMsg }}
       </div>
 
       <ion-button expand="block" class="save-btn" (click)="sendInvite()">
-        Convidar
+        {{ 'groups.invite' | transloco }}
       </ion-button>
     </div>
   </div>

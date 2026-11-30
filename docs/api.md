@@ -56,6 +56,7 @@ document that explains the rules behind it.
 | PUT | `/events/{eventId}/attendance` | member, until the event's day (included) | `going` (true/false) | the event: the viewer is added to or removed from its participants |
 | POST | `/events/{eventId}/comments` | member | `content` | the comment |
 | GET | `/events/{eventId}/comments` | member | – | comments on the event itself |
+| DELETE | `/comments/{commentId}` | its author or the group admin | – | nothing (event and photo comments) |
 | GET | `/music/search?q=` | any user | text | up to 8 songs with a preview |
 
 ## Photos — [features/photos.md](features/photos.md)

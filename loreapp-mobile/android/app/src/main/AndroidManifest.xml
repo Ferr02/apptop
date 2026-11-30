@@ -33,6 +33,14 @@
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="chat" />
     </application>
 
+    <!-- The camera button of the tab bar opens the phone's camera app: since Android 11 an app only sees the apps it
+         declares here, and without this the gallery opens instead. No camera permission is needed. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

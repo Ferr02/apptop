@@ -4,7 +4,7 @@
 
 **Status:** Draft. Not reviewed by a lawyer.
 
-The text is **in English** (the rest of the app is in Catalan) and is in [privacy.page.html](../../loreapp-mobile/src/app/pages/privacy/privacy.page.html). **It describes what the code does**:
+The text is **only in English**, whatever the app language, and is in [privacy.page.html](../../loreapp-mobile/src/app/pages/privacy/privacy.page.html). **It describes what the code does**:
 change it (and its date) when the app collects new data, uses a new provider or changes what happens on deletion or backups.
 
 ## Before publishing the app

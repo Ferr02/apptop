@@ -28,10 +28,10 @@ public class AuthService {
         // The code goes first: without one nobody finds out which names or e-mails are taken.
         InviteCode invite = inviteService.check(request.inviteCode());
         if (userRepository.existsByEmail(request.email())) {
-            throw new RuntimeException("Email ja en ús");
+            throw new ApiException("user.emailTaken");
         }
         if (userRepository.existsByUsername(request.username())) {
-            throw new RuntimeException("Nom d'usuari ja en ús");
+            throw new ApiException("user.nameTaken");
         }
         User user = new User();
         user.setUsername(request.username());

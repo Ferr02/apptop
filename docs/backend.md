@@ -69,17 +69,19 @@ exceptions into JSON `{ "message": "..." }`:
 
 | Exception | HTTP status | Message |
 |---|---|---|
-| `RuntimeException` (what services throw for any rule violation) | 400 | the exception's own text |
-| `MethodArgumentNotValidException` (a `@Valid` request failed) | 400 | "Dades invàlides" |
-| `AuthenticationException` (bad credentials) | 401 | "Credencials incorrectes" |
+| `ApiException` (what services throw for any rule violation) | 400 | `code` and its translated `message` |
+| Any other `RuntimeException` | 400 | the exception's own text |
+| `MethodArgumentNotValidException` (a `@Valid` request failed) | 400 | "Invalid data", translated |
+| `AuthenticationException` (bad credentials) | 401 | "Wrong credentials", translated |
 
-Services therefore throw a plain `RuntimeException("Catalan text")` and that text is shown to the user as is. A missing
+Services therefore throw `new ApiException("code", values...)` ([languages](features/languages.md)). A missing
 or expired token never reaches this handler: Spring Security answers 401/403 itself, and the app treats both as
 "session over" ([mobile.md](mobile.md#http-and-session)).
 
 ## Conventions
 
-- **User-facing text is in Catalan**, hard-coded in the services. Code, comments and documentation are in English.
+- **No user-facing text in the code**: it lives in `messages*.properties` ([languages](features/languages.md)). Code,
+  comments and documentation are in English.
 - **Field injection** with `@Autowired` is used everywhere (consistent, short; constructor injection would be the more
   testable choice if tests are added).
 - **Limits are constants** in the service that owns them (`MAX_PER_EVENT`, `MAX_LENGTH`...), or properties when they

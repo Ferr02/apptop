@@ -36,7 +36,7 @@ final class ImageNormalizer {
             try {
                 reader.setInput(input);
                 long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
-                if (pixels > MAX_PIXELS) throw new RuntimeException("La imatge és massa gran");
+                if (pixels > MAX_PIXELS) throw new ApiException("file.imageTooBig");
                 return writeJpeg(scaledRgb(reader.read(0)));
             } finally {
                 reader.dispose();
@@ -78,6 +78,6 @@ final class ImageNormalizer {
     }
 
     private static RuntimeException notAnImage() {
-        return new RuntimeException("El fitxer no és una imatge vàlida");
+        return new ApiException("file.notAnImage");
     }
 }

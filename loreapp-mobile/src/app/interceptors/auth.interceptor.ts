@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { HttpRequest, HttpHandler, HttpEvent, HttpInterceptor, HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
+import { currentLanguage } from '../i18n/i18n';
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
@@ -10,6 +11,7 @@ export class AuthInterceptor implements HttpInterceptor {
   private router = inject(Router);
 
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
+    request = request.clone({ setHeaders: { 'Accept-Language': currentLanguage } });
     const token = localStorage.getItem('token');
     if (token) {
       request = request.clone({
@@ -36,7 +38,10 @@ export class AuthInterceptor implements HttpInterceptor {
       },
       error: (err) => {
         // The server answers 401/403 when the session token is missing or has expired.
-        const sessionExpired = err instanceof HttpErrorResponse
+        // Only the first request that fails with the current session counts: background polling goes on after it,
+        // and without this it would keep throwing the user back to the login (e.g. out of the password recovery).
+        const sessionExpired = !!token && localStorage.getItem('token') === token
+          && err instanceof HttpErrorResponse
           && (err.status === 401 || err.status === 403)
           && !url.includes('/auth/');
         if (sessionExpired) {

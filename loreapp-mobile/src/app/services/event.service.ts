@@ -43,6 +43,11 @@ export class EventService {
     return this.http.post<any>(`${environment.apiUrl}/events/${eventId}/comments`, { content });
   }
 
+  /** An event or photo comment: only its author or the group's administrator. */
+  deleteComment(commentId: number) {
+    return this.http.delete<void>(`${environment.apiUrl}/comments/${commentId}`);
+  }
+
   getMedia(eventId: number) {
     return this.http.get<any[]>(`${environment.apiUrl}/events/${eventId}/media`);
   }

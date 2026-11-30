@@ -69,14 +69,14 @@ public class AdopteeService {
     /** Sighting (+1), interaction (+2) or masterclass (+3). Returns the adoptee with its new total. */
     public AdopteeResponse act(String email, Long adopteeId, String rawType) {
         Adoptee adoptee = adopteeRepository.findById(adopteeId)
-            .orElseThrow(() -> new RuntimeException("Adoptat no trobat"));
+            .orElseThrow(() -> new ApiException("adoptee.notFound"));
         User user = requireMember(email, adoptee.getGroup());
 
         AdopteeActionType type;
         try {
             type = AdopteeActionType.valueOf(rawType == null ? "" : rawType.trim().toUpperCase());
         } catch (IllegalArgumentException e) {
-            throw new RuntimeException("Acció desconeguda");
+            throw new ApiException("adoptee.unknownAction");
         }
 
         AdopteeAction action = new AdopteeAction();
@@ -92,7 +92,7 @@ public class AdopteeService {
     private User requireMember(String email, LoreGroup group) {
         User user = userService.getByEmail(email);
         if (!groupMemberRepository.existsByGroupAndUser(group, user)) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         return user;
     }

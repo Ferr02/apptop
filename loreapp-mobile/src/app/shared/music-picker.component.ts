@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, Output } from '@angular/core';
 import { MusicService } from '../services/music.service';
 import { apiErrorMessage } from '../utils/errors';
+import { t } from '../i18n/i18n';
 
 /**
  * Chooses ONE song: search box, results with a 30-second clip to listen to before choosing, and the chosen song
@@ -16,20 +17,20 @@ import { apiErrorMessage } from '../utils/errors';
         <div class="title">{{ selected.title }}</div>
         <div class="artist">{{ selected.artist }}</div>
       </div>
-      <button type="button" class="round" (click)="toggle(selected)" aria-label="Escoltar el fragment">
+      <button type="button" class="round" (click)="toggle(selected)" [attr.aria-label]="'music.listen' | transloco">
         <ion-icon [name]="playingId === selected.trackId ? 'pause' : 'play'"></ion-icon>
       </button>
-      <button type="button" class="round" *ngIf="removable" (click)="remove()" aria-label="Treure la cançó">
+      <button type="button" class="round" *ngIf="removable" (click)="remove()" [attr.aria-label]="'music.remove' | transloco">
         <ion-icon name="close"></ion-icon>
       </button>
     </div>
 
     <div *ngIf="!selected">
-      <input class="search" type="search" placeholder="Cerca una cançó o un artista"
+      <input class="search" type="search" [placeholder]="'music.searchPlaceholder' | transloco"
              [value]="query" (input)="onInput($any($event.target).value)" maxlength="100">
-      <div class="status" *ngIf="searching">Cercant...</div>
+      <div class="status" *ngIf="searching">{{ 'music.searching' | transloco }}</div>
       <div class="status error" *ngIf="error">{{ error }}</div>
-      <div class="status" *ngIf="!searching && !error && searched && results.length === 0">Cap resultat.</div>
+      <div class="status" *ngIf="!searching && !error && searched && results.length === 0">{{ 'music.noResults' | transloco }}</div>
 
       <div class="result" *ngFor="let song of results">
         <img class="cover" [src]="song.coverUrl" alt="" loading="lazy">
@@ -37,10 +38,10 @@ import { apiErrorMessage } from '../utils/errors';
           <div class="title">{{ song.title }}</div>
           <div class="artist">{{ song.artist }}</div>
         </div>
-        <button type="button" class="round" (click)="toggle(song)" aria-label="Escoltar el fragment">
+        <button type="button" class="round" (click)="toggle(song)" [attr.aria-label]="'music.listen' | transloco">
           <ion-icon [name]="playingId === song.trackId ? 'pause' : 'play'"></ion-icon>
         </button>
-        <button type="button" class="pick" (click)="choose(song)">Triar</button>
+        <button type="button" class="pick" (click)="choose(song)">{{ 'music.choose' | transloco }}</button>
       </div>
     </div>
   `,
@@ -113,7 +114,7 @@ export class MusicPickerComponent implements OnDestroy {
         this.searched = true;
       },
       error: (err) => {
-        this.error = apiErrorMessage(err, 'No s\'ha pogut cercar música ara mateix');
+        this.error = apiErrorMessage(err, t('music.failed'));
         this.searching = false;
       }
     });

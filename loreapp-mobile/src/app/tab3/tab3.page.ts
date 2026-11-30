@@ -8,6 +8,7 @@ import { VoteNoticeService } from '../services/vote-notice.service';
 import { apiErrorMessage } from '../utils/errors';
 import { resizeToJpeg } from '../utils/image';
 import { environment } from '../../environments/environment';
+import { t } from '../i18n/i18n';
 
 @Component({
   selector: 'app-tab3',
@@ -65,13 +66,13 @@ export class Tab3Page implements OnInit {
     this.eventService.testReminders(this.testEventId, stage).subscribe({
       next: (r) => {
         const parts: string[] = [];
-        if (r.firstSentTo >= 0) parts.push(`primer: ${r.firstSentTo} apuntats`);
-        if (r.secondSentTo >= 0) parts.push(`segon: ${r.secondSentTo} sense fotos`);
-        this.testResult = 'Enviat (' + parts.join(' · ') + ')';
+        if (r.firstSentTo >= 0) parts.push(t('profile.testFirst', { count: r.firstSentTo }));
+        if (r.secondSentTo >= 0) parts.push(t('profile.testSecond', { count: r.secondSentTo }));
+        this.testResult = t('profile.testSent', { detail: parts.join(' · ') });
         this.testing = false;
       },
       error: (err) => {
-        this.testResult = apiErrorMessage(err, 'No s\'han pogut enviar els avisos');
+        this.testResult = apiErrorMessage(err, t('profile.testFailed'));
         this.testing = false;
       }
     });
@@ -114,12 +115,12 @@ export class Tab3Page implements OnInit {
           this.uploadingPhoto = false;
         },
         error: (err) => {
-          this.photoError = apiErrorMessage(err, 'No s\'ha pogut canviar la foto');
+          this.photoError = apiErrorMessage(err, t('errors.photoChange'));
           this.uploadingPhoto = false;
         }
       });
     } catch (e: any) {
-      this.photoError = e?.message || 'No s\'ha pogut preparar la foto';
+      this.photoError = e?.message || t('errors.photoPrepare');
       this.uploadingPhoto = false;
       this.cdr.detectChanges();
     }
@@ -142,7 +143,7 @@ export class Tab3Page implements OnInit {
   vote(v: any, inFavor: boolean) {
     this.voteError = '';
     this.voteNotice.cast(v, inFavor, (err) => {
-      this.voteError = apiErrorMessage(err, 'No s\'ha pogut votar');
+      this.voteError = apiErrorMessage(err, t('common.couldNotVote'));
     });
   }
 }

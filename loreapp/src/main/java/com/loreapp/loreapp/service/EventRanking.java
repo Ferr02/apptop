@@ -59,11 +59,21 @@ final class EventRanking {
 
     private record Part(double points, String text) {}
 
+    /** A text of messages*.properties, by its code. */
+    interface Texts {
+        String get(String code, Object... args);
+    }
+
     /**
      * The events with a score above zero, best first. Ties go to the one with more participants, then to the older one,
      * then to the lower id, so the result is always the same for the same data.
      */
     static List<Ranked> rank(List<Stats> events, int members) {
+        return rank(events, members, Messages.base()::get);
+    }
+
+    /** {@code texts} writes the reasons in the reader's language. */
+    static List<Ranked> rank(List<Stats> events, int members, Texts texts) {
         int people = Math.max(1, members);
         double maxHearts = events.stream().mapToDouble(e -> Math.log1p(e.hearts())).max().orElse(0);
         double maxComments = events.stream().mapToDouble(e -> Math.log1p(e.comments())).max().orElse(0);
@@ -72,18 +82,18 @@ final class EventRanking {
         for (Stats e : events) {
             List<Part> parts = new ArrayList<>();
             parts.add(new Part(W_PARTICIPANTS * share(e.participants(), people),
-                e.participants() + " de " + people + " participants"));
+                texts.get("ranking.participants", e.participants(), people)));
             double conversation = PEOPLE_SHARE_OF_CONVERSATION * share(e.commenters(), people)
                 + (1 - PEOPLE_SHARE_OF_CONVERSATION) * scale(Math.log1p(e.comments()), maxComments);
-            parts.add(new Part(W_CONVERSATION * conversation, count(e.comments(), "comentari", "comentaris")));
-            parts.add(new Part(W_HEARTS * scale(Math.log1p(e.hearts()), maxHearts), count(e.hearts(), "cor", "cors")));
+            parts.add(new Part(W_CONVERSATION * conversation, count(texts, "ranking.comments", e.comments())));
+            parts.add(new Part(W_HEARTS * scale(Math.log1p(e.hearts()), maxHearts), count(texts, "ranking.hearts", e.hearts())));
             parts.add(new Part(W_PHOTOS * Math.min(e.photos(), PHOTOS_THAT_COUNT) / (double) PHOTOS_THAT_COUNT,
-                count(e.photos(), "foto", "fotos")));
+                count(texts, "ranking.photos", e.photos())));
             parts.add(new Part(W_CONTRIBUTORS * share(e.contributors(), people),
-                e.contributors() > 1 ? "fotos de " + e.contributors() + " persones" : ""));
+                e.contributors() > 1 ? texts.get("ranking.contributors", e.contributors()) : ""));
             parts.add(new Part(W_ADOPTEES * Math.min(e.adoptees(), ADOPTEES_THAT_COUNT) / (double) ADOPTEES_THAT_COUNT,
-                count(e.adoptees(), "adoptat", "adoptats")));
-            parts.add(new Part(e.song() ? W_SONG : 0, "amb cançó"));
+                count(texts, "ranking.adoptees", e.adoptees())));
+            parts.add(new Part(e.song() ? W_SONG : 0, texts.get("ranking.song")));
 
             double score = parts.stream().mapToDouble(Part::points).sum();
             if (score <= 0) continue;
@@ -154,7 +164,7 @@ final class EventRanking {
         return max <= 0 ? 0 : Math.min(1.0, value / max);
     }
 
-    private static String count(long n, String one, String many) {
-        return n <= 0 ? "" : n + " " + (n == 1 ? one : many);
+    private static String count(Texts texts, String code, long n) {
+        return n <= 0 ? "" : texts.get(code, n);
     }
 }

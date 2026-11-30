@@ -2,17 +2,17 @@
   <div class="login-container">
     <div class="login-header">
       <h1>LoreApp</h1>
-      <p>El teu grup, la vostra història</p>
+      <p>{{ 'login.tagline' | transloco }}</p>
     </div>
 
     <div class="login-form">
       <ion-item class="form-item">
-        <ion-label position="floating">Email</ion-label>
+        <ion-label position="floating">{{ 'common.email' | transloco }}</ion-label>
         <ion-input type="email" [(ngModel)]="email" autocomplete="email"></ion-input>
       </ion-item>
 
       <ion-item class="form-item">
-        <ion-label position="floating">Contrasenya</ion-label>
+        <ion-label position="floating">{{ 'common.password' | transloco }}</ion-label>
         <ion-input type="password" [(ngModel)]="password"></ion-input>
       </ion-item>
 
@@ -21,16 +21,16 @@
 
       <ion-button expand="block" class="login-btn" (click)="login()" [disabled]="loading">
         <ion-spinner *ngIf="loading" name="crescent"></ion-spinner>
-        <span *ngIf="!loading">Entrar</span>
+        <span *ngIf="!loading">{{ 'login.signIn' | transloco }}</span>
       </ion-button>
 
       <div class="register-link forgot">
-        <a (click)="goToForgot()">Has oblidat la contrasenya?</a>
+        <a (click)="goToForgot()">{{ 'login.forgot' | transloco }}</a>
       </div>
 
       <div class="register-link">
-        <span>No tens compte? </span>
-        <a (click)="goToRegister()">Registra't</a>
+        <span>{{ 'login.noAccount' | transloco }} </span>
+        <a (click)="goToRegister()">{{ 'login.register' | transloco }}</a>
       </div>
     </div>
   </div>

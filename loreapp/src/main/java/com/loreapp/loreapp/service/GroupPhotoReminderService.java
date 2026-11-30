@@ -40,6 +40,7 @@ public class GroupPhotoReminderService {
     @Autowired private GroupMemberRepository groupMemberRepository;
     @Autowired private EventMediaRepository mediaRepository;
     @Autowired private PushService pushService;
+    @Autowired private Messages messages;
     @Autowired private NotificationSettingsService notificationSettings;
 
     /** Every ten minutes. Transactional: the members are loaded lazily. */
@@ -64,8 +65,8 @@ public class GroupPhotoReminderService {
             List<User> members = groupMemberRepository.findByGroup(group).stream().map(GroupMember::getUser).toList();
             group.setGroupPhotoReminderYear(year);
             groupRepository.save(group);
-            pushService.send(notificationSettings.recipients(members, NotificationSettingsService.Kind.GROUP_PHOTO, group), group.getName(),
-                "Encara no teniu cap foto de grup d'enguany! Feu-vos una amb tots, que eixirà al Wrapped.",
+            pushService.sendInEachLanguage(notificationSettings.recipients(members, NotificationSettingsService.Kind.GROUP_PHOTO, group),
+                language -> group.getName(), language -> messages.get(language, "push.groupPhoto"),
                 "plans", Map.of("type", "group", "groupId", String.valueOf(group.getId())), Duration.ofHours(ttlHours));
             log.info("Group photo reminder for '{}': {} members", group.getName(), members.size());
         }

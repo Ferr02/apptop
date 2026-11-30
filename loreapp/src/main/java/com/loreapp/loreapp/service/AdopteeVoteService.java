@@ -54,20 +54,20 @@ public class AdopteeVoteService {
         User me = requireMember(email, group);
 
         String name = rawName == null ? "" : rawName.trim().replaceAll("\\s+", " ");
-        if (name.isEmpty()) throw new RuntimeException("L'adoptat necessita un nom");
+        if (name.isEmpty()) throw new ApiException("adoptee.needsName");
         if (name.length() > AdopteeService.MAX_NAME_LENGTH) {
-            throw new RuntimeException("El nom pot tindre com a màxim " + AdopteeService.MAX_NAME_LENGTH + " caràcters");
+            throw new ApiException("adoptee.nameTooLong", AdopteeService.MAX_NAME_LENGTH);
         }
         String description = rawDescription == null ? "" : rawDescription.trim();
         if (description.length() > AdopteeService.MAX_DESCRIPTION_LENGTH) {
-            throw new RuntimeException("La descripció pot tindre com a màxim " + AdopteeService.MAX_DESCRIPTION_LENGTH + " caràcters");
+            throw new ApiException("adoptee.descriptionTooLong", AdopteeService.MAX_DESCRIPTION_LENGTH);
         }
         if (adopteeRepository.countByGroup(group) >= AdopteeService.MAX_PER_GROUP) {
-            throw new RuntimeException("El grup ja té " + AdopteeService.MAX_PER_GROUP + " adoptats");
+            throw new ApiException("adoptee.groupFull", AdopteeService.MAX_PER_GROUP);
         }
         resolveDue(group);
         if (voteRepository.existsByGroupAndStatusAndNameIgnoreCase(group, VoteStatus.OPEN, name)) {
-            throw new RuntimeException("Ja hi ha una votació oberta per adoptar «" + name + "»");
+            throw new ApiException("adoptee.voteOpen", name);
         }
 
         // Check the picture before anything is uploaded.
@@ -76,7 +76,7 @@ public class AdopteeVoteService {
             try {
                 jpeg = ImageNormalizer.toCleanJpeg(file.getBytes());
             } catch (IOException e) {
-                throw new RuntimeException("No s'ha pogut llegir el fitxer");
+                throw new ApiException("file.unreadable");
             }
         }
 
@@ -110,13 +110,13 @@ public class AdopteeVoteService {
     @Transactional
     public AdopteeVoteResponse vote(String email, Long voteId, boolean inFavor) {
         AdopteeVote vote = voteRepository.findById(voteId)
-            .orElseThrow(() -> new RuntimeException("Votació no trobada"));
+            .orElseThrow(() -> new ApiException("vote.notFound"));
         LoreGroup group = vote.getGroup();
         User me = requireMember(email, group);
 
         resolveIfDue(vote);
         if (vote.getStatus() != VoteStatus.OPEN) {
-            throw new RuntimeException("La votació ja ha acabat");
+            throw new ApiException("vote.ended");
         }
         saveBallot(vote, me, inFavor);
         resolve(vote);
@@ -234,7 +234,7 @@ public class AdopteeVoteService {
     private User requireMember(String email, LoreGroup group) {
         User user = userService.getByEmail(email);
         if (!groupMemberRepository.existsByGroupAndUser(group, user)) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         return user;
     }

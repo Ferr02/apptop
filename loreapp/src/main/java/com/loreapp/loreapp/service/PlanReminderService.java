@@ -49,6 +49,7 @@ public class PlanReminderService {
     @Autowired private EventRepository eventRepository;
     @Autowired private EventMediaRepository mediaRepository;
     @Autowired private PushService pushService;
+    @Autowired private Messages messages;
     @Autowired private NotificationSettingsService notificationSettings;
     @Autowired private GroupMemberRepository groupMemberRepository;
     @Autowired private UserService userService;
@@ -88,7 +89,8 @@ public class PlanReminderService {
     /** Notifies the first reminder to the participants; returns how many. */
     private int sendFirst(Event event) {
         List<User> going = List.copyOf(event.getParticipants());
-        pushService.send(notificationSettings.recipients(going, NotificationSettingsService.Kind.PLANS, event.getGroup()), event.getTitle(), "Hui és el dia! Si tens fotos, puja-les.", "plans", data(event),
+        pushService.sendInEachLanguage(notificationSettings.recipients(going, NotificationSettingsService.Kind.PLANS, event.getGroup()),
+            language -> event.getTitle(), language -> messages.get(language, "push.plan.first"), "plans", data(event),
             Duration.ofHours(firstTtlHours));
         return going.size();
     }
@@ -97,9 +99,9 @@ public class PlanReminderService {
     private int sendSecond(Event event) {
         List<User> withoutPhotos = event.getParticipants().stream()
             .filter(user -> !mediaRepository.existsByEventAndUploadedBy(event, user)).toList();
-        pushService.send(notificationSettings.recipients(withoutPhotos, NotificationSettingsService.Kind.PLANS, event.getGroup()),
-            "Recordatori: " + event.getTitle(),
-            "Encara no has pujat cap foto d'aquest event.", "plans", data(event), Duration.ofHours(secondTtlHours));
+        pushService.sendInEachLanguage(notificationSettings.recipients(withoutPhotos, NotificationSettingsService.Kind.PLANS, event.getGroup()),
+            language -> messages.get(language, "push.plan.second.title", event.getTitle()),
+            language -> messages.get(language, "push.plan.second"), "plans", data(event), Duration.ofHours(secondTtlHours));
         return withoutPhotos.size();
     }
 
@@ -121,13 +123,13 @@ public class PlanReminderService {
      */
     @Transactional
     public TestRemindersResponse test(String email, Long eventId, String stage) {
-        if (!testEndpoints) throw new RuntimeException("Les proves d'avisos estan desactivades en aquest servidor");
+        if (!testEndpoints) throw new ApiException("reminders.testsOff");
         User user = userService.getByEmail(email);
-        Event event = eventRepository.findById(eventId).orElseThrow(() -> new RuntimeException("Event no trobat"));
-        if (!isAdmin(event, user)) throw new RuntimeException("Només l'administrador del grup pot provar els avisos");
+        Event event = eventRepository.findById(eventId).orElseThrow(() -> new ApiException("event.notFound"));
+        if (!isAdmin(event, user)) throw new ApiException("reminders.adminOnly");
         boolean first = "first".equals(stage) || "both".equals(stage);
         boolean second = "second".equals(stage) || "both".equals(stage);
-        if (!first && !second) throw new RuntimeException("Tria 'first', 'second' o 'both'");
+        if (!first && !second) throw new ApiException("reminders.badStage");
         log.info("Test of the plan reminders for '{}' ({}), asked by an administrator", event.getTitle(), stage);
         return new TestRemindersResponse(first ? sendFirst(event) : -1, second ? sendSecond(event) : -1);
     }

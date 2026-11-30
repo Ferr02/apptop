@@ -2,8 +2,8 @@ import {
   ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, NgZone, OnChanges, OnDestroy, Output,
   SimpleChanges
 } from '@angular/core';
+import { t } from '../i18n/i18n';
 
-const NAMES = ['Rosa clar', 'Rosa', 'Coral', 'Roig', 'Roig daurat'];
 const COLORS = ['#f8bccb', '#f2849c', '#e9505f', '#d01f2b', 'url(#heart-gold)'];
 /** Taps, counted from an empty heart, that reach each level. */
 const THRESHOLDS = [1, 4, 9, 17, 28];
@@ -88,8 +88,7 @@ export class HeartFillComponent implements OnChanges, OnDestroy {
 
   get label(): string {
     const reached = this.reached();
-    return reached ? `El teu cor: ${NAMES[reached - 1]}. Tapeja per a pujar-lo, mantín polsat per a llevar-lo`
-      : 'Donar cor: tapeja';
+    return reached ? t('hearts.yours', { level: t(`hearts.level${reached}`) }) : t('hearts.give');
   }
 
   ngOnChanges(changes: SimpleChanges) {

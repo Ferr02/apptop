@@ -93,7 +93,7 @@ class EventRankingTest {
         var e = event(1, "2026-03-01", 5, 1, 1, 1, 1, 0, 1, false);
         var reasons = EventRanking.rank(List.of(e), 5).get(0).reasons();
         assertEquals(3, reasons.size());
-        assertEquals("5 de 5 participants", reasons.get(0));
+        assertEquals("5 of 5 participants", reasons.get(0));
     }
 
     @Test

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy } from
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { apiErrorMessage } from '../../utils/errors';
+import { t } from '../../i18n/i18n';
 
 const MIN_PASSWORD_LENGTH = 6;
 // The server ignores a second request made sooner than this, so the button waits too.
@@ -56,7 +57,7 @@ export class ForgotPasswordPage implements OnDestroy {
       },
       error: (err) => {
         this.loading = false;
-        this.error = apiErrorMessage(err, 'No s\'ha pogut enviar el codi');
+        this.error = apiErrorMessage(err, t('forgot.sendFailed'));
         this.cdr.detectChanges();
       }
     });
@@ -70,15 +71,15 @@ export class ForgotPasswordPage implements OnDestroy {
   changePassword() {
     if (this.loading) return;
     if (!/^\d{6}$/.test(this.code.trim())) {
-      this.error = 'El codi té 6 xifres';
+      this.error = t('forgot.codeDigits');
       return;
     }
     if (this.password.length < MIN_PASSWORD_LENGTH) {
-      this.error = `La contrasenya ha de tindre almenys ${MIN_PASSWORD_LENGTH} caràcters`;
+      this.error = t('forgot.tooShort', { min: MIN_PASSWORD_LENGTH });
       return;
     }
     if (this.password !== this.repeat) {
-      this.error = 'Les contrasenyes no coincideixen';
+      this.error = t('forgot.mismatch');
       return;
     }
     this.error = '';
@@ -90,7 +91,7 @@ export class ForgotPasswordPage implements OnDestroy {
       },
       error: (err) => {
         this.loading = false;
-        this.error = apiErrorMessage(err, 'No s\'ha pogut canviar la contrasenya');
+        this.error = apiErrorMessage(err, t('forgot.changeFailed'));
         this.cdr.detectChanges();
       }
     });

@@ -19,6 +19,7 @@ import com.loreapp.loreapp.repository.PhotoHeartRepository;
 import com.loreapp.loreapp.repository.UserRepository;
 import com.loreapp.loreapp.repository.WrappedRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,7 +41,6 @@ import java.util.function.Function;
 @Service
 public class WrappedService {
 
-    private static final Locale CATALAN = Locale.forLanguageTag("ca");
     private static final int MAX_PHOTO_WINNERS = 3;
     private static final int MAX_SONGS = 8;
     private static final int MAX_TOP_EVENTS = 3;       // the event of the year and two more
@@ -58,6 +58,7 @@ public class WrappedService {
     @Autowired private MediaStorage storage;
     @Autowired private WrappedAlgorithmService algorithm;      // decides which photos are shown
     @Autowired private PhotoHeartRepository heartRepository;
+    @Autowired private Messages messages;
     @Autowired private CommentRepository commentRepository;
 
     /** One row of a counting query. */
@@ -69,14 +70,14 @@ public class WrappedService {
         LoreGroup group = groupService.getGroupEntity(groupId);
         User viewer = userService.getByEmail(email);
         if (!groupMemberRepository.existsByGroupAndUser(group, viewer)) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         // For now only the administrator of the group can see the wrapped.
         boolean admin = groupMemberRepository.findByGroupAndUser(group, viewer)
             .map(m -> "ADMIN".equals(m.getRole())).orElse(false);
-        if (!admin) throw new RuntimeException("Només l'administrador del grup pot veure el wrapped");
+        if (!admin) throw new ApiException("wrapped.adminOnly");
         int year = requestedYear == null ? LocalDate.now().getYear() : requestedYear;
-        if (year < 2000 || year > 2100) throw new RuntimeException("Any no vàlid");
+        if (year < 2000 || year > 2100) throw new ApiException("wrapped.badYear");
 
         LocalDate fromDate = LocalDate.of(year, 1, 1);
         // Up to today included: plans that have not happened yet are not part of the year so far.
@@ -90,8 +91,8 @@ public class WrappedService {
         List<Row> comments = rows(stats.commentsPerUser(group, from, to));
 
         List<Total> totals = new ArrayList<>();
-        addTotal(totals, "events", "events", eventDates.size());
-        addTotal(totals, "photos", "fotos pujades", sum(photos));
+        addTotal(totals, "events", messages.get("wrapped.total.events"), eventDates.size());
+        addTotal(totals, "photos", messages.get("wrapped.total.photos"), sum(photos));
 
         List<Row> eventsPerPerson = rows(stats.eventsPerParticipant(group, fromDate, toDate));
         List<Row> actions = rows(stats.actionsPerUser(group, from, to));
@@ -107,15 +108,15 @@ public class WrappedService {
 
         List<Category> categories = new ArrayList<>();
         add(categories, busiestMonth(eventDates));
-        add(categories, person("events", "Qui ix a més events", "events", eventsPerPerson, users));
-        add(categories, person("photos", "Qui puja més fotos", "fotos", photos, users));
-        add(categories, person("comments", "Qui més comenta", "comentaris", comments, users));
-        add(categories, person("actions", "Qui més puntua adoptats", "accions", actions, users));
-        add(categories, adoptee("adoptee_points", "Adoptat de l'any", "punts",
+        add(categories, person("events", messages.get("wrapped.category.events"), messages.get("wrapped.unit.events"), eventsPerPerson, users));
+        add(categories, person("photos", messages.get("wrapped.category.photos"), messages.get("wrapped.unit.photos"), photos, users));
+        add(categories, person("comments", messages.get("wrapped.category.comments"), messages.get("wrapped.unit.comments"), comments, users));
+        add(categories, person("actions", messages.get("wrapped.category.actions"), messages.get("wrapped.unit.actions"), actions, users));
+        add(categories, adoptee("adoptee_points", messages.get("wrapped.category.adopteePoints"), messages.get("wrapped.unit.points"),
             rows(stats.pointsPerAdoptee(group, from, to))));
-        add(categories, adoptee("adoptee_masterclass", "Adoptat amb més masterclass", "events",
+        add(categories, adoptee("adoptee_masterclass", messages.get("wrapped.category.adopteeMasterclass"), messages.get("wrapped.unit.events"),
             rows(stats.eventsPerAdoptee(group, fromDate, toDate))));
-        add(categories, person("nicknames_received", "Qui té més malnoms", "malnoms", nicknamesReceived, users));
+        add(categories, person("nicknames_received", messages.get("wrapped.category.nicknames"), messages.get("wrapped.unit.nicknames"), nicknamesReceived, users));
         add(categories, mostCommentedPhoto(rows(stats.commentsPerPhoto(group, from, to))));
 
         int members = groupMemberRepository.findByGroup(group).size();
@@ -156,7 +157,7 @@ public class WrappedService {
                 e.getMusicTrackId() != null));
         }
 
-        return EventRanking.rank(figures, members).stream().limit(MAX_TOP_EVENTS).map(r -> {
+        return EventRanking.rank(figures, members, messages::get).stream().limit(MAX_TOP_EVENTS).map(r -> {
             Event e = byId.get(r.stats().eventId());
             MediaService.Summary summary = media.get(e.getId());
             return new WrappedResponse.TopEvent(e.getId(), e.getTitle(), e.getEventDate(),
@@ -270,8 +271,8 @@ public class WrappedService {
         Map<Long, Long> perMonth = new HashMap<>();
         eventDates.forEach(d -> perMonth.merge((long) d.getMonthValue(), 1L, Long::sum));
         List<Row> rows = perMonth.entrySet().stream().map(e -> new Row(e.getKey(), e.getValue())).toList();
-        return category("busiest_month", "Mes més actiu", "events", rows,
-            id -> new Winner(id, Month.of(id.intValue()).getDisplayName(TextStyle.FULL_STANDALONE, CATALAN), null, null));
+        return category("busiest_month", messages.get("wrapped.category.busiestMonth"), messages.get("wrapped.unit.events"), rows,
+            id -> new Winner(id, Month.of(id.intValue()).getDisplayName(TextStyle.FULL_STANDALONE, Messages.supported(LocaleContextHolder.getLocale())), null, null));
     }
 
     private Category person(String key, String title, String unit, List<Row> rows, Map<Long, User> users) {
@@ -294,7 +295,7 @@ public class WrappedService {
     private Category mostCommentedPhoto(List<Row> rows) {
         Map<Long, EventMedia> byId = new HashMap<>();
         mediaRepository.findAllById(rows.stream().map(Row::id).toList()).forEach(m -> byId.put(m.getId(), m));
-        Category all = category("photo", "Foto més comentada", "comentaris", rows, id -> {
+        Category all = category("photo", messages.get("wrapped.category.photo"), messages.get("wrapped.unit.comments"), rows, id -> {
             EventMedia m = byId.get(id);
             return m == null ? null : new Winner(id, m.getEvent().getTitle(), storage.thumbUrl(m), m.getEvent().getId());
         });

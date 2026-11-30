@@ -1,3 +1,4 @@
+import { FEATURES } from '../../features';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AlertController, IonContent } from '@ionic/angular/lazy';
@@ -7,6 +8,8 @@ import { AuthService } from '../../services/auth.service';
 import { SelectedGroupService } from '../../services/selected-group.service';
 import { MAX_PHOTOS_PER_EVENT as MAX_PHOTOS, resizeToJpeg } from '../../utils/image';
 import { apiErrorMessage } from '../../utils/errors';
+import { t } from '../../i18n/i18n';
+import { formatDate, formatTime } from '../../i18n/dates';
 
 const SWIPE_MIN_PX = 50;
 /** Vertical drag, with the page already at its end, that moves to the neighbouring event. */
@@ -21,10 +24,12 @@ const EVENT_SWIPE_MIN_PX = 80;
 })
 export class EventDetailPage implements OnInit, OnDestroy {
   readonly maxPhotos = MAX_PHOTOS;
+  readonly features = FEATURES;
 
   event: any = null;
   comments: any[] = [];
   newComment = '';
+  commentError = '';
 
   media: any[] = [];
   uploading = false;
@@ -99,7 +104,7 @@ export class EventDetailPage implements OnInit, OnDestroy {
   get olderEvent(): any { return this.neighbour(-1); }
 
   shortDate(dateStr: string): string {
-    return new Date(dateStr).toLocaleDateString('ca-ES', { day: 'numeric', month: 'short' });
+    return formatDate(dateStr, { day: 'numeric', month: 'short' });
   }
 
   onPageSwipeStart(ev: TouchEvent) {
@@ -147,6 +152,7 @@ export class EventDetailPage implements OnInit, OnDestroy {
         this.media = media;
         this.newComment = '';
         this.uploadError = '';
+        this.commentError = '';
         this.attendanceError = '';
         this.stopMusic();
         this.audio = null;
@@ -181,7 +187,7 @@ export class EventDetailPage implements OnInit, OnDestroy {
         this.savingAttendance = false;
       },
       error: (err) => {
-        this.attendanceError = apiErrorMessage(err, 'No s\'ha pogut guardar');
+        this.attendanceError = apiErrorMessage(err, t('common.couldNotSave'));
         this.savingAttendance = false;
       }
     });
@@ -229,6 +235,34 @@ export class EventDetailPage implements OnInit, OnDestroy {
         if (this.event?.id !== eventId) return;   // swiped to another event meanwhile
         this.comments.push(comment);
         this.newComment = '';
+      }
+    });
+  }
+
+  /** Of the event or of the photo on screen: asks first, then takes it off the list it is in. */
+  async confirmDeleteComment(comment: any) {
+    const photo = this.current;
+    const alert = await this.alertCtrl.create({
+      header: t('event.deleteCommentTitle'),
+      message: t('event.cannotUndo'),
+      buttons: [
+        { text: t('common.cancel'), role: 'cancel' },
+        { text: t('common.delete'), role: 'destructive', handler: () => this.deleteComment(comment, photo) }
+      ]
+    });
+    await alert.present();
+  }
+
+  private deleteComment(comment: any, photo: any) {
+    this.commentError = '';
+    this.eventService.deleteComment(comment.id).subscribe({
+      next: () => {
+        this.comments = this.comments.filter(c => c.id !== comment.id);
+        this.viewerComments = this.viewerComments.filter(c => c.id !== comment.id);
+        if (photo) photo.commentCount--;
+      },
+      error: (err) => {
+        this.commentError = apiErrorMessage(err, t('event.commentDeleteFailed'));
       }
     });
   }
@@ -296,7 +330,7 @@ export class EventDetailPage implements OnInit, OnDestroy {
     if (files.length === 0 || !this.event) return;
 
     if (this.media.length + files.length > MAX_PHOTOS) {
-      this.uploadError = `Un event pot tindre com a màxim ${MAX_PHOTOS} fotos (en queden ${MAX_PHOTOS - this.media.length})`;
+      this.uploadError = t('event.photoLimit', { max: MAX_PHOTOS, left: MAX_PHOTOS - this.media.length });
       return;
     }
 
@@ -312,12 +346,12 @@ export class EventDetailPage implements OnInit, OnDestroy {
           this.uploading = false;
         },
         error: (err) => {
-          this.uploadError = apiErrorMessage(err, 'No s\'han pogut pujar les fotos');
+          this.uploadError = apiErrorMessage(err, t('event.uploadFailed'));
           this.uploading = false;
         }
       });
     } catch (e: any) {
-      this.uploadError = e?.message || 'No s\'han pogut preparar les fotos';
+      this.uploadError = e?.message || t('event.prepareFailed');
       this.uploading = false;
       this.cdr.detectChanges();
     }
@@ -334,6 +368,7 @@ export class EventDetailPage implements OnInit, OnDestroy {
     this.viewerIndex = null;
     this.viewerComments = [];
     this.viewerComment = '';
+    this.commentError = '';
     this.stopMusic();
   }
 
@@ -390,7 +425,7 @@ export class EventDetailPage implements OnInit, OnDestroy {
         this.showMusicPicker = false;
       },
       error: (err) => {
-        this.musicError = apiErrorMessage(err, 'No s\'ha pogut guardar la cançó');
+        this.musicError = apiErrorMessage(err, t('event.songFailed'));
         this.pendingSong = null;   // back to the search so another song can be chosen
         this.savingMusic = false;
       }
@@ -441,11 +476,11 @@ export class EventDetailPage implements OnInit, OnDestroy {
     const photo = this.current;
     if (!photo?.canDelete) return;
     const alert = await this.alertCtrl.create({
-      header: 'Esborrar la foto?',
-      message: 'També s\'esborraran els seus comentaris. No es pot desfer.',
+      header: t('event.deletePhotoTitle'),
+      message: t('event.deletePhotoMessage'),
       buttons: [
-        { text: 'Cancel·lar', role: 'cancel' },
-        { text: 'Esborrar', role: 'destructive', handler: () => this.deletePhoto(photo) }
+        { text: t('common.cancel'), role: 'cancel' },
+        { text: t('common.delete'), role: 'destructive', handler: () => this.deletePhoto(photo) }
       ]
     });
     await alert.present();
@@ -464,7 +499,7 @@ export class EventDetailPage implements OnInit, OnDestroy {
         }
       },
       error: (err) => {
-        this.uploadError = apiErrorMessage(err, 'No s\'ha pogut esborrar la foto');
+        this.uploadError = apiErrorMessage(err, t('event.photoDeleteFailed'));
         this.closeViewer();
       }
     });
@@ -472,13 +507,11 @@ export class EventDetailPage implements OnInit, OnDestroy {
 
   formatDate(dateStr: string): string {
     if (!dateStr) return '';
-    const d = new Date(dateStr);
-    return d.toLocaleDateString('ca-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return formatDate(dateStr, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }
 
   formatTime(dateStr: string): string {
     if (!dateStr) return '';
-    const d = new Date(dateStr);
-    return d.toLocaleTimeString('ca-ES', { hour: '2-digit', minute: '2-digit' });
+    return formatTime(dateStr);
   }
 }

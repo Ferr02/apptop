@@ -217,3 +217,13 @@
   color: var(--lore-ink);
   font-size: 19px;
 }
+
+.language {
+  margin-left: auto;
+  border: 1px solid var(--lore-line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--lore-surface);
+  color: inherit;
+  font-size: 14px;
+}

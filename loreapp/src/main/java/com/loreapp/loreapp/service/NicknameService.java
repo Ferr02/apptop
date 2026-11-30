@@ -56,20 +56,20 @@ public class NicknameService {
     public NicknameResponse add(String email, Long groupId, Long userId, String rawText) {
         Context ctx = context(email, groupId, userId);
         if (ctx.viewer().getId().equals(ctx.target().getId())) {
-            throw new RuntimeException("No et pots posar malnoms a tu mateix");
+            throw new ApiException("nickname.self");
         }
         String text = rawText == null ? "" : rawText.trim().replaceAll("\\s+", " ");
-        if (text.isEmpty()) throw new RuntimeException("El malnom no pot estar buit");
+        if (text.isEmpty()) throw new ApiException("nickname.empty");
         if (text.length() > MAX_LENGTH) {
-            throw new RuntimeException("El malnom pot tindre com a màxim " + MAX_LENGTH + " caràcters");
+            throw new ApiException("nickname.tooLong", MAX_LENGTH);
         }
 
         List<Nickname> existing = nicknameRepository.findByGroupAndTargetOrderByCreatedAtAsc(ctx.group(), ctx.target());
         if (existing.size() >= MAX_PER_PERSON) {
-            throw new RuntimeException("Aquesta persona ja té " + MAX_PER_PERSON + " malnoms");
+            throw new ApiException("nickname.limit", MAX_PER_PERSON);
         }
         if (existing.stream().anyMatch(n -> n.getText().equalsIgnoreCase(text))) {
-            throw new RuntimeException("Aquest malnom ja existeix");
+            throw new ApiException("nickname.exists");
         }
 
         Nickname nickname = new Nickname();
@@ -83,13 +83,13 @@ public class NicknameService {
     /** Any member of the group, but never the person who carries the nickname. */
     public void delete(String email, Long nicknameId) {
         Nickname nickname = nicknameRepository.findById(nicknameId)
-            .orElseThrow(() -> new RuntimeException("Malnom no trobat"));
+            .orElseThrow(() -> new ApiException("nickname.notFound"));
         User viewer = userService.getByEmail(email);
         if (!groupMemberRepository.existsByGroupAndUser(nickname.getGroup(), viewer)) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         if (!canDelete(nickname, viewer)) {
-            throw new RuntimeException("No pots esborrar aquest malnom");
+            throw new ApiException("nickname.cannotDelete");
         }
         nicknameRepository.delete(nickname);
     }
@@ -131,12 +131,12 @@ public class NicknameService {
         User viewer = userService.getByEmail(email);
         LoreGroup group = groupService.getGroupEntity(groupId);
         if (!groupMemberRepository.existsByGroupAndUser(group, viewer)) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         User target = userRepository.findById(userId)
-            .orElseThrow(() -> new RuntimeException("Usuari no trobat"));
+            .orElseThrow(() -> new ApiException("user.notFound"));
         GroupMember targetMembership = groupMemberRepository.findByGroupAndUser(group, target)
-            .orElseThrow(() -> new RuntimeException("Aquesta persona no és del grup"));
+            .orElseThrow(() -> new ApiException("group.personNotInGroup"));
         return new Context(viewer, group, target, targetMembership);
     }
 }

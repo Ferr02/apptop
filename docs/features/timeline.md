@@ -18,7 +18,7 @@
   first photo, darkened, when it has one). Cards alternate between the right and the left of the line.
 - The background is divided into **bands, one per calendar month**, alternating the page grey and a slightly darker grey.
   Dashed lines labelled with the year mark each New Year.
-- **Pinch with two fingers** to zoom: from one week to three months on screen. The short black bar under the header
+- **Pinch with two fingers** to zoom: from five days to three months on screen. The short black bar under the header
   shows the zoom level. The zoom starts so that **exactly one month fits the screen**: the same day of the previous month falls at
   the bottom edge, with today's dot at the top.
 - When two events are close in time their cards would overlap: they **take turns** coming to the front every three
@@ -30,9 +30,9 @@
   In the **future** mode the dot is at the bottom, the plans go up from it on a
   **lighter salmon line**, and scrolling up goes further into the future. Tapping the chosen button again brings "today" back.
 - **Dragging the dot.** At the top of the past (or the bottom of the future), dragging the finger towards the other side
-  moves the timeline with **resistance**; after a short drag the dot **comes loose** and follows the finger. Let go in the middle
-  and **it stays there** (plans above, past below), free to be dragged up and down. Let go close to the top or the bottom and
-  it snaps there (that button lights up): top shows the past, bottom the future. Let go before it comes loose and it springs back.
+  moves the timeline with **resistance**; after a short drag the dot **comes loose** and follows the finger. Let go anywhere short of an end
+  and **it stays right there** (plans above, past below), free to be dragged up and down: nothing pulls it. Only if it
+  actually reaches the top (past) or the bottom (future) does it lock there (that button lights up). Let go before it comes loose and it springs back.
 - **Search by filters** (round button at the bottom left). For now there is one filter, **Temps**: a year and a month,
   each with its two arrows (the month ones carry over to the next year). **The timeline goes there as you change them.** The
   window opens to the right of the button, over the new-event button, on the month being shown. In the past
@@ -53,20 +53,19 @@
 - **Vertical position is proportional to time**: `y = nowY + (days ago) × pixelsPerDay`. A week without events is a long
   empty stretch, which is the point.
 - **Zoom range**: `pixelsPerDay` goes from *(usable height ÷ 91)* (three months fit the screen) to *(usable height ÷ 7)*
-  (one week fits). The default is **one calendar month back from today** at the bottom of the screen (`oneMonthPxPerDay`: the same
+  (five days fit). The default is **one calendar month back from today** at the bottom of the screen (`oneMonthPxPerDay`: the same
   day of the previous month, or the last day of it when that month is shorter, so it is 28 to 31 days depending on the month),
   i.e. `(visible height − today's position) ÷ days in that month` pixels per day. Changing group resets it.
-- **Lanes.** Each side has two lanes (an inner and an outer one) so four cards can stand side by side near the line. Events are
-  placed newest first; each takes the first lane (alternating right/left, inner before outer) where it does not
-  collide with the previous card. If all four are busy it takes the lane whose last card is furthest away.
-- **No horizontal margins.** The cards of the two lanes touch each other, and the outer ones reach the edge of the screen. The inner card
-  is wider by what used to be the gap between lanes (`$lane-gap`) and the outer card by what used to be the margin to the edge
-  (`$edge`); where a card starts on the side of the line has not changed. Vertically the spacing is as it was: the card **height** comes
-  from the *base* width (`--card-w`), not from the wider card, so the heights and the collision logic are untouched. `--card-w` is
-  measured in `vw` because a percentage in `height` would refer to the container's height.
-- **Same day, crowded lane:** events of the same day that find the lane taken **share one card**, and the card
+- **One card per side**, so two cards can stand side by side. Events are placed newest first; each takes the first side
+  (alternating right/left) where it does not collide with the previous card. If both are busy it takes the side whose last
+  card is furthest away.
+- **Card size.** The width is what is left of half the screen (`--card-w`: 50vw minus `$connector` and the 16 px margin to the
+  screen edge, `$edge`; about 173 px on a 411 px screen). The **height follows the zoom**: as tall as one day is on screen
+  (minus 4 px), so consecutive days do not touch, and never under 80 px (`MIN_CARD_HEIGHT`). Fully zoomed in the screen shows
+  five days (`MAX_ZOOM_DAYS`) and cards are about 110 px tall on a Pixel 8. The dot's anchors leave room for that tallest card. (Until 2026-11-30 there were two narrower lanes per side.)
+- **Same day, no free side:** events of the same day that find both sides taken **share one card**, and the card
   rotates between them (small dots at its foot show how many).
-- **Clusters.** Consecutive cards of the same lane that overlap form a cluster. Every cluster cycles through all its
+- **Clusters.** Consecutive cards of the same side that overlap form a cluster. Every cluster cycles through all its
   events; the left and right sides start one step apart so they do not all flip at the same moment.
 - **Month shading** depends on the calendar month's parity (`year × 12 + month`), not on screen position, so a month
   keeps its shade as the days pass. The current month is the page colour.
@@ -76,21 +75,23 @@
 - **Both sides are always laid out.** The `.timeline` box clips (`overflow: hidden`) and holds a `.tl-track` that is moved with a
   transform while pulling or animating; the side not chosen lies outside the box and only shows then. Its cards are also hidden
   at rest (`.other`), so neither mode shows the other side's events near the dot. Today's events show in both.
-- **Lanes, past and future.** The past is placed going down from today; the plans going up, each lane starting from its card
+- **Sides, past and future.** The past is placed going down from today; the plans going up, each side starting from its card
   nearest to today, so a plan for tomorrow does not land on today's event. Clusters are then formed over all the cards.
+- **Inertia** (`startGlide`): letting go of a loose dot while moving keeps the timeline sliding and slowing down
+  (`GLIDE_TAU_MS`) within the two anchors; it locks only if it gets to one. Touching it stops it where it is.
 - **Dragging** (`movePull`, `endPull`): anchored, the first 70 px of the finger move the dot only 35 % (`PULL_RELEASE`,
-  `PULL_RESISTANCE`), then 1:1. The dot stays between its two anchors. Dropped within 20 % of the way from an anchor
-  (`SNAP_ZONE`) it snaps there; otherwise the mode is `free`: no native scroll, `nowY` is where it was dropped, and no card
+  `PULL_RESISTANCE`), then 1:1. The dot stays between its two anchors. It is anchored only if it is left at an anchor
+  (`ANCHOR_TOLERANCE`, 1 px for rounding); otherwise the mode is `free`: no native scroll, `nowY` is where it was dropped, and no card
   is hidden. To scroll further back or ahead, take the dot to an anchor. Two fingers still zoom (and cancel a drag).
 
 ## How it works
 
 All of it lives in [tab1.page.ts](../../loreapp-mobile/src/app/tab1/tab1.page.ts); the geometry is repeated in
-[tab1.page.scss](../../loreapp-mobile/src/app/tab1/tab1.page.scss) (card width, lane gaps) and **the two must stay in
+[tab1.page.scss](../../loreapp-mobile/src/app/tab1/tab1.page.scss) (card size and margins) and **the two must stay in
 step** (the code says so next to each constant).
 
 1. `loadTimeline()` fetches the events; `computeLayout()` turns them into pixel positions.
-2. `buildCards()` assigns lanes and groups cards into clusters; `updateRotation()` chooses which event is in front.
+2. `buildCards()` assigns sides and groups cards into clusters; `updateRotation()` chooses which event is in front.
    A timer (`startRotation`) advances the rotation.
 3. `computeYearMarks()` and `computeMonthBands()` produce the year lines and the month backgrounds; ticks are every 7 days.
 4. The layout is recomputed whenever the screen size, the zoom or the events change. Pinch handlers
@@ -123,6 +124,6 @@ response includes each event's cover thumbnail and photo count.
 
 ## Where "today" locks
 
-Dragging past the end of the scroll pulls the dot loose; dropped near an end it snaps there (the dot grows to announce it),
-dropped in the middle it stays. Top: just under the zoom bar, leaving half a card. Bottom (future): half a card above the bottom
+Dragging past the end of the scroll pulls the dot loose; taken all the way to an end it locks there (the dot grows to announce it),
+dropped anywhere else it stays. Top: just under the zoom bar, leaving half a card. Bottom (future): half a card above the bottom
 edge, level with the two round buttons. When the dot is scrolled out of sight, a round arrow at that end brings it back.

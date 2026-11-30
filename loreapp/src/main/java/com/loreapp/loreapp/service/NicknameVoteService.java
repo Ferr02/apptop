@@ -52,21 +52,21 @@ public class NicknameVoteService {
         User me = requireMember(email, group);
 
         Nickname nickname = nicknameRepository.findById(nicknameId)
-            .orElseThrow(() -> new RuntimeException("Malnom no trobat"));
+            .orElseThrow(() -> new ApiException("nickname.notFound"));
         if (!nickname.getGroup().getId().equals(group.getId())) {
-            throw new RuntimeException("Aquest malnom no és d'aquest grup");
+            throw new ApiException("nickname.otherGroup");
         }
         User target = nickname.getTarget();
         if (target.getId().equals(me.getId())) {
-            throw new RuntimeException("No pots votar un malnom per a tu mateix");
+            throw new ApiException("nickname.voteSelf");
         }
 
         resolveDue(group);
         if (voteRepository.existsByGroupAndTargetAndStatus(group, target, VoteStatus.OPEN)) {
-            throw new RuntimeException("Ja hi ha una votació oberta per a aquesta persona");
+            throw new ApiException("nickname.voteOpen");
         }
         if (displayNames.active(group, target).isPresent()) {
-            throw new RuntimeException("Aquesta persona ja du un malnom actiu");
+            throw new ApiException("nickname.active");
         }
 
         NicknameVote vote = new NicknameVote();
@@ -93,7 +93,7 @@ public class NicknameVoteService {
 
         resolveIfDue(vote);
         if (vote.getStatus() != VoteStatus.OPEN) {
-            throw new RuntimeException("La votació ja ha acabat");
+            throw new ApiException("vote.ended");
         }
         saveBallot(vote, me, inFavor);
         resolve(vote);
@@ -191,13 +191,13 @@ public class NicknameVoteService {
     private User requireMember(String email, LoreGroup group) {
         User user = userService.getByEmail(email);
         if (!groupMemberRepository.existsByGroupAndUser(group, user)) {
-            throw new RuntimeException("No ets membre d'aquest grup");
+            throw new ApiException("group.notMember");
         }
         return user;
     }
 
     private RuntimeException notFound() {
-        return new RuntimeException("Votació no trobada");
+        return new ApiException("vote.notFound");
     }
 
     private NicknameVoteResponse toResponse(NicknameVote v, User viewer, Map<Long, String> names) {

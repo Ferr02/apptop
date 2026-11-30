@@ -1,3 +1,5 @@
+import { t } from '../i18n/i18n';
+
 /** Same limit as the server. */
 export const MAX_PHOTOS_PER_EVENT = 10;
 
@@ -10,7 +12,7 @@ async function decode(file: File): Promise<ImageBitmap> {
   try {
     return await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch {
-    throw new Error('Aquest format de foto no és compatible');
+    throw new Error(t('errors.photoFormat'));
   }
 }
 
@@ -23,7 +25,7 @@ function toJpeg(bitmap: ImageBitmap, maxSide: number, quality: number): Promise<
 
   return new Promise((resolve, reject) =>
     canvas.toBlob(
-      blob => (blob ? resolve(blob) : reject(new Error('No s\'ha pogut preparar la foto'))),
+      blob => (blob ? resolve(blob) : reject(new Error(t('errors.photoPrepare')))),
       'image/jpeg',
       quality
     )

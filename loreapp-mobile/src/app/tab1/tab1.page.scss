@@ -65,12 +65,8 @@ $future: var(--lore-future);
 
 
 $line-width: 4px;
-$connector: 16px;   // gap between the line and the first lane
-// There are no margins between cards or to the screen edge: the inner card is widened by $lane-gap (it fills the space
-// that used to separate the two lanes) and the outer card by $edge (it reaches the screen edge). Where each card starts
-// does not change, and neither does its height, which comes from the base width --card-w.
-$lane-gap: 6px;
-$edge: 8px;
+$connector: 16px;   // gap between the line and a card
+$edge: 16px;        // margin between a card and the screen edge
 
 .timeline {
   position: relative;
@@ -79,7 +75,7 @@ $edge: 8px;
   overflow: hidden;
   // Base width of a card. In vw (not %) so it also works for the height, where a percentage would refer to the
   // height of the container.
-  --card-w: calc((50vw - #{$connector} - #{$lane-gap} - #{$edge}) / 2);
+  --card-w: calc(50vw - #{$connector} - #{$edge});
 }
 
 // Holding a finger on the line must not select text or open the system's menu.
@@ -316,30 +312,22 @@ $edge: 8px;
   ion-icon { flex-shrink: 0; font-size: 20px; color: var(--lore-accent); }
 }
 
-// Distance from the line to the near edge of a card: lane 0 is next to the line, lane 1 further out.
-.tl-connector, .tl-card {
-  --reach: #{$connector};
-
-  &.lane1 { --reach: calc(#{$connector} + var(--card-w) + #{$lane-gap}); }
-}
-
 .tl-connector {
   position: absolute;
   left: 50%;
-  width: var(--reach);
+  width: $connector;
   height: 2px;
   background: var(--lore-accent);
   transform: translateY(-50%);
 
-  &.left { left: calc(50% - var(--reach)); }
+  &.left { left: calc(50% - #{$connector}); }
 }
 
 .tl-card {
-  --card-wide: calc(var(--card-w) + #{$lane-gap});   // inner lane: takes the gap that separated the two lanes
   position: absolute;
-  left: calc(50% + var(--reach));
-  width: var(--card-wide);
-  height: calc(var(--card-w) * 0.82);   // 82% of the base width (CARD_HEIGHT_RATIO in the ts), not of the wider card
+  left: calc(50% + #{$connector});
+  width: var(--card-w);
+  // The height follows the zoom (cardHeight in the ts).
   transform: translateY(-50%);
   background: var(--lore-surface);
   border-radius: 8px;
@@ -348,15 +336,12 @@ $edge: 8px;
   cursor: pointer;
   transition: background 0.6s ease;
 
-  // Outer lane: takes the margin to the screen edge.
-  &.lane1 { --card-wide: calc(var(--card-w) + #{$edge}); }
-
   // Cards partly hidden by the one in front.
   &.behind { background: var(--lore-behind); }
 
   &.left {
     left: auto;
-    right: calc(50% + var(--reach));
+    right: calc(50% + #{$connector});
   }
 
   &:active { transform: translateY(-50%) scale(0.97); }
@@ -425,7 +410,7 @@ $edge: 8px;
 .tl-card-text {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 6px 7px;
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -443,8 +428,14 @@ $edge: 8px;
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.36));
+    // Only sideways: dark under the date and the title (next to the line), fading towards the outer side.
+    background: linear-gradient(to right, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.5) 40%, rgba(0, 0, 0, 0.05));
   }
+}
+
+// On the left of the line the text is on the right of the card, so the shade is mirrored.
+.tl-card.left .tl-slide-photo::after {
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.5) 40%, rgba(0, 0, 0, 0.05));
 }
 
 .tl-slide.has-photo .tl-card-text { position: relative; }
@@ -458,8 +449,8 @@ $edge: 8px;
 }
 
 .tl-card-date {
-  font-size: 9px;
-  line-height: 11px;
+  font-size: 10px;
+  line-height: 12px;
   color: #6b6b6b;
   text-transform: uppercase;
   letter-spacing: 0.2px;
@@ -468,10 +459,10 @@ $edge: 8px;
 }
 
 .tl-card-title {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: #111;
-  line-height: 13px;
+  line-height: 16px;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 3;
