@@ -243,12 +243,6 @@
   padding: 8px;
   color: var(--lore-muted);
   font-size: 16px;
-
-  &.inline {
-    padding: 2px 8px;
-    vertical-align: middle;
-    font-size: 14px;
-  }
 }
 
 .comment-footer ion-toolbar {
@@ -355,23 +349,6 @@
   &.mine ion-icon { color: #ff5a6e; }
 }
 
-.viewer-hearts {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 8px;
-}
-
-.heart-numbers {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  font-size: 12px;
-  color: var(--lore-muted);
-
-  b { font-size: 14px; color: #111; }
-}
-
 .tile-group {
   position: absolute;
   left: 4px;
@@ -387,25 +364,6 @@
   border-radius: 10px;
 
   ion-icon { font-size: 11px; }
-}
-
-.viewer-group-badge {
-  z-index: 1;
-  position: absolute;
-  left: 50%;
-  bottom: 12px;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(0, 0, 0, 0.65);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  padding: 6px 12px;
-  border-radius: 16px;
-  pointer-events: none;
-  white-space: nowrap;
 }
 
 .tile-comments {
@@ -429,32 +387,6 @@
   margin-top: 10px;
   color: #c00;
   font-size: 13px;
-}
-
-// ---------- Full-screen photo viewer ----------
-.viewer {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  background: #000;
-  display: flex;
-  flex-direction: column;
-}
-
-.viewer-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: max(env(safe-area-inset-top), 28px) 8px 4px;
-  color: #fff;
-}
-
-// Both sides have the same width so the counter stays in the middle whatever buttons there are.
-.viewer-side {
-  display: flex;
-  width: 96px;
-
-  &.end { justify-content: flex-end; }
 }
 
 // ---------- Song of the event ----------
@@ -527,140 +459,3 @@
 .music-status { margin: 8px 2px 0; font-size: 13px; color: var(--lore-muted); &.error { color: #c00; } }
 
 .music-hint { margin: 12px 2px 0; font-size: 12px; color: var(--lore-muted); line-height: 1.4; }
-
-.viewer-btn {
-  width: 44px;
-  height: 44px;
-  background: none;
-  border: 0;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  ion-icon { font-size: 26px; }
-}
-
-.viewer-counter {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.viewer-image {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  img {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-    position: relative;
-  }
-}
-
-.viewer-nav {
-  z-index: 1;   // over the picture when it is enlarged
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 40px;
-  height: 56px;
-  border: 0;
-  background: rgba(0, 0, 0, 0.35);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1;
-
-  ion-icon { font-size: 22px; }
-  &.prev { left: 0; border-radius: 0 10px 10px 0; }
-  &.next { right: 0; border-radius: 10px 0 0 10px; }
-}
-
-.viewer-panel {
-  flex: 0 0 auto;
-  max-height: 42%;
-  display: flex;
-  flex-direction: column;
-  background: var(--lore-surface);
-  border-radius: 18px 18px 0 0;
-  padding: 12px 16px calc(10px + env(safe-area-inset-bottom));
-}
-
-// At the right of the hearts, against the edge of the screen.
-.viewer-meta {
-  margin-left: auto;
-  min-width: 0;
-  font-size: 12px;
-  color: var(--lore-muted);
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-
-.viewer-comments-toggle {
-  align-self: flex-start;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  border: 0;
-  background: transparent;
-  padding: 6px 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--lore-muted);
-
-  ion-icon { font-size: 16px; }
-}
-
-.viewer-comments {
-  flex: 1 1 auto;
-  min-height: 40px;
-  overflow-y: auto;
-  font-size: 14px;
-  color: #333;
-  line-height: 1.4;
-}
-
-.viewer-comment { margin-bottom: 6px; }
-
-.viewer-input-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.viewer-input {
-  flex: 1;
-  height: 40px;
-  border: 0;
-  border-radius: 20px;
-  background: var(--lore-soft);
-  padding: 0 16px;
-  font-size: 14px;
-  outline: none;
-}
-
-.viewer-send {
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--lore-pop);
-  color: var(--lore-on-pop);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  &:disabled { background: var(--lore-line); }
-  ion-icon { font-size: 18px; }
-}
-.viewer-comment-avatar {
-  vertical-align: middle;
-  margin-right: 6px;
-}

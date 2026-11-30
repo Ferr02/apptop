@@ -5,12 +5,13 @@ import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular/lazy';
 import { RouterModule, Routes } from '@angular/router';
 import { EventDetailPage } from './event-detail.page';
+import { ViewerModule } from '../../viewer/viewer.module';
 
 const routes: Routes = [{ path: '', component: EventDetailPage }];
 
 @NgModule({
   imports: [
-    SharedModule,CommonModule, FormsModule, IonicModule, RouterModule.forChild(routes)],
+    SharedModule, ViewerModule, CommonModule, FormsModule, IonicModule, RouterModule.forChild(routes)],
   declarations: [EventDetailPage]
 })
 export class EventDetailPageModule {}

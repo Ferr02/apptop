@@ -1,0 +1,289 @@
+.viewer-group-badge {
+  z-index: 1;
+  position: absolute;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 16px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: #000;
+}
+
+// Over the picture, with a soft shade so the white text reads on any photo.
+.viewer-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.68) 70%, rgba(0, 0, 0, 0));
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(env(safe-area-inset-top), 28px) 8px 18px;
+  color: #fff;
+}
+
+// Both sides have the same width so the counter stays in the middle whatever buttons there are.
+.viewer-side {
+  display: flex;
+  width: 96px;
+
+  &.end { justify-content: flex-end; }
+}
+
+.viewer-btn {
+  width: 44px;
+  height: 44px;
+  background: none;
+  border: 0;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  ion-icon { font-size: 26px; }
+}
+
+.viewer-counter {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+// The whole screen.
+.viewer-image {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    position: relative;
+  }
+}
+
+.viewer-nav {
+  z-index: 1;   // over the picture when it is enlarged
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 56px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+
+  ion-icon { font-size: 22px; }
+  &.prev { left: 0; border-radius: 0 10px 10px 0; }
+  &.next { right: 0; border-radius: 10px 0 0 10px; }
+}
+
+.viewer-comment { margin-bottom: 6px; }
+
+.viewer-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.viewer-input {
+  flex: 1;
+  height: 40px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--lore-soft);
+  padding: 0 16px;
+  font-size: 14px;
+  outline: none;
+}
+
+.viewer-send {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--lore-pop);
+  color: var(--lore-on-pop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:disabled { background: var(--lore-line); }
+  ion-icon { font-size: 18px; }
+}
+
+.viewer-comment-avatar {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+// ---------- Added when the viewer became its own component ----------
+
+// Inside a tab: it fills the page, under the tab bar.
+.viewer.embedded {
+  position: absolute;
+  z-index: 1;
+}
+
+.viewer-top { gap: 4px; }
+
+.viewer-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 0;
+  background: none;
+  color: #fff;
+  padding: 0;
+  line-height: 1.3;
+
+  span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.viewer-ago { font-size: 12px; color: var(--lore-pop); font-weight: 700; }
+.viewer-name { font-size: 16px; font-weight: 700; }
+.viewer-date { font-size: 12px; color: rgba(255, 255, 255, 0.7); }
+
+.viewer-error { position: relative; color: #fff; font-size: 14px; padding: 0 24px; text-align: center; }
+
+.viewer-image ion-spinner { color: #fff; }
+
+.comment-delete {
+  border: 0;
+  background: transparent;
+  padding: 2px 8px;
+  vertical-align: middle;
+  color: var(--lore-muted);
+  font-size: 14px;
+}
+
+.photo-error {
+  margin-top: 10px;
+  color: #c00;
+  font-size: 13px;
+}
+
+// ---------- The small actions and the panel they open ----------
+
+.viewer-actions {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;   // the picture keeps the gestures between the two
+}
+
+.viewer-heart,
+.viewer-chat {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 56px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 28px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.viewer-heart {
+  padding-left: 8px;
+
+  app-heart-fill { display: block; zoom: 0.72; }
+}
+
+.viewer-chat ion-icon { font-size: 26px; }
+
+.viewer-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+
+.viewer-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  max-height: 65%;
+  display: flex;
+  flex-direction: column;
+  background: var(--lore-surface);
+  border-radius: 18px 18px 0 0;
+  padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
+}
+
+.viewer-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 6px;
+}
+
+.viewer-panel-title { font-size: 15px; font-weight: 700; color: #111; }
+
+.viewer-meta {
+  margin-left: auto;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--lore-muted);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.viewer-panel-close {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 0;
+  background: none;
+  color: #111;
+
+  ion-icon { font-size: 22px; }
+}
+
+.viewer-comments {
+  flex: 1 1 auto;
+  min-height: 80px;
+  overflow-y: auto;
+  font-size: 14px;
+  color: #333;
+  line-height: 1.4;
+}
+
+.viewer-no-comments { text-align: center; color: var(--lore-muted); margin: 24px 0; }

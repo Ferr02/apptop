@@ -79,7 +79,8 @@
     "group": "Group",
     "profile": "Profile",
     "camera": "Take a photo",
-    "cameraNoGroup": "Join or create a group first to publish photos."
+    "cameraNoGroup": "Join or create a group first to publish photos.",
+    "memories": "Memories"
   },
   "chat": {
     "title": "Chat",
@@ -376,5 +377,11 @@
     "chatDescription": "New messages in group chats",
     "plans": "Plans",
     "plansDescription": "Plan reminders when the day comes"
+  },
+  "viewer": {
+    "loadFailed": "The photos couldn't be loaded"
+  },
+  "memories": {
+    "empty": "No photos yet. Add some to an event and they will come back here."
   }
 }

@@ -23,6 +23,19 @@
   the group appears in it). A marked photo says "Foto de grup (hi som tots)". It is used by the December reminder and the [Wrapped](wrapped.md).
 - The first photo of an event is its **cover** on the timeline card.
 
+## The viewer
+
+A tap on a photo opens [event-viewer](../../loreapp-mobile/src/app/viewer/event-viewer.component.ts). Sideways goes through the
+event's photos; **up and down goes through the group's events that have photos** (finger up: older; down: newer). The top
+The photo fills the screen; at the bottom there are only a small heart and a comment button, which opens the
+comments in a panel. The top, over the photo, shows how long ago it was, the title and the date; tapping it opens that event. Closing it from an event leaves you on the
+event you were looking at. Up and down is not taken while the picture is enlarged.
+
+The **Memories tab** ([memories.page.ts](../../loreapp-mobile/src/app/pages/memories/memories.page.ts)) is the same viewer
+opened on a **random event** of the selected group, with the music muted. It jumps again each time the tab is entered or its
+icon is tapped, but not after going to look at the event. Events of the last 14 days and the last ten offered are avoided
+while there are others ([memories.service.ts](../../loreapp-mobile/src/app/services/memories.service.ts)).
+
 ## Rules
 
 - **Group photo.** Marked by hand (the app does not tag people, so it cannot know who appears). Only the uploader or the group admin can

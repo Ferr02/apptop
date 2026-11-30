@@ -5,6 +5,7 @@ import { VoteNoticeService } from '../services/vote-notice.service';
 import { ChatUnreadService } from '../services/chat-unread.service';
 import { PushService } from '../services/push.service';
 import { CameraCaptureService } from '../services/camera-capture.service';
+import { MemoriesService } from '../services/memories.service';
 
 /** The three main views, in the order of the tab bar, and the element each one is drawn in. */
 const TABS = ['tab1', 'group', 'tab3'];
@@ -53,7 +54,13 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
   warming = false;
 
   constructor(public voteNotice: VoteNoticeService, private chatUnread: ChatUnreadService, private push: PushService,
-              private router: Router, private host: ElementRef<HTMLElement>, private capture: CameraCaptureService) {}
+              private router: Router, private host: ElementRef<HTMLElement>, private capture: CameraCaptureService,
+              private memories: MemoriesService) {}
+
+  /** Tapping the Memories icon while already there jumps to another moment. */
+  onMemoriesTap() {
+    if (this.router.url.startsWith('/tabs/memories')) this.memories.another();
+  }
 
   /** Back from the camera: go to the Timeline, which opens the new event with this photo. */
   async onPhotoTaken(ev: Event) {

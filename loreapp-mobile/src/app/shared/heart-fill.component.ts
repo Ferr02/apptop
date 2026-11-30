@@ -4,7 +4,9 @@ import {
 } from '@angular/core';
 import { t } from '../i18n/i18n';
 
-const COLORS = ['#f8bccb', '#f2849c', '#e9505f', '#d01f2b', 'url(#heart-gold)'];
+const COLORS = ['#f8bccb', '#f2849c', '#e9505f', '#d01f2b'];   // the fifth is the gold gradient
+/** SVG ids are shared by the whole document: with two hearts alive (one on a hidden page) each needs its own. */
+let hearts = 0;
 /** Taps, counted from an empty heart, that reach each level. */
 const THRESHOLDS = [1, 4, 9, 17, 28];
 /** Taps per second lost on the way to the next level, by the level already reached: the higher, the faster. */
@@ -35,14 +37,14 @@ const SHAPE = 'M50 88C22 68 4 52 4 31C4 17 15 6 28 6c9 0 18 5 22 13C54 11 63 6 7
             (keydown.enter)="key($event, true)" (keyup.enter)="key($event, false)">
       <svg viewBox="0 0 100 92" aria-hidden="true">
         <defs>
-          <clipPath id="heart-shape"><path [attr.d]="shape"></path></clipPath>
-          <linearGradient id="heart-gold" gradientUnits="userSpaceOnUse" x1="15" y1="85" x2="85" y2="8">
+          <clipPath [attr.id]="id + '-shape'"><path [attr.d]="shape"></path></clipPath>
+          <linearGradient [attr.id]="id + '-gold'" gradientUnits="userSpaceOnUse" x1="15" y1="85" x2="85" y2="8">
             <stop offset="0" stop-color="#b5121b"></stop>
             <stop offset=".55" stop-color="#d9481c"></stop>
             <stop offset="1" stop-color="#f6c33c"></stop>
           </linearGradient>
         </defs>
-        <g clip-path="url(#heart-shape)">
+        <g [attr.clip-path]="'url(#' + id + '-shape)'">
           <rect x="0" y="0" width="100" height="92" fill="#fff"></rect>
           <rect *ngFor="let s of stripes" x="0" width="100" [attr.y]="s.y" [attr.height]="s.height" [attr.fill]="s.fill"></rect>
         </g>
@@ -71,6 +73,11 @@ export class HeartFillComponent implements OnChanges, OnDestroy {
   @Output() levelChange = new EventEmitter<number>();
 
   readonly shape = SHAPE;
+  readonly id = `heart-${++hearts}`;
+
+  private color(level: number): string {
+    return COLORS[level] ?? `url(#${this.id}-gold)`;
+  }
   stripes: { y: number; height: number; fill: string }[] = [];
   pressing = false;
   settled = false;
@@ -210,13 +217,13 @@ export class HeartFillComponent implements OnChanges, OnDestroy {
   private paint(solid: boolean) {
     const reached = this.reached();
     if (solid && reached) {
-      this.stripes = [{ y: 0, height: 92, fill: COLORS[reached - 1] }];
+      this.stripes = [{ y: 0, height: 92, fill: this.color(reached - 1) }];
       return;
     }
     this.stripes = THRESHOLDS.map((upTo, i) => {
       const from = i ? THRESHOLDS[i - 1] : 0;
       const height = Math.min(1, Math.max(0, (this.taps - from) / (upTo - from))) * (STRIPE - 0.8);
-      return { y: 88 - i * STRIPE - height, height, fill: COLORS[i] };
+      return { y: 88 - i * STRIPE - height, height, fill: this.color(i) };
     });
   }
 

@@ -79,7 +79,8 @@
     "group": "Grup",
     "profile": "Perfil",
     "camera": "Fer una foto",
-    "cameraNoGroup": "Primer crea un grup o uneix-te a un per a publicar fotos."
+    "cameraNoGroup": "Primer crea un grup o uneix-te a un per a publicar fotos.",
+    "memories": "Records"
   },
   "chat": {
     "title": "Xat",
@@ -376,5 +377,11 @@
     "chatDescription": "Missatges nous al xat dels grups",
     "plans": "Plans",
     "plansDescription": "Recordatoris dels plans quan arriba el dia"
+  },
+  "viewer": {
+    "loadFailed": "No s'han pogut carregar les fotos"
+  },
+  "memories": {
+    "empty": "Encara no hi ha fotos. Afig-ne a un event i tornaran ací."
   }
 }

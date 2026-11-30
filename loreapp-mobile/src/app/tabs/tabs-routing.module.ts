@@ -12,6 +12,10 @@ const routes: Routes = [
         loadChildren: () => import('../tab1/tab1.module').then(m => m.Tab1PageModule)
       },
       {
+        path: 'memories',
+        loadChildren: () => import('../pages/memories/memories.module').then(m => m.MemoriesPageModule)
+      },
+      {
         path: 'group',
         loadChildren: () => import('../group/group.module').then(m => m.GroupPageModule)
       },
