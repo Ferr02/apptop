@@ -2,6 +2,7 @@ package com.loreapp.loreapp.service;
 
 import com.loreapp.loreapp.dto.request.CreateCommentRequest;
 import com.loreapp.loreapp.dto.request.CreateEventRequest;
+import com.loreapp.loreapp.dto.request.UpdateEventRequest;
 import com.loreapp.loreapp.dto.response.CommentResponse;
 import com.loreapp.loreapp.dto.response.EventResponse;
 import com.loreapp.loreapp.dto.response.MusicResponse;
@@ -16,6 +17,7 @@ import com.loreapp.loreapp.repository.AdopteeActionRepository;
 import com.loreapp.loreapp.repository.AdopteeRepository;
 import com.loreapp.loreapp.repository.CommentRepository;
 import com.loreapp.loreapp.repository.EventRepository;
+import com.loreapp.loreapp.repository.GroupMemberRepository;
 import com.loreapp.loreapp.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +37,7 @@ public class EventService {
     @Autowired private EventRepository eventRepository;
     @Autowired private CommentRepository commentRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private GroupMemberRepository groupMemberRepository;
     @Autowired private AdopteeRepository adopteeRepository;
     @Autowired private AdopteeActionRepository adopteeActionRepository;
     @Autowired private UserService userService;
@@ -43,6 +48,7 @@ public class EventService {
     @Autowired private MusicService musicService;
     @Autowired private PlanReminderService planReminders;
     @Autowired private CommentService commentService;
+    @Autowired private ActivityNotificationService activity;
 
     /**
      * How long the song can be set or changed once the event is no longer a plan: from the day of the event (or from when it
@@ -110,7 +116,8 @@ public class EventService {
             action.setPoints(AdopteeActionType.MASTERCLASS.getPoints());
             adopteeActionRepository.save(action);
         }
-        return EventResponse.from(event, null, 0, storage, displayNames.names(group), true, 0, false);
+        activity.eventCreated(event, creator);
+        return EventResponse.from(event, null, 0, storage, displayNames.names(group), true, 0, false, true);
     }
 
     public List<EventResponse> getGroupTimeline(String email, Long groupId) {
@@ -209,6 +216,78 @@ public class EventService {
             event.getGroup(), userService.getByEmail(email));
     }
 
+    /** Changes title, description, date and participants. Only who created the event or the group administrator. */
+    @Transactional
+    public EventResponse updateEvent(String email, Long eventId, UpdateEventRequest request) {
+        Event event = eventAsMember(email, eventId);
+        User viewer = userService.getByEmail(email);
+        requireEdit(event, viewer);
+
+        boolean wasPlan = event.isFuture();
+        boolean dateChanged = !request.eventDate().equals(event.getEventDate());
+        event.setTitle(request.title().trim());
+        event.setDescription(request.description());
+        event.setEventDate(request.eventDate());
+
+        if (event.isFuture()) {
+            // The same rules as a new plan: no adoptees and no song, and each member marks themselves.
+            if (!event.getAdoptees().isEmpty()) throw new ApiException("event.planNoAdoptees");
+            if (!wasPlan) {
+                User creator = event.getCreatedBy() == null ? viewer : event.getCreatedBy();
+                event.getParticipants().clear();
+                event.getParticipants().add(creator);
+            }
+            clearMusic(event);
+        } else if (request.participantIds() != null) {
+            // Members of the group, or whoever was already in it (they may have left the group since).
+            Set<Long> allowed = new HashSet<>();
+            groupMemberRepository.findByGroup(event.getGroup()).forEach(m -> allowed.add(m.getUser().getId()));
+            event.getParticipants().forEach(u -> allowed.add(u.getId()));
+            List<Long> chosen = request.participantIds().stream().filter(allowed::contains).distinct().toList();
+            event.setParticipants(new ArrayList<>(userRepository.findAllById(chosen)));
+        }
+
+        // A new day gets its own reminders.
+        if (dateChanged) {
+            event.setFirstReminderAt(null);
+            event.setSecondReminderAt(null);
+        }
+        eventRepository.save(event);
+        return toResponse(event, mediaService.summaries(List.of(event)).get(event.getId()),
+            displayNames.names(event.getGroup()), viewer);
+    }
+
+    /** Deletes the event with its comments, photos, hearts and adoptee points. Same permission as editing. */
+    @Transactional
+    public void deleteEvent(String email, Long eventId) {
+        Event event = eventAsMember(email, eventId);
+        requireEdit(event, userService.getByEmail(email));
+        adopteeActionRepository.deleteByEvent(event);
+        commentRepository.deleteByEvent(event);   // the event's own and its photos'
+        mediaService.deleteAllOf(event);
+        eventRepository.delete(event);            // participants and adoptees' links go with it
+    }
+
+    private boolean canEdit(Event event, User user) {
+        if (event.getCreatedBy() != null && event.getCreatedBy().getId().equals(user.getId())) return true;
+        return groupMemberRepository.findByGroupAndUser(event.getGroup(), user)
+            .map(member -> "ADMIN".equals(member.getRole()))
+            .orElse(false);
+    }
+
+    private void requireEdit(Event event, User user) {
+        if (!canEdit(event, user)) throw new ApiException("event.cannotEdit");
+    }
+
+    private void clearMusic(Event event) {
+        event.setMusicTrackId(null);
+        event.setMusicTitle(null);
+        event.setMusicArtist(null);
+        event.setMusicCoverUrl(null);
+        event.setMusicPreviewUrl(null);
+        event.setMusicLink(null);
+    }
+
     private Event eventAsMember(String email, Long eventId) {
         Event event = eventRepository.findById(eventId)
             .orElseThrow(() -> new ApiException("event.notFound"));
@@ -222,6 +301,7 @@ public class EventService {
         boolean canSetMusic = event.getCreatedBy() != null
             && event.getCreatedBy().getId().equals(viewer.getId()) && withinMusicWindow(event);
         return EventResponse.from(event, media == null ? null : media.coverUrl(), media == null ? 0 : media.count(),
-            storage, names, canSetMusic, media == null ? 0 : media.hearts(), planReminders.canTest(event, viewer));
+            storage, names, canSetMusic, media == null ? 0 : media.hearts(), planReminders.canTest(event, viewer),
+            canEdit(event, viewer));
     }
 }

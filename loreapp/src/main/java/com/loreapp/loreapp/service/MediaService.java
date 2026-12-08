@@ -17,6 +17,9 @@ import com.loreapp.loreapp.repository.PhotoHeartRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -46,6 +49,7 @@ public class MediaService {
     @Autowired private MediaStorage storage;
     @Autowired private DisplayNameService displayNames;
     @Autowired private CommentService commentService;
+    @Autowired private ActivityNotificationService activity;
 
     public List<MediaResponse> list(String email, Long eventId) {
         Event event = eventAsMember(email, eventId);
@@ -141,6 +145,7 @@ public class MediaService {
             });
             throw e;
         }
+        activity.photosAdded(event, uploader, saved.stream().map(EventMedia::getId).toList());
         Map<Long, String> names = displayNames.names(event.getGroup());
         return saved.stream().map(media -> toResponse(media, uploader, names, 0, 0L)).toList();
     }
@@ -171,6 +176,30 @@ public class MediaService {
         heartRepository.deleteByMedia(media);
         mediaRepository.delete(media);
         storage.delete(media.getPublicId());   // if this fails the whole deletion is rolled back
+    }
+
+    /**
+     * Removes every photo of an event that is being deleted (inside its transaction; the comments are already gone). The
+     * files in the cloud are only removed once the database has really changed, so a failure never leaves photos without
+     * their file; a file that cannot be removed then is left behind and logged.
+     */
+    public void deleteAllOf(Event event) {
+        List<EventMedia> photos = mediaRepository.findByEventOrderByIdAsc(event);
+        photos.forEach(heartRepository::deleteByMedia);
+        mediaRepository.deleteAll(photos);
+        List<String> files = photos.stream().map(EventMedia::getPublicId).toList();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                for (String file : files) {
+                    try {
+                        storage.delete(file);
+                    } catch (RuntimeException e) {
+                        LoggerFactory.getLogger(MediaService.class).warn("A deleted event left a file behind: {}", file, e);
+                    }
+                }
+            }
+        });
     }
 
     public List<CommentResponse> getComments(String email, Long mediaId) {

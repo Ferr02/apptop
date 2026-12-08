@@ -1,5 +1,6 @@
 {
   "common": {
+    "back": "Enrere",
     "cancel": "Cancel·lar",
     "delete": "Esborrar",
     "save": "Guardar",
@@ -79,7 +80,9 @@
     "group": "Grup",
     "profile": "Perfil",
     "camera": "Fer una foto",
-    "cameraNoGroup": "Primer crea un grup o uneix-te a un per a publicar fotos."
+    "cameraNoGroup": "Primer crea un grup o uneix-te a un per a publicar fotos.",
+    "memories": "Records",
+    "cameraNotSaved": "No s'ha pogut guardar la foto en la teua galeria"
   },
   "chat": {
     "title": "Xat",
@@ -244,7 +247,8 @@
     "invitesLoadFailed": "No s'han pogut carregar les invitacions",
     "codeFailed": "No s'ha pogut crear el codi",
     "revokeFailed": "No s'ha pogut anul·lar",
-    "notificationsLoadFailed": "No s'han pogut carregar les notificacions"
+    "notificationsLoadFailed": "No s'han pogut carregar les notificacions",
+    "kindActivity": "Events i fotos noves"
   },
   "timeline": {
     "title": "Timeline",
@@ -375,6 +379,23 @@
     "chat": "Xat",
     "chatDescription": "Missatges nous al xat dels grups",
     "plans": "Plans",
-    "plansDescription": "Recordatoris dels plans quan arriba el dia"
+    "plansDescription": "Recordatoris dels plans quan arriba el dia",
+    "activity": "Events i fotos noves",
+    "activityDescription": "Quan algú dels teus grups afig un event o fotos"
+  },
+  "viewer": {
+    "loadFailed": "No s'han pogut carregar les fotos"
+  },
+  "memories": {
+    "empty": "Encara no hi ha fotos. Afig-ne a un event i tornaran ací."
+  },
+  "edit": {
+    "title": "Editar l'event",
+    "delete": "Esborrar l'event",
+    "deleteConfirm": "També s'esborraran les seues fotos i comentaris, per a tot el grup. No es pot desfer.",
+    "saveFailed": "No s'han pogut guardar els canvis",
+    "deleteFailed": "No s'ha pogut esborrar l'event",
+    "needsTitle": "L'event necessita un títol",
+    "planHint": "Amb una data futura passa a ser un pla: cada membre s'hi apunta des de l'event, i encara no té cançó."
   }
 }

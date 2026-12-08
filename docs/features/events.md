@@ -27,8 +27,10 @@
 
 **Camera button** (the camera icon in the tab bar): opens the phone's camera and comes back to the Timeline with the
 new-event form, today's date and the photo already in it (with the form open, it adds one more). Nothing is published
-until *Create event*. Needs the `IMAGE_CAPTURE` entry in `AndroidManifest.xml` `<queries>`. The photo is not saved to the
-phone's gallery. Code: [tabs.page.ts](../../loreapp-mobile/src/app/tabs/tabs.page.ts),
+until *Create event*. Needs the `IMAGE_CAPTURE` entry in `AndroidManifest.xml` `<queries>`. A copy of the photo is saved in the
+phone's gallery (`Pictures/LoreApp`) by our own native plugin,
+[GalleryPlugin](../../loreapp-mobile/android/app/src/main/java/com/loreapp/app/GalleryPlugin.java), even if the event is not
+published. Code: [tabs.page.ts](../../loreapp-mobile/src/app/tabs/tabs.page.ts),
 [camera-capture.service.ts](../../loreapp-mobile/src/app/services/camera-capture.service.ts).
 
 ## Rules
@@ -52,6 +54,10 @@ phone's gallery. Code: [tabs.page.ts](../../loreapp-mobile/src/app/tabs/tabs.pag
   with no photo ([photos](photos.md#comments-on-photos)).
 - A comment (of the event or of a photo) can be deleted by **its author or the group admin**, after a confirmation. The server
   checks it and tells the app with `canDelete` ([CommentService](../../loreapp/src/main/java/com/loreapp/loreapp/service/CommentService.java)).
+- **Editing and deleting** (pencil at the top of the event): the creator or the group admin. Title, description, date and,
+  for today or past dates, participants. A future date turns it into a plan (creator only as participant if it was not one, no
+  song, refused if it has adoptees); a new date resets the plan reminders. Deleting removes its photos (also from the cloud,
+  after the database commit), comments, hearts and adoptee points.
 - Comment text may not be blank. All names shown (creator, commenters) go through the nickname system
   ([nicknames](nicknames.md)).
 

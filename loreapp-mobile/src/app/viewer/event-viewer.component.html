@@ -1,0 +1,92 @@
+<div class="viewer" [class.embedded]="embedded">
+  <div class="viewer-top">
+    <span class="viewer-side">
+      <!-- data-back-close: el botó "enrere" d'Android el toca -->
+      <button class="viewer-btn" *ngIf="!embedded" data-back-close (click)="close()" [attr.aria-label]="'common.close' | transloco">
+        <ion-icon name="close-outline"></ion-icon>
+      </button>
+    </span>
+    <!-- Quin event s'està veient; tocar-lo l'obri -->
+    <button type="button" class="viewer-title" *ngIf="event" (click)="openEvent.emit(event.id)">
+      <span class="viewer-ago">{{ ago }}</span>
+      <span class="viewer-name">{{ event.title }}</span>
+      <span class="viewer-date">{{ date }}<ng-container *ngIf="media.length > 1"> · {{ index + 1 }} / {{ media.length }}</ng-container></span>
+    </button>
+    <span class="viewer-side end">
+      <button class="viewer-btn" *ngIf="event?.music" (click)="toggleMute()"
+              [attr.aria-label]="(muted ? 'common.unmuteMusic' : 'common.muteMusic') | transloco">
+        <ion-icon [name]="muted ? 'volume-mute-outline' : 'volume-high-outline'"></ion-icon>
+      </button>
+      <button class="viewer-btn" *ngIf="current?.canDelete && !embedded" [disabled]="savingGroupPhoto" (click)="toggleGroupPhoto()"
+              [attr.aria-label]="(current.groupPhoto ? 'event.unmarkGroupPhoto' : 'event.markGroupPhoto') | transloco">
+        <ion-icon [name]="current.groupPhoto ? 'people' : 'people-outline'"></ion-icon>
+      </button>
+      <button class="viewer-btn" *ngIf="current?.canDelete && !embedded" (click)="confirmDeletePhoto()">
+        <ion-icon name="trash-outline"></ion-icon>
+      </button>
+    </span>
+  </div>
+
+  <div class="viewer-image" #stage appPinchZoom #zoom="appPinchZoom"
+       (touchstart)="onSwipeStart($event)" (touchend)="onSwipeEnd($event, zoom.claimed)">
+    <ion-spinner *ngIf="!current && !loadError" name="crescent"></ion-spinner>
+    <p class="viewer-error" *ngIf="loadError">{{ loadError }}</p>
+    <ng-container *ngIf="current">
+      <button class="viewer-nav prev" *ngIf="index > 0" (click)="step(-1)">
+        <ion-icon name="chevron-back"></ion-icon>
+      </button>
+      <div class="photo-backdrop" aria-hidden="true" [style.background-image]="'url(&quot;' + current.fullUrl + '&quot;)'"></div>
+      <img [src]="current.fullUrl" alt="">
+      <div class="viewer-group-badge" *ngIf="current.groupPhoto"><ion-icon name="people"></ion-icon> {{ 'event.groupPhotoBadge' | transloco }}</div>
+      <button class="viewer-nav next" *ngIf="index < media.length - 1" (click)="step(1)">
+        <ion-icon name="chevron-forward"></ion-icon>
+      </button>
+    </ng-container>
+  </div>
+
+  <!-- Davall, només el cor i els comentaris en menut: la foto ocupa tota la pantalla -->
+  <div class="viewer-actions" *ngIf="current && !showComments">
+    <div class="viewer-heart">
+      <app-heart-fill [mediaId]="current.id" [level]="current.myHearts" (levelChange)="setHearts($event)"></app-heart-fill>
+      <span>{{ current.totalHearts }}</span>
+    </div>
+    <button type="button" class="viewer-chat" (click)="showComments = true" aria-expanded="false"
+            [attr.aria-label]="'event.commentToggle' | transloco:{ count: comments.length }">
+      <ion-icon name="chatbubble-outline"></ion-icon>
+      <span>{{ comments.length }}</span>
+    </button>
+  </div>
+
+  <!-- El panell gran, en demanar-lo; tocar fora (o el botó enrere d'Android) el tanca -->
+  <ng-container *ngIf="current && showComments">
+    <div class="viewer-backdrop" data-back-close (click)="showComments = false"></div>
+    <div class="viewer-panel">
+      <div class="viewer-panel-head">
+        <span class="viewer-panel-title">{{ 'event.comments' | transloco }}</span>
+        <span class="viewer-meta">{{ 'event.uploadedBy' | transloco:{ name: current.uploadedBy } }}</span>
+        <button type="button" class="viewer-panel-close" (click)="showComments = false" [attr.aria-label]="'common.close' | transloco">
+          <ion-icon name="chevron-down-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="viewer-comments">
+        <p class="viewer-no-comments" *ngIf="!comments.length">{{ 'event.firstComment' | transloco }}</p>
+        <div class="viewer-comment" *ngFor="let c of comments">
+          <app-avatar class="viewer-comment-avatar" [name]="c.username" [photo]="c.userPhotoUrl" [size]="22"></app-avatar>
+          <strong>{{ c.username }}</strong> {{ c.content }}
+          <button type="button" class="comment-delete" *ngIf="c.canDelete" (click)="confirmDeleteComment(c)"
+                  [attr.aria-label]="'event.deleteComment' | transloco">
+            <ion-icon name="trash-outline"></ion-icon>
+          </button>
+        </div>
+      </div>
+      <div class="photo-error" *ngIf="commentError">{{ commentError }}</div>
+      <div class="viewer-input-row">
+        <input class="viewer-input" [(ngModel)]="comment"
+               [placeholder]="'event.photoCommentPlaceholder' | transloco" (keyup.enter)="addComment()">
+        <button class="viewer-send" (click)="addComment()" [disabled]="!comment.trim()">
+          <ion-icon name="send-outline"></ion-icon>
+        </button>
+      </div>
+    </div>
+  </ng-container>
+</div>

@@ -1,0 +1,13 @@
+<ion-content class="memories-content" [scrollY]="false">
+  <app-event-viewer *ngIf="startId !== null" [events]="events" [startEventId]="startId" [embedded]="true" [startMuted]="true"
+                    (openEvent)="openEvent($event)" (closed)="jump()"></app-event-viewer>
+
+  <div class="memories-state" *ngIf="startId === null">
+    <ion-spinner *ngIf="loading" name="crescent"></ion-spinner>
+    <ng-container *ngIf="!loading">
+      <ion-icon name="images-outline"></ion-icon>
+      <p>{{ error || ('memories.empty' | transloco) }}</p>
+      <ion-button *ngIf="error" fill="outline" size="small" (click)="jump()">{{ 'common.retry' | transloco }}</ion-button>
+    </ng-container>
+  </div>
+</ion-content>

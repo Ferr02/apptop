@@ -1,18 +1,11 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start" *ngIf="fromGroup">
-      <ion-back-button defaultHref="/tabs/group"></ion-back-button>
-    </ion-buttons>
-    <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">{{ 'tabs.profile' | transloco }}</span></ion-title>
-    <ion-buttons slot="end">
-      <ion-button routerLink="/tabs/settings" fill="clear" [attr.aria-label]="'profile.advanced' | transloco">
-        <ion-icon name="settings-outline" slot="icon-only"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
 <ion-content class="profile-content">
+
+  <!-- Dos botons flotants: tornar al grup (si ve d'allà) i els ajustos -->
+  <a *ngIf="fromGroup" slot="fixed" class="float-btn back" routerLink="/tabs/group" routerDirection="back"
+     [attr.aria-label]="'common.back' | transloco"><ion-icon name="chevron-back-outline"></ion-icon></a>
+  <a slot="fixed" class="float-btn settings" routerLink="/tabs/settings" [attr.aria-label]="'profile.advanced' | transloco">
+    <ion-icon name="settings-outline"></ion-icon>
+  </a>
 
   <div *ngIf="profile" class="profile-container">
     <div class="avatar-wrap">

@@ -1,13 +1,7 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/tabs/settings" text="" icon="arrow-back-outline"></ion-back-button>
-    </ion-buttons>
-    <ion-title>Privacy</ion-title>
-  </ion-toolbar>
-</ion-header>
-
 <ion-content class="privacy-content">
+  <a slot="fixed" class="float-btn back" routerLink="/tabs/settings" routerDirection="back"
+     aria-label="Back"><ion-icon name="chevron-back-outline"></ion-icon></a>
+
   <!-- Legal text, kept in English in every language. -->
   <article class="policy" lang="en">
     <h1>Privacy Policy</h1>

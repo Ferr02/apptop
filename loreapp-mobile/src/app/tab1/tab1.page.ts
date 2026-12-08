@@ -87,6 +87,8 @@ const BOTTOM_PADDING = 70;
 const MAX_ZOOM_DAYS = 5;       // fully zoomed in: today → bottom of the screen = five days
 const MIN_ZOOM_DAYS = 91;      // fully zoomed out: three months on screen, scroll for older events
 const TICK_DAYS = 7;
+const DAY_NUMBERS_MIN_PX = 15;   // from this many px per day every day shows its number on the ribbon
+const DAY_MARKS_MIN_PX = 8;      // from here a small dot per day; further out (below this) no marks at all
 const DAY_DOTS_MIN_PX = 30;    // zoomed in this much (px per day), every day gets its own dot (about three weeks on screen)
 const LONG_PRESS_MS = 500;     // holding a day this long opens the form on that date
 const LONG_PRESS_SLOP = 10;    // px the finger may tremble while holding
@@ -113,6 +115,8 @@ export class Tab1Page implements OnInit, OnDestroy {
   mode: Mode = 'past';
   /** Distance from the top of the screen to the dot in the free mode. */
   private freeY = 0;
+  /** The status bar: the timeline runs up under it, but the first card starts below it. */
+  private topInset = 0;
   // Centre of the "today" dot = day 0, in timeline coordinates. In the past mode it is near the top (room for the zoom bar
   // and a card centred on it); in the future mode it is near the bottom, above the Passat / Futur buttons.
   nowY = ZOOM_BAR_Y + 18 + MIN_CARD_HEIGHT / 2;
@@ -147,6 +151,8 @@ export class Tab1Page implements OnInit, OnDestroy {
   ticks: number[] = [];
   /** One dot per day, only when zoomed in enough. {@code days}: positive in the past, negative in the future. */
   dayDots: { days: number; y: number }[] = [];
+  /** What is drawn on the ribbon for each day: its number (zoomed in) or a small dot (zoomed out); black if it has an event. */
+  dayMarks: { y: number; label: number | null; event: boolean; future: boolean }[] = [];
   trackDay = (_: number, d: { days: number }) => d.days;
   /** The day being held, to mark it on the line. */
   pressedDay: { days: number; y: number } | null = null;
@@ -368,11 +374,22 @@ export class Tab1Page implements OnInit, OnDestroy {
     else this.contentEl?.nativeElement.scrollToBottom(400);
   }
 
+  private readTopInset(): number {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;padding-top:var(--ion-safe-area-top, env(safe-area-inset-top, 0px))';
+    document.body.appendChild(probe);
+    const px = probe.offsetHeight;
+    probe.remove();
+    return px;
+  }
+
   @HostListener('window:resize')
   measureViewport() {
     const h = this.contentEl?.nativeElement.offsetHeight;
     const w = this.contentEl?.nativeElement.offsetWidth;
-    if ((h && h !== this.viewportHeight) || (w && w !== this.viewportWidth)) {
+    const inset = this.readTopInset();
+    if ((h && h !== this.viewportHeight) || (w && w !== this.viewportWidth) || inset !== this.topInset) {
+      this.topInset = inset;
       this.viewportHeight = h || this.viewportHeight;
       this.viewportWidth = w || this.viewportWidth;
       this.relayout();
@@ -517,9 +534,9 @@ export class Tab1Page implements OnInit, OnDestroy {
   // The dot's top anchor leaves room for the tallest card, whose height depends on the zoom range, which in turn depends on
   // where the anchor is. Solving usable = height - (18 + (usable / MAX_ZOOM_DAYS - LANE_GAP) / 2) - padding gives:
   private updateAnchors() {
-    const usable = (this.viewportHeight - ZOOM_BAR_Y - 18 + LANE_GAP / 2 - BOTTOM_PADDING) / (1 + 1 / (2 * MAX_ZOOM_DAYS));
+    const usable = (this.viewportHeight - this.topInset - 18 + LANE_GAP / 2 - BOTTOM_PADDING) / (1 + 1 / (2 * MAX_ZOOM_DAYS));
     this.tallestCard = this.cardHeightFor(usable / MAX_ZOOM_DAYS);
-    this.topOffset = ZOOM_BAR_Y + 18 + this.tallestCard / 2;
+    this.topOffset = this.topInset + 18 + this.tallestCard / 2;
   }
 
   /** Room below the dot in the future mode: half a card, so that today's is seen whole. */
@@ -532,6 +549,7 @@ export class Tab1Page implements OnInit, OnDestroy {
     const today = this.todayUtc();
     // Days before today: positive in the past, 0 today, negative for the plans.
     const all = this.events.map(e => ({ event: e, days: Math.round((today - Date.parse(e.eventDate)) / DAY_MS) }));
+    const eventDays = new Set(all.map(i => i.days));
     const past = all.filter(i => i.days >= 0).sort((a, b) => a.days - b.days);     // today first, then older
     const future = all.filter(i => i.days < 0).sort((a, b) => b.days - a.days);    // tomorrow first, then further
     this.hasPast = past.length > 0;
@@ -581,8 +599,24 @@ export class Tab1Page implements OnInit, OnDestroy {
     const daysDown = (yMax - this.nowY) / this.pxPerDay;
     const daysUp = (this.nowY - yMin) / this.pxPerDay;
     this.ticks = [];
-    for (let d = TICK_DAYS; d <= daysDown; d += TICK_DAYS) this.ticks.push(yFor(d));
-    for (let d = TICK_DAYS; d <= daysUp; d += TICK_DAYS) this.ticks.push(yFor(-d));
+    // The weekly dashes only show when the days have no mark of their own (zoomed out a lot).
+    if (this.pxPerDay < DAY_MARKS_MIN_PX) {
+      for (let d = TICK_DAYS; d <= daysDown; d += TICK_DAYS) this.ticks.push(yFor(d));
+      for (let d = TICK_DAYS; d <= daysUp; d += TICK_DAYS) this.ticks.push(yFor(-d));
+    }
+    this.dayMarks = [];
+    if (this.pxPerDay >= DAY_MARKS_MIN_PX) {
+      const numbers = this.pxPerDay >= DAY_NUMBERS_MIN_PX;
+      for (let d = -Math.floor(daysUp); d <= daysDown; d++) {
+        if (d === 0) continue;   // today is the dot itself
+        this.dayMarks.push({
+          y: yFor(d),
+          label: numbers ? new Date(today - d * DAY_MS).getUTCDate() : null,
+          event: eventDays.has(d),
+          future: d < 0,
+        });
+      }
+    }
     this.dayDots = [];
     if (this.pxPerDay >= DAY_DOTS_MIN_PX) {
       for (let d = -Math.floor(daysUp); d <= daysDown; d++) this.dayDots.push({ days: d, y: yFor(d) });

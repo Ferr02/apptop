@@ -25,6 +25,7 @@ type Section = 'username' | 'email' | 'password' | 'delete';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class SettingsPage {
+
   /** Null on the main page. */
   readonly section: 'notifications' | 'account' | null;
   readonly title: string;
@@ -63,6 +64,7 @@ export class SettingsPage {
     { key: 'chat', label: t('settings.kindChat') },
     { key: 'plans', label: t('settings.kindPlans') },
     { key: 'groupPhoto', label: t('settings.kindGroupPhoto') },
+    { key: 'activity', label: t('settings.kindActivity') },
   ];
   readonly muteChoices = [
     { value: 'OFF', label: t('settings.muteOff') },
@@ -84,6 +86,7 @@ export class SettingsPage {
   }
 
   ionViewWillEnter() {
+    document.body.classList.add('flat-bg');   // the strip under the tab bar takes the flat colour of this page
     this.open = null;
     this.showKinds = this.showMutes = this.showInvites = false;
     this.copiedId = null;
@@ -102,7 +105,10 @@ export class SettingsPage {
     this.userService.getMe().subscribe({ next: (p) => { this.profile = p; this.cdr.detectChanges(); } });
   }
 
-  ionViewWillLeave() { this.reset(); }   // no passwords left behind
+  ionViewWillLeave() {
+    document.body.classList.remove('flat-bg');
+    this.reset();   // no passwords left behind
+  }
 
   private loadNotifications() {
     this.notificationsError = '';
@@ -141,7 +147,7 @@ export class SettingsPage {
     if (!this.notifications || this.notifications[key] === on) return;
     const next = { ...this.notifications, [key]: on };
     this.notifications = next;
-    this.saveNotifications(this.userService.saveNotificationSettings(next.chat, next.plans, next.groupPhoto));
+    this.saveNotifications(this.userService.saveNotificationSettings(next));
   }
 
   muteGroup(group: any, duration: string) {

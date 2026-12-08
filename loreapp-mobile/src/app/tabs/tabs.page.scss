@@ -3,45 +3,97 @@
   --color: #fff;
 }
 
-// The selected tab keeps the icon and the label as they are (black); it is told apart by a small salmon circle right behind the
-// icon, and pressing a tab makes that circle a bit stronger. There is no ripple: Ionic's one is a big circle that the button
-// clips at its edges.
+// A floating dark bar (the "Última llum" look): rounded, with the icons in cream and the selected one in peach. The bar
+// itself is only the strip around it (the colour of the page behind); the dark pill is drawn by ::before.
+$bar-h: 66px;
+// Room under the pill: little, but never under the gesture handle of the phone.
+$bar-gap: max(12px, calc(env(safe-area-inset-bottom, 0px) - 20px));
+
 ion-tab-bar {
-  --color-selected: var(--lore-accent);
+  --background: transparent;
+  --border: none;
+  background: var(--lore-bg);    // the strip around the pill
+  --color: #fff3e4;
+  --color-selected: #1f3a47;
+  position: relative;
+  height: calc(#{$bar-h} + #{$bar-gap}) !important;
+  contain: none;
+  padding: 0 16px #{$bar-gap};
+  align-items: flex-start;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 0;
+    height: $bar-h;
+    border-radius: $bar-h * 0.5;
+    background: #3e6272;
+    box-shadow: 0 6px 18px rgba(31, 58, 71, 0.28);
+  }
+}
+
+// The Timeline, Group and Profile end in the salmon of their sky, and so does the strip under the bar.
+ion-tabs:has(ion-tab-button[tab='tab1'].tab-selected) ion-tab-bar,
+ion-tabs:has(ion-tab-button[tab='group'].tab-selected) ion-tab-bar,
+ion-tabs:has(ion-tab-button[tab='tab3'].tab-selected) ion-tab-bar { background: #e8977c; }
+
+// Settings and its sections (and the privacy policy) have no tab bar.
+:host-context(body.flat-bg) ion-tab-bar { display: none !important; }
+
+// Inside an event (and the photos of it) there is no tab bar.
+:host-context(body.on-event) ion-tab-bar { display: none !important; }
+
+// Memories: the slides fill the whole screen and the bar floats over them, with nothing behind its strip.
+ion-tabs:has(ion-tab-button[tab='memories'].tab-selected) ion-tab-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  background: transparent;
 }
 
 ion-tab-button {
   --ripple-color: transparent;
   --background-focused: transparent;
   --background-focus-opacity: 0;
+  position: relative;
+  z-index: 1;
+  height: $bar-h;
 }
 
 .tab-pill {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  background: transparent;
-  transition: background 0.2s ease;
+  transition: transform 0.15s ease, background 0.2s ease;
 
-  ion-icon { font-size: 24px; margin: 0; }
+  ion-icon { font-size: 26px; margin: 0; }
 }
 
-ion-tab-button.tab-selected .tab-pill { background: rgba(242, 140, 124, 0.32); }
-ion-tab-button:active .tab-pill { background: rgba(242, 140, 124, 0.5); }
+// The tab you are in: the round peach button behind its icon, with a dark icon.
+ion-tab-button.tab-selected .tab-pill { background: linear-gradient(160deg, #f6c3a0 0%, #e8977c 100%); }
+ion-tab-button:active .tab-pill { transform: scale(0.9); }
 
 // The page next door slides in from outside while swiping between the main views.
 :host ::ng-deep ion-router-outlet { overflow: hidden; }
 :host ::ng-deep ion-tabs.warming ion-router-outlet { opacity: 0; }
 
-// The camera button looks like the other icons of the bar; pressing it shows the same salmon circle.
+// The camera is not a tab: it keeps the cream icon of the others, with no background.
 .tab-camera {
   flex: 1;
+  position: relative;
+  z-index: 1;
+  height: $bar-h;
   display: flex;
   align-items: center;
   justify-content: center;
+  color: #fff3e4;
 
-  &:active .tab-pill { background: rgba(242, 140, 124, 0.5); }
+  &:active .tab-pill { transform: scale(0.9); }
 }

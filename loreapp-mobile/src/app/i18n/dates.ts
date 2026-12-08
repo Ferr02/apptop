@@ -8,6 +8,16 @@ export function formatDate(date: Date | string, options: Intl.DateTimeFormatOpti
   return new Date(date).toLocaleDateString(locale, options);
 }
 
+/** "today", "3 days ago", "8 months ago": how long since an event's day. */
+export function formatAgo(date: string, now = new Date()): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const days = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(year, month - 1, day)) / 86_400_000);
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  if (Math.abs(days) < 31) return capitalize(relative.format(-days, 'day'));
+  if (Math.abs(days) < 365) return capitalize(relative.format(-Math.round(days / 30.44), 'month'));
+  return capitalize(relative.format(-Math.floor(days / 365.25) || -1, 'year'));
+}
+
 export function formatTime(date: Date | string): string {
   return new Date(date).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 }

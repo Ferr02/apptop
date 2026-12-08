@@ -8,11 +8,8 @@ Labels: **Planned** (agreed, not started) · **Proposed** (designed, awaiting a 
 
 ## Notifications
 
-- **Planned, fixes a bug:** make notifications appear when the phone is unlocked and the app is in the background, using
-  `@capacitor/local-notifications`: when a push reaches the app without being displayed, the app shows it
-  ([push notifications](features/push-notifications.md#known-limitations)).
-- **Planned:** phase 2 notifications: votes waiting for me, join requests (for administrators), new events.
-- **Planned:** mute notifications **per group**.
+- **Planned:** phase 2 notifications: votes waiting for me, join requests (for administrators).
+- **Idea:** one notification per group in the phone's tray, removed when its chat is read (so the icon dot goes away).
 - **Idea:** show the top adoptee's **picture** in the notification (needs a data-only message and a native/local notification).
 
 ## Video

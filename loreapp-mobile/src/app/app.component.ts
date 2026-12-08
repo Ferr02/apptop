@@ -4,8 +4,8 @@ import { NavController } from '@ionic/angular';
 import { App } from '@capacitor/app';
 import type { PluginListenerHandle } from '@capacitor/core';
 
-/** The three main pages (the tab bar). Back from any of them goes to the Timeline; from the Timeline it leaves the app. */
-const TAB_ROOTS = ['/tabs/tab1', '/tabs/group', '/tabs/tab3'];
+/** The main pages (the tab bar). Back from any of them goes to the Timeline; from the Timeline it leaves the app. */
+const TAB_ROOTS = ['/tabs/tab1', '/tabs/memories', '/tabs/group', '/tabs/tab3'];
 /** Pages with nothing behind them: back leaves the app. */
 const EXIT_ROUTES = ['/login'];
 

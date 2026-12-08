@@ -1,17 +1,19 @@
 import { FEATURES } from '../../features';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, IonContent } from '@ionic/angular/lazy';
+import { AlertController, IonContent, NavController } from '@ionic/angular/lazy';
 import { forkJoin } from 'rxjs';
 import { EventService } from '../../services/event.service';
+import { GroupService } from '../../services/group.service';
+import { MemoriesService } from '../../services/memories.service';
 import { AuthService } from '../../services/auth.service';
 import { SelectedGroupService } from '../../services/selected-group.service';
 import { MAX_PHOTOS_PER_EVENT as MAX_PHOTOS, resizeToJpeg } from '../../utils/image';
 import { apiErrorMessage } from '../../utils/errors';
 import { t } from '../../i18n/i18n';
+import { EventViewerComponent } from '../../viewer/event-viewer.component';
 import { formatDate, formatTime } from '../../i18n/dates';
 
-const SWIPE_MIN_PX = 50;
 /** Vertical drag, with the page already at its end, that moves to the neighbouring event. */
 const EVENT_SWIPE_MIN_PX = 80;
 
@@ -22,7 +24,7 @@ const EVENT_SWIPE_MIN_PX = 80;
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager
 })
-export class EventDetailPage implements OnInit, OnDestroy {
+export class EventDetailPage implements OnInit {
   readonly maxPhotos = MAX_PHOTOS;
   readonly features = FEATURES;
 
@@ -35,20 +37,15 @@ export class EventDetailPage implements OnInit, OnDestroy {
   uploading = false;
   uploadError = '';
 
-  viewerIndex: number | null = null;
-  viewerComments: any[] = [];
-  viewerComment = '';
-  /** The comments of the photo on screen are folded until asked for. */
-  showComments = false;
-  private swipeStartX = 0;
+  /** Where the photo viewer was opened, while it is open. */
+  viewer: { eventId: number; index: number } | null = null;
+  @ViewChild(EventViewerComponent) private viewerRef?: EventViewerComponent;
 
-  // The event's song (a 30 s clip) plays, in a loop, while the photo viewer is open.
-  musicMuted = false;
+  // Choosing the event's song.
   showMusicPicker = false;
   pendingSong: any = null;
   savingMusic = false;
   musicError = '';
-  private audio: HTMLAudioElement | null = null;
 
   constructor(
     private route: ActivatedRoute,
@@ -56,7 +53,10 @@ export class EventDetailPage implements OnInit, OnDestroy {
     private alertCtrl: AlertController,
     private cdr: ChangeDetectorRef,
     private auth: AuthService,
-    private groups: SelectedGroupService
+    private groups: SelectedGroupService,
+    private groupService: GroupService,
+    private memories: MemoriesService,
+    private nav: NavController
   ) {}
 
   // ---------- Swiping to the next or previous event in time ----------
@@ -135,10 +135,15 @@ export class EventDetailPage implements OnInit, OnDestroy {
 
   goToNeighbour(direction: 1 | -1) {
     // Not while something of this event is still being saved: the answer would land on the other one.
-    if (this.switching || this.uploading || this.savingAttendance || this.savingMusic || this.savingHeart) return;
+    if (this.switching || this.uploading || this.savingAttendance || this.savingMusic) return;
     const id: number | undefined = this.neighbour(direction)?.id;
     if (id === undefined) return;
 
+    this.showEvent(id, direction);
+  }
+
+  /** Puts another event on this page; {@code direction} is where it comes in from. */
+  private showEvent(id: number, direction: 1 | -1) {
     this.switching = true;
     forkJoin({
       event: this.eventService.getEvent(id),
@@ -154,8 +159,6 @@ export class EventDetailPage implements OnInit, OnDestroy {
         this.uploadError = '';
         this.commentError = '';
         this.attendanceError = '';
-        this.stopMusic();
-        this.audio = null;
         this.switching = false;
         this.content?.scrollToTop(0);
         this.container?.nativeElement.animate(
@@ -205,10 +208,6 @@ export class EventDetailPage implements OnInit, OnDestroy {
     this.scrollEl = (await this.content?.getScrollElement()) ?? null;
   }
 
-  get current(): any {
-    return this.viewerIndex === null ? null : this.media[this.viewerIndex];
-  }
-
   loadEvent(id: number) {
     this.eventService.getEvent(id).subscribe({
       next: (e) => { this.event = e; }
@@ -239,85 +238,23 @@ export class EventDetailPage implements OnInit, OnDestroy {
     });
   }
 
-  /** Of the event or of the photo on screen: asks first, then takes it off the list it is in. */
   async confirmDeleteComment(comment: any) {
-    const photo = this.current;
     const alert = await this.alertCtrl.create({
       header: t('event.deleteCommentTitle'),
       message: t('event.cannotUndo'),
       buttons: [
         { text: t('common.cancel'), role: 'cancel' },
-        { text: t('common.delete'), role: 'destructive', handler: () => this.deleteComment(comment, photo) }
+        { text: t('common.delete'), role: 'destructive', handler: () => this.deleteComment(comment) }
       ]
     });
     await alert.present();
   }
 
-  private deleteComment(comment: any, photo: any) {
+  private deleteComment(comment: any) {
     this.commentError = '';
     this.eventService.deleteComment(comment.id).subscribe({
-      next: () => {
-        this.comments = this.comments.filter(c => c.id !== comment.id);
-        this.viewerComments = this.viewerComments.filter(c => c.id !== comment.id);
-        if (photo) photo.commentCount--;
-      },
-      error: (err) => {
-        this.commentError = apiErrorMessage(err, t('event.commentDeleteFailed'));
-      }
-    });
-  }
-
-  // ---------- Hearts ----------
-
-  /** Photos with a heart being saved, with the numbers the server last confirmed (to go back to if it fails). */
-  private heartSaves = new Map<number, { myHearts: number; totalHearts: number }>();
-
-  get savingHeart(): boolean { return this.heartSaves.size > 0; }
-
-  /** The viewer's heart reached a level (1 to 5) or was taken off (0). Shown at once; saved one request at a time. */
-  setHearts(level: number) {
-    const photo = this.current;
-    if (!photo) return;
-    const saving = this.heartSaves.has(photo.id);
-    if (!saving) this.heartSaves.set(photo.id, { myHearts: photo.myHearts, totalHearts: photo.totalHearts });
-    photo.totalHearts += level - photo.myHearts;
-    photo.myHearts = level;
-    if (!saving) this.saveHearts(photo);
-  }
-
-  private saveHearts(photo: any) {
-    const sent: number = photo.myHearts;
-    this.eventService.setHearts(photo.id, sent).subscribe({
-      next: (r) => {
-        // Tapped further while this was on its way: send the newest level too.
-        if (photo.myHearts !== sent) {
-          this.heartSaves.set(photo.id, { myHearts: r.myHearts, totalHearts: r.totalHearts });
-          this.saveHearts(photo);
-          return;
-        }
-        photo.totalHearts = r.totalHearts;
-        if (this.event) this.event.totalHearts = r.eventHearts;
-        this.heartSaves.delete(photo.id);
-      },
-      error: () => {
-        Object.assign(photo, this.heartSaves.get(photo.id));
-        this.heartSaves.delete(photo.id);
-      }
-    });
-  }
-
-  // ---------- Group photo ----------
-
-  savingGroupPhoto = false;
-
-  /** Marks the photo as "everybody in the group appears" (or takes the mark away). It shows in the Wrapped. */
-  toggleGroupPhoto() {
-    const photo = this.current;
-    if (!photo || this.savingGroupPhoto) return;
-    this.savingGroupPhoto = true;
-    this.eventService.setGroupPhoto(photo.id, !photo.groupPhoto).subscribe({
-      next: (r) => { photo.groupPhoto = r.groupPhoto; this.savingGroupPhoto = false; },
-      error: () => { this.savingGroupPhoto = false; }
+      next: () => { this.comments = this.comments.filter(c => c.id !== comment.id); },
+      error: (err) => { this.commentError = apiErrorMessage(err, t('event.commentDeleteFailed')); }
     });
   }
 
@@ -357,54 +294,158 @@ export class EventDetailPage implements OnInit, OnDestroy {
     }
   }
 
+  // ---------- Editing and deleting ----------
+
+  /** The form while it is open. */
+  edit: { title: string; description: string; eventDate: string; participantIds: number[] } | null = null;
+  members: any[] = [];
+  saving = false;
+  editError = '';
+
+  get editIsFuture(): boolean {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return !!this.edit && this.edit.eventDate > `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+
+  openEdit() {
+    if (!this.event?.canEdit) return;
+    this.editError = '';
+    this.members = [];
+    this.edit = {
+      title: this.event.title,
+      description: this.event.description ?? '',
+      eventDate: this.event.eventDate,
+      participantIds: this.event.participants.map((p: any) => p.id)
+    };
+    this.groupService.getMembers(this.event.groupId).subscribe({
+      next: (members) => { this.members = members.map(m => ({ id: m.userId ?? m.id, username: m.username })); }
+    });
+  }
+
+  closeEdit() {
+    if (!this.saving) this.edit = null;
+  }
+
+  isChosen(id: number): boolean {
+    return !!this.edit?.participantIds.includes(id);
+  }
+
+  toggleParticipant(id: number) {
+    if (!this.edit) return;
+    this.edit.participantIds = this.isChosen(id)
+      ? this.edit.participantIds.filter(p => p !== id)
+      : [...this.edit.participantIds, id];
+  }
+
+  saveEdit() {
+    if (!this.edit || this.saving) return;
+    if (!this.edit.title.trim()) { this.editError = t('edit.needsTitle'); return; }
+    this.saving = true;
+    this.editError = '';
+    this.eventService.updateEvent(this.eventId, this.edit).subscribe({
+      next: (updated) => {
+        this.event = updated;
+        this.saving = false;
+        this.edit = null;
+        this.memories.invalidate();
+        this.loadNeighbours();   // the date may have moved it
+      },
+      error: (err) => {
+        this.editError = apiErrorMessage(err, t('edit.saveFailed'));
+        this.saving = false;
+      }
+    });
+  }
+
+  async confirmDeleteEvent() {
+    const alert = await this.alertCtrl.create({
+      header: t('edit.delete'),
+      message: t('edit.deleteConfirm'),
+      buttons: [
+        { text: t('common.cancel'), role: 'cancel' },
+        { text: t('common.delete'), role: 'destructive', handler: () => this.deleteEvent() }
+      ]
+    });
+    await alert.present();
+  }
+
+  private deleteEvent() {
+    this.saving = true;
+    this.editError = '';
+    this.eventService.deleteEvent(this.eventId).subscribe({
+      next: () => {
+        this.saving = false;
+        this.edit = null;
+        this.memories.invalidate();
+        // Not "back": where we came from may still be showing the deleted event.
+        this.nav.navigateRoot('/tabs/tab1');
+      },
+      error: (err) => {
+        this.editError = apiErrorMessage(err, t('edit.deleteFailed'));
+        this.saving = false;
+      }
+    });
+  }
+
+  // ---------- Photo viewer ----------
+
+  /** The events the viewer can go through: the group's, or at least this one while they are not known yet. */
+  viewerEvents: any[] = [];
+
   openViewer(index: number) {
-    this.viewerIndex = index;
-    this.showComments = false;
-    this.loadViewerComments();
-    this.startMusic();   // opening the viewer is a tap, so the phone lets the sound start
+    const known = this.timeline.some(e => e.id === this.eventId);
+    this.viewerEvents = known
+      // this page knows better than the timeline how many photos this event has now
+      ? this.timeline.map(e => e.id === this.eventId ? { ...e, mediaCount: this.media.length } : e)
+      : [{ ...this.event, mediaCount: this.media.length }];
+    this.viewer = { eventId: this.eventId, index };
   }
 
-  closeViewer() {
-    this.viewerIndex = null;
-    this.viewerComments = [];
-    this.viewerComment = '';
-    this.commentError = '';
-    this.stopMusic();
-  }
-
-  // ---------- Music ----------
-
-  private startMusic() {
-    const song = this.event?.music;
-    if (!song) return;
-    if (!this.audio) {
-      this.audio = new Audio(song.previewUrl);
-      this.audio.loop = true;
+  /** Back from the viewer, to the event that was on screen, which may not be the one it was opened from. */
+  closeViewer(id: number) {
+    this.viewer = null;
+    if (id !== this.eventId) {
+      this.showEvent(id, 1);
+      return;
     }
-    this.audio.muted = this.musicMuted;
-    this.audio.play().catch(() => { /* the phone refused to play: the person can still use the rest */ });
+    this.loadEvent(id);   // hearts, photos and their comments may have changed
+    this.loadMedia(id);
+    this.loadNeighbours();
   }
 
-  private stopMusic() {
-    if (!this.audio) return;
-    this.audio.pause();
-    this.audio.currentTime = 0;
+  // Leaving the page (back button, another tab) must silence the viewer's music; coming back resumes it.
+  ionViewWillLeave() { this.viewerRef?.pause(); document.body.classList.remove('on-event'); }
+
+  goBack() {
+    if (window.history.length > 1) this.nav.back();
+    else this.nav.navigateBack('/tabs/tab1');
   }
 
-  toggleMute() {
-    this.musicMuted = !this.musicMuted;
-    if (this.audio) this.audio.muted = this.musicMuted;
-  }
-
-  // Leaving the page (back button, another tab) must silence it; coming back with the viewer open resumes it.
-  ionViewWillLeave() { this.stopMusic(); }
   ionViewWillEnter() {
-    if (this.viewerIndex !== null) { this.startMusic(); return; }
+    // The strip under the tab bar takes the colour of this page.
+    document.body.classList.add('on-event');
+    // This page is kept when another tab is chosen, and it may have moved to a neighbouring event since it was opened.
+    // Whoever comes back here asked for the event of the address, so that is the one to show.
+    const asked = Number(this.route.snapshot.paramMap.get('id'));
+    if (asked !== this.eventId) {
+      this.viewer = null;
+      this.edit = null;
+      this.event = null;   // not even for a moment the other one
+      this.comments = [];
+      this.media = [];
+      this.eventId = asked;
+      this.loadEvent(asked);
+      this.loadComments(asked);
+      this.loadMedia(asked);
+      this.loadNeighbours();
+      return;
+    }
+    if (this.viewer) { this.viewerRef?.resume(); return; }
     // Coming back to the page: the photos may have changed (a group photo marked, hearts, comments) since it was opened.
     if (this.media.length) this.loadMedia(this.eventId);
     if (this.timeline.length) this.loadNeighbours();   // and there may be new events
   }
-  ngOnDestroy() { this.stopMusic(); this.audio = null; }
 
   openMusicPicker() {
     this.musicError = '';
@@ -420,7 +461,6 @@ export class EventDetailPage implements OnInit, OnDestroy {
     this.eventService.setMusic(this.event.id, song.trackId).subscribe({
       next: (updated) => {
         this.event = updated;
-        this.audio = null;   // the next time the viewer opens it plays the new song
         this.savingMusic = false;
         this.showMusicPicker = false;
       },
@@ -428,79 +468,6 @@ export class EventDetailPage implements OnInit, OnDestroy {
         this.musicError = apiErrorMessage(err, t('event.songFailed'));
         this.pendingSong = null;   // back to the search so another song can be chosen
         this.savingMusic = false;
-      }
-    });
-  }
-
-  step(direction: 1 | -1) {
-    if (this.viewerIndex === null) return;
-    const next = this.viewerIndex + direction;
-    if (next < 0 || next >= this.media.length) return;
-    this.viewerIndex = next;
-    this.viewerComment = '';
-    this.loadViewerComments();
-  }
-
-  onSwipeStart(ev: TouchEvent) {
-    this.swipeStartX = ev.changedTouches[0].clientX;
-  }
-
-  onSwipeEnd(ev: TouchEvent) {
-    const dx = ev.changedTouches[0].clientX - this.swipeStartX;
-    if (Math.abs(dx) >= SWIPE_MIN_PX) this.step(dx < 0 ? 1 : -1);
-  }
-
-  private loadViewerComments() {
-    const photo = this.current;
-    this.viewerComments = [];
-    if (!photo) return;
-    this.eventService.getMediaComments(photo.id).subscribe({
-      next: (c) => { if (this.current?.id === photo.id) this.viewerComments = c; }
-    });
-  }
-
-  addViewerComment() {
-    const photo = this.current;
-    if (!photo || !this.viewerComment.trim()) return;
-    this.eventService.addMediaComment(photo.id, this.viewerComment).subscribe({
-      next: (comment) => {
-        if (this.current?.id !== photo.id) return;
-        this.viewerComments = [...this.viewerComments, comment];
-        photo.commentCount++;
-        this.viewerComment = '';
-      }
-    });
-  }
-
-  async confirmDelete() {
-    const photo = this.current;
-    if (!photo?.canDelete) return;
-    const alert = await this.alertCtrl.create({
-      header: t('event.deletePhotoTitle'),
-      message: t('event.deletePhotoMessage'),
-      buttons: [
-        { text: t('common.cancel'), role: 'cancel' },
-        { text: t('common.delete'), role: 'destructive', handler: () => this.deletePhoto(photo) }
-      ]
-    });
-    await alert.present();
-  }
-
-  private deletePhoto(photo: any) {
-    this.eventService.deleteMedia(photo.id).subscribe({
-      next: () => {
-        this.media = this.media.filter(m => m.id !== photo.id);
-        this.event.mediaCount = this.media.length;
-        if (this.media.length === 0) {
-          this.closeViewer();
-        } else {
-          this.viewerIndex = Math.min(this.viewerIndex ?? 0, this.media.length - 1);
-          this.loadViewerComments();
-        }
-      },
-      error: (err) => {
-        this.uploadError = apiErrorMessage(err, t('event.photoDeleteFailed'));
-        this.closeViewer();
       }
     });
   }

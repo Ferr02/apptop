@@ -1,10 +1,13 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ComponentRef, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonTabs } from '@ionic/angular/lazy';
+import { IonTabs, ToastController } from '@ionic/angular/lazy';
 import { VoteNoticeService } from '../services/vote-notice.service';
 import { ChatUnreadService } from '../services/chat-unread.service';
 import { PushService } from '../services/push.service';
 import { CameraCaptureService } from '../services/camera-capture.service';
+import { saveToGallery } from '../utils/gallery';
+import { t } from '../i18n/i18n';
+import { MemoriesService } from '../services/memories.service';
 
 /** The three main views, in the order of the tab bar, and the element each one is drawn in. */
 const TABS = ['tab1', 'group', 'tab3'];
@@ -53,7 +56,13 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
   warming = false;
 
   constructor(public voteNotice: VoteNoticeService, private chatUnread: ChatUnreadService, private push: PushService,
-              private router: Router, private host: ElementRef<HTMLElement>, private capture: CameraCaptureService) {}
+              private router: Router, private host: ElementRef<HTMLElement>, private capture: CameraCaptureService,
+              private memories: MemoriesService, private toasts: ToastController) {}
+
+  /** Tapping the Memories icon while already there jumps to another moment. */
+  onMemoriesTap() {
+    if (this.router.url.startsWith('/tabs/memories')) this.memories.another();
+  }
 
   /** Back from the camera: go to the Timeline, which opens the new event with this photo. */
   async onPhotoTaken(ev: Event) {
@@ -61,6 +70,12 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
     const photo = input.files?.[0];
     input.value = '';
     if (!photo) return;   // the camera was closed without taking anything
+    // The copy for the phone, whether or not the event gets published. It does not hold up the form.
+    saveToGallery(photo).catch(async (error) => {
+      console.warn('Gallery save failed', error);
+      const toast = await this.toasts.create({ message: t('tabs.cameraNotSaved'), duration: 4000, position: 'top' });
+      await toast.present();
+    });
     if (this.currentTab() !== 0) await this.router.navigate(['/tabs/tab1']);
     this.capture.send(photo);
   }

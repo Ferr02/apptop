@@ -1,38 +1,59 @@
 .privacy-content {
-  --background: var(--lore-bg);
-  --padding-start: 14px;
-  --padding-end: 14px;
-  --padding-top: 14px;
-  --padding-bottom: 24px;
+  --background: #efe7db;
+  --padding-start: 16px;
+  --padding-end: 16px;
+  --padding-top: calc(var(--ion-safe-area-top, env(safe-area-inset-top, 0px)) + 56px);   // room for the floating button
+  --padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));   // no tab bar here: clear of the gesture handle
+}
+
+// Round cream button floating at the top left.
+.float-btn {
+  position: absolute;
+  top: calc(var(--ion-safe-area-top, env(safe-area-inset-top, 0px)) + 8px);
+  left: 16px;
+  z-index: 25;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fffdf8;
+  color: #1f3a47;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 14px rgba(31, 58, 71, 0.15);
+
+  ion-icon { font-size: 22px; }
 }
 
 // A long text: comfortable line height, clear headings and selectable.
 .policy {
-  padding: 22px 20px;
-  border-radius: 16px;
-  background: var(--lore-surface);
-  color: var(--lore-ink-soft);
+  padding: 24px 22px;
+  border-radius: 24px;
+  background: #fffdf8;
+  box-shadow: 0 4px 14px rgba(31, 58, 71, 0.1);
+  color: #1f3a47;
   font-size: 14px;
+  font-weight: 500;
   line-height: 1.6;
   user-select: text;
   -webkit-user-select: text;
 
-  h1 { margin: 0; font-size: 22px; font-weight: 800; color: var(--lore-ink); }
-  h2 { margin: 26px 0 8px; font-size: 16px; font-weight: 700; color: var(--lore-ink); }
-  h3 { margin: 14px 0 4px; font-size: 14px; font-weight: 700; color: var(--lore-ink); }
+  h1 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: -0.01em; color: #1f3a47; }
+  h2 { margin: 26px 0 8px; font-size: 17px; font-weight: 800; color: #1f3a47; }
+  h3 { margin: 14px 0 4px; font-size: 14px; font-weight: 800; color: #3e6272; }
   p { margin: 0 0 10px; }
   ul { margin: 0 0 10px; padding-left: 20px; }
   li { margin-bottom: 4px; }
 }
 
-.date { margin: 4px 0 16px; font-size: 12px; color: var(--lore-muted); }
+.date { margin: 4px 0 16px; font-size: 12px; font-weight: 700; color: #3e6272; }
 
 .summary {
   margin: 16px 0 4px;
   padding: 14px 14px 6px;
-  border-left: 4px solid var(--lore-pop);
-  border-radius: 8px;
-  background: var(--lore-soft);
+  border-left: 4px solid #f6c3a0;
+  border-radius: 14px;
+  background: rgba(246, 195, 160, 0.3);
 
   h2 { margin: 0 0 6px; }
 }
