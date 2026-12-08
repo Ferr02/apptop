@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 @Service
 public class NotificationSettingsService {
 
-    public enum Kind { CHAT, PLANS, GROUP_PHOTO }
+    public enum Kind { CHAT, PLANS, GROUP_PHOTO, ACTIVITY }
 
     /** "Muted for good": a date nobody will reach. */
     static final LocalDateTime ALWAYS = LocalDateTime.of(9999, 12, 31, 0, 0);
@@ -50,6 +50,7 @@ public class NotificationSettingsService {
             case CHAT -> user.isNotifyChat();
             case PLANS -> user.isNotifyPlans();
             case GROUP_PHOTO -> user.isNotifyGroupPhoto();
+            case ACTIVITY -> user.isNotifyActivity();
         };
     }
 
@@ -79,6 +80,7 @@ public class NotificationSettingsService {
         user.setNotifyChat(request.chat());
         user.setNotifyPlans(request.plans());
         user.setNotifyGroupPhoto(request.groupPhoto());
+        if (request.activity() != null) user.setNotifyActivity(request.activity());
         userRepository.save(user);
         return response(user);
     }
@@ -107,6 +109,6 @@ public class NotificationSettingsService {
             .sorted(Comparator.comparing(NotificationSettingsResponse.GroupMute::name, String.CASE_INSENSITIVE_ORDER))
             .toList();
         return new NotificationSettingsResponse(
-            user.isNotifyChat(), user.isNotifyPlans(), user.isNotifyGroupPhoto(), groups);
+            user.isNotifyChat(), user.isNotifyPlans(), user.isNotifyGroupPhoto(), user.isNotifyActivity(), groups);
     }
 }

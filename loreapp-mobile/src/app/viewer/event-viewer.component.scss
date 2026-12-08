@@ -148,6 +148,12 @@
 .viewer.embedded {
   position: absolute;
   z-index: 1;
+
+  // The tab bar floats over the bottom of the slides (66px of bar and the strip under it): what sits at the bottom moves up.
+  $bar-total: calc(66px + max(12px, calc(env(safe-area-inset-bottom, 0px) - 20px)));
+  .viewer-actions { bottom: calc(#{$bar-total} + 12px); }
+  .viewer-group-badge { bottom: calc(#{$bar-total} + 84px); }
+  .viewer-panel { padding-bottom: calc(#{$bar-total} + 10px); }
 }
 
 .viewer-top { gap: 4px; }

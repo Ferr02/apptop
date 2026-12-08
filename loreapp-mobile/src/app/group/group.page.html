@@ -1,18 +1,11 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">{{ 'tabs.group' | transloco }}</span></ion-title>
-    <ion-buttons slot="end">
-      <!-- El grup actiu, desplegable: triar, crear o buscar grups i persones -->
-      <button type="button" class="group-menu-btn" [class.open]="menuOpen" (click)="toggleMenu()"
-              [attr.aria-label]="'groups.menuLabel' | transloco">
-        <span class="group-selector-name">{{ group?.name || ('groups.groups' | transloco) }}</span>
-        <ion-icon [name]="menuOpen ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
-      </button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
 <ion-content class="group-content">
+
+  <!-- El grup actiu, desplegable (flotant a dalt a la dreta): triar, crear o buscar grups i persones -->
+  <button type="button" slot="fixed" class="group-menu-btn" [class.open]="menuOpen" (click)="toggleMenu()"
+          [attr.aria-label]="'groups.menuLabel' | transloco">
+    <span class="group-selector-name">{{ group?.name || ('groups.groups' | transloco) }}</span>
+    <ion-icon [name]="menuOpen ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+  </button>
 
   <!-- Desplegable del capçal: tria de grup, crear-ne un i buscador (grups i persones) -->
   <ng-container *ngIf="menuOpen">

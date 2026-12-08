@@ -17,11 +17,11 @@
               [attr.aria-label]="(muted ? 'common.unmuteMusic' : 'common.muteMusic') | transloco">
         <ion-icon [name]="muted ? 'volume-mute-outline' : 'volume-high-outline'"></ion-icon>
       </button>
-      <button class="viewer-btn" *ngIf="current?.canDelete" [disabled]="savingGroupPhoto" (click)="toggleGroupPhoto()"
+      <button class="viewer-btn" *ngIf="current?.canDelete && !embedded" [disabled]="savingGroupPhoto" (click)="toggleGroupPhoto()"
               [attr.aria-label]="(current.groupPhoto ? 'event.unmarkGroupPhoto' : 'event.markGroupPhoto') | transloco">
         <ion-icon [name]="current.groupPhoto ? 'people' : 'people-outline'"></ion-icon>
       </button>
-      <button class="viewer-btn" *ngIf="current?.canDelete" (click)="confirmDeletePhoto()">
+      <button class="viewer-btn" *ngIf="current?.canDelete && !embedded" (click)="confirmDeletePhoto()">
         <ion-icon name="trash-outline"></ion-icon>
       </button>
     </span>

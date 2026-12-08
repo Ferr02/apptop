@@ -5,14 +5,8 @@
 // A light down the middle, where the line is, getting darker towards the sides only (the same from top to bottom): so
 // the cards seem to float.
 .timeline-content::part(background) {
-  // A still grid over the light: only the line and the cards move across it.
-  background-image:
-    linear-gradient(90deg, rgba(60, 45, 30, 0.13) 0 1px, transparent 1px),
-    linear-gradient(180deg, rgba(60, 45, 30, 0.13) 0 1px, transparent 1px),
-    linear-gradient(90deg, #8f8577 0%, #bab1a3 15%, #ebe7e0 35%, #ffffff 50%, #ebe7e0 65%, #bab1a3 85%, #8f8577 100%);
-  background-size: 28px 28px, 28px 28px, 100% 100%;
-  // Centred across, so it is the same on both sides of the line.
-  background-position: center top;
+  // The sky of the "Última llum" look: from the cool blue at the top to the salmon at the bottom.
+  background-image: linear-gradient(180deg, #a9c9d8 0%, #e8dccb 34%, #f6c3a0 68%, #e8977c 100%);
 }
 
 // Pulling past the top (or the bottom) moves the timeline itself: no stretch or glow from the system.
@@ -22,6 +16,14 @@
 
 // The future: the same line, in a lighter grey.
 $future: var(--lore-future);
+
+// The photo of the group, floating at the top right under the status bar.
+.group-avatar {
+  position: absolute;
+  top: calc(var(--ion-safe-area-top, env(safe-area-inset-top, 0px)) + 8px);
+  right: 16px;
+  z-index: 25;
+}
 
 // The name of the group in the header: only a label (the group is changed from Perfil).
 .group-label {
@@ -34,7 +36,7 @@ $future: var(--lore-future);
 }
 
 .group-selector-photo {
-  margin-right: 8px;
+  margin-right: 12px;
 }
 
 .group-selector-name {
@@ -64,8 +66,9 @@ $future: var(--lore-future);
 }
 
 
-$line-width: 4px;
-$connector: 16px;   // gap between the line and a card
+$line-width: 18px;  // a narrow ribbon: the day numbers fill it from side to side
+$beak: 8px;         // the point of a card, which touches the ribbon
+$connector: $line-width * 0.5 + $beak;   // from the centre of the ribbon to a card
 $edge: 16px;        // margin between a card and the screen edge
 
 .timeline {
@@ -89,10 +92,10 @@ $edge: 16px;        // margin between a card and the screen edge
 .tl-day {
   position: absolute;
   left: 50%;
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #4a4a4a;                  // a bit lighter than the black line
+  background: #8a8378;                  // a quiet dot on the pale ribbon
   transform: translate(-50%, -50%);
   z-index: 1;
   pointer-events: none;
@@ -132,19 +135,24 @@ $edge: 16px;        // margin between a card and the screen edge
   border-bottom: 2px solid rgba(45, 32, 18, 0.32);
 
   // One month lighter and the next darker, only towards the sides: down the middle the light is the same from top to bottom.
-  &:not(.shaded) { background: linear-gradient(90deg, rgba(255, 255, 255, 0.32), transparent 42%, transparent 58%, rgba(255, 255, 255, 0.32)); }
-  &.shaded { background: linear-gradient(90deg, rgba(30, 16, 0, 0.24), transparent 42%, transparent 58%, rgba(30, 16, 0, 0.24)); }
+  &.shaded { background: rgba(31, 58, 71, 0.07); }
 }
 
 // The month's name, at the left, resting on the change of colour. It is part of the background: cards go over it.
 .tl-month-name {
   position: absolute;
+  // A small pill at the left, resting on the change of month (the ribbon and the cards go over it).
   left: 10px;
-  bottom: 3px;
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
+  bottom: 6px;
+  padding: 3px 12px;
+  border-radius: 12px;
+  background: #fffdf8;
+  box-shadow: 0 2px 6px rgba(50, 38, 25, 0.16);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  text-transform: capitalize;
+  white-space: nowrap;
   color: #1c1a17;
 }
 
@@ -163,10 +171,47 @@ $edge: 16px;        // margin between a card and the screen edge
   left: 50%;
   width: $line-width;
   transform: translateX(-50%);
-  background: var(--lore-accent);
-  border-radius: 2px;
+  background: #fffdf8;
+  border-radius: 11px;
+  box-shadow: 0 4px 18px rgba(50, 38, 25, 0.12);
 
-  &.future { background: $future; }
+  &.future { background: #fdeee9; }     // the plans: the same ribbon, tinted with the salmon
+}
+
+// Each day, written on the ribbon from side to side: soft grey, and strong black when the day has an event.
+.tl-daynum {
+  position: absolute;
+  left: 50%;
+  width: $line-width;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: -0.5px;
+  color: rgba(31, 58, 71, 0.38);
+  z-index: 2;
+  pointer-events: none;
+
+  &.event { font-weight: 900; color: #1c1a17; }
+  &.future { color: rgba(168, 60, 42, 0.4); &.event { color: var(--lore-pop-ink); } }
+}
+
+// Zoomed out: a small dot instead of the number.
+.tl-daydot {
+  position: absolute;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(31, 58, 71, 0.3);
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  pointer-events: none;
+
+  &.event { width: 5px; height: 5px; background: #1c1a17; }
+  &.future { background: rgba(168, 60, 42, 0.35); &.event { background: var(--lore-pop-ink); } }
 }
 
 .tl-now {
@@ -180,8 +225,8 @@ $edge: 16px;        // margin between a card and the screen edge
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--lore-pop);
-  box-shadow: 0 0 0 3px var(--lore-bg);
+  background: #f6c3a0;
+  box-shadow: 0 0 18px 6px rgba(255, 215, 170, 0.9);
   transform: translate(-50%, -50%);
   z-index: 3;
 }
@@ -203,39 +248,28 @@ $edge: 16px;        // margin between a card and the screen edge
   }
 }
 
-.tl-zoom-bar {
-  position: absolute;
-  left: 50%;
-  height: 3px;
-  background: var(--lore-accent);
-  border-radius: 2px;
-  transform: translateX(-50%);
-  pointer-events: none;
-  z-index: 10;
-}
-
 // Stays at the top of the screen when "today" has scrolled away; tapping it goes back to the present.
 .tl-fab {
   position: absolute;
-  right: 16px;
+  right: 20px;
   bottom: 16px;
-  width: 52px;
-  height: 52px;
+  width: 58px;
+  height: 58px;
   border: 0;
   border-radius: 50%;
-  background: var(--lore-pop);
-  color: var(--lore-on-pop);
+  background: #fffdf8;
+  color: #1f3a47;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 8px 20px rgba(31, 58, 71, 0.25);
   z-index: 30;
 
   ion-icon { font-size: 30px; }
 
   &.left {
     right: auto;
-    left: 16px;
+    left: 20px;
     ion-icon { font-size: 26px; }
   }
 }
@@ -269,7 +303,7 @@ $edge: 16px;        // margin between a card and the screen edge
 .tl-tick {
   position: absolute;
   left: 50%;
-  width: 14px;
+  width: 8px;
   height: 2px;
   background: var(--lore-tick);
   transform: translate(-50%, -50%);
@@ -279,22 +313,16 @@ $edge: 16px;        // margin between a card and the screen edge
 .tl-marker {
   position: absolute;
   left: 50%;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
+  // Only for the events hidden behind another card: a small dot (the front one has its day number).
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
   background: var(--lore-accent);
-  border: 2px solid var(--lore-bg);
   transform: translate(-50%, -50%);
   z-index: 2;
-  transition: transform 0.4s ease;
-
-  // Same size for every event that is shown; only the ones hidden behind another card are a bit smaller.
-  &.small { transform: translate(-50%, -50%) scale(0.72); }
 
   &.future { background: $future; }
 }
-
-.tl-connector.future { background: $future; }
 
 // Create form: the date is in the future, so it is a plan.
 .future-hint {
@@ -312,15 +340,22 @@ $edge: 16px;        // margin between a card and the screen edge
   ion-icon { flex-shrink: 0; font-size: 20px; color: var(--lore-accent); }
 }
 
+// The point of the card: a small triangle in the middle of it, touching the ribbon. Dark, like the shade of a photo next to the line.
 .tl-connector {
   position: absolute;
-  left: 50%;
-  width: $connector;
-  height: 2px;
-  background: var(--lore-accent);
+  left: calc(50% + #{$line-width * 0.5});
+  width: $beak;
+  height: 16px;
+  background: var(--lore-surface);
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
   transform: translateY(-50%);
 
-  &.left { left: calc(50% - #{$connector}); }
+  &.photo { background: rgba(20, 15, 10, 0.82); }
+
+  &.left {
+    left: calc(50% - #{$connector});
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
 }
 
 .tl-card {
@@ -330,7 +365,7 @@ $edge: 16px;        // margin between a card and the screen edge
   // The height follows the zoom (cardHeight in the ts).
   transform: translateY(-50%);
   background: var(--lore-surface);
-  border-radius: 8px;
+  border-radius: 18px;
   box-shadow: 0 6px 12px rgba(50, 38, 25, 0.22), 0 1px 3px rgba(50, 38, 25, 0.14);
   overflow: hidden;
   cursor: pointer;
@@ -474,7 +509,7 @@ $edge: 16px;        // margin between a card and the screen edge
   left: calc(50% + 24px);
   right: 16px;
   font-size: 13px;
-  color: #6b6b6b;
+  color: #1f3a47;
   line-height: 1.5;
 
   strong { color: #333; }
@@ -659,7 +694,7 @@ ion-modal.event-modal {
 
 .tl-filter {
   position: absolute;
-  left: 80px;      // past the filter button (16px + 52px)
+  left: 90px;      // past the filter button (20px + 58px)
   right: 16px;
   bottom: 16px;
   z-index: 35;

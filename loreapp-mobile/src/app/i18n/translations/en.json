@@ -1,5 +1,6 @@
 {
   "common": {
+    "back": "Back",
     "cancel": "Cancel",
     "delete": "Delete",
     "save": "Save",
@@ -80,7 +81,8 @@
     "profile": "Profile",
     "camera": "Take a photo",
     "cameraNoGroup": "Join or create a group first to publish photos.",
-    "memories": "Memories"
+    "memories": "Memories",
+    "cameraNotSaved": "The photo couldn't be saved in your gallery"
   },
   "chat": {
     "title": "Chat",
@@ -245,7 +247,8 @@
     "invitesLoadFailed": "The invitations couldn't be loaded",
     "codeFailed": "The code couldn't be created",
     "revokeFailed": "It couldn't be cancelled",
-    "notificationsLoadFailed": "The notifications couldn't be loaded"
+    "notificationsLoadFailed": "The notifications couldn't be loaded",
+    "kindActivity": "New events and photos"
   },
   "timeline": {
     "title": "Timeline",
@@ -376,12 +379,23 @@
     "chat": "Chat",
     "chatDescription": "New messages in group chats",
     "plans": "Plans",
-    "plansDescription": "Plan reminders when the day comes"
+    "plansDescription": "Plan reminders when the day comes",
+    "activity": "New events and photos",
+    "activityDescription": "When someone in your groups adds an event or photos"
   },
   "viewer": {
     "loadFailed": "The photos couldn't be loaded"
   },
   "memories": {
     "empty": "No photos yet. Add some to an event and they will come back here."
+  },
+  "edit": {
+    "title": "Edit event",
+    "delete": "Delete event",
+    "deleteConfirm": "Its photos and comments will be deleted too, for everybody. This can't be undone.",
+    "saveFailed": "The changes couldn't be saved",
+    "deleteFailed": "The event couldn't be deleted",
+    "needsTitle": "The event needs a title",
+    "planHint": "With a future date it becomes a plan: each member signs up from the event, and it has no song yet."
   }
 }

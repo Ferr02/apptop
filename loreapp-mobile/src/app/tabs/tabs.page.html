@@ -1,6 +1,10 @@
 <ion-tabs [class.warming]="warming" (ionTabsDidChange)="warmUp()">
 
   <ion-tab-bar slot="bottom">
+    <ion-tab-button tab="memories" href="/tabs/memories" [attr.aria-label]="'tabs.memories' | transloco" (click)="onMemoriesTap()">
+      <span class="tab-pill"><ion-icon name="images-outline"></ion-icon></span>
+    </ion-tab-button>
+
     <ion-tab-button tab="tab1" href="/tabs/tab1" [attr.aria-label]="'tabs.timeline' | transloco">
       <span class="tab-pill"><ion-icon name="time-outline"></ion-icon></span>
     </ion-tab-button>
@@ -10,10 +14,6 @@
       <span class="tab-pill"><ion-icon name="camera-outline"></ion-icon></span>
       <input type="file" accept="image/*" capture="environment" (change)="onPhotoTaken($event)" hidden>
     </label>
-
-    <ion-tab-button tab="memories" href="/tabs/memories" [attr.aria-label]="'tabs.memories' | transloco" (click)="onMemoriesTap()">
-      <span class="tab-pill"><ion-icon name="images-outline"></ion-icon></span>
-    </ion-tab-button>
 
     <ion-tab-button tab="group" href="/tabs/group" [attr.aria-label]="'tabs.group' | transloco">
       <span class="tab-pill"><ion-icon name="people-outline"></ion-icon></span>

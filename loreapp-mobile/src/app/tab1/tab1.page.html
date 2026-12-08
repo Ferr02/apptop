@@ -1,16 +1,3 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-title><span class="brand-title"><img class="brand-icon" src="assets/icon/app-icon.png" alt="">{{ 'timeline.title' | transloco }}</span></ion-title>
-    <ion-buttons slot="end">
-      <div *ngIf="selectedGroup" class="group-label">
-        <app-avatar class="group-selector-photo" [name]="selectedGroup?.name"
-                    [photo]="selectedGroup?.photoUrl" [size]="34" [zoom]="1.4"></app-avatar>
-        <span class="group-selector-name">{{ selectedGroup?.name }}</span>
-      </div>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
 <ion-content class="timeline-content" #contentEl>
 
   <div *ngIf="connectionError" class="empty-state">
@@ -26,8 +13,9 @@
     <p [innerHTML]="'timeline.noGroupHint' | transloco"></p>
   </div>
 
-  <div *ngIf="selectedGroup && !showCreateEvent" slot="fixed" class="tl-zoom-bar"
-       [style.top.px]="zoomBarY" [style.width.%]="zoomBarPct"></div>
+  <!-- Only the photo of the group, at the top right, over the sky -->
+  <app-avatar *ngIf="selectedGroup" slot="fixed" class="group-avatar" [name]="selectedGroup?.name"
+              [photo]="selectedGroup?.photoUrl" [size]="40" [zoom]="1.4"></app-avatar>
 
   <div *ngIf="notice" slot="fixed" class="tl-notice" (click)="notice = ''">{{ notice }}</div>
 
@@ -101,7 +89,11 @@
     <div class="tl-tick" *ngFor="let y of ticks" [style.top.px]="y"></div>
 
     <!-- Un puntet per dia quan hi ha prou zoom; mantenir-lo premut crea un event (o un pla) eixe dia -->
-    <div class="tl-day" *ngFor="let d of dayDots; trackBy: trackDay" [class.future]="d.days < 0" [style.top.px]="d.y"></div>
+    <!-- Every day on the ribbon: its number (zoomed in) or a dot (zoomed out); darker if it has an event -->
+    <ng-container *ngFor="let m of dayMarks">
+      <div class="tl-daynum" *ngIf="m.label !== null" [class.event]="m.event" [class.future]="m.future" [style.top.px]="m.y">{{ m.label }}</div>
+      <div class="tl-daydot" *ngIf="m.label === null" [class.event]="m.event" [class.future]="m.future" [style.top.px]="m.y"></div>
+    </ng-container>
 
     <div class="tl-now" [class.ready]="snapTarget" [style.top.px]="nowY"></div>
     <div class="tl-press" *ngIf="pressedDay" [style.top.px]="pressedDay.y"></div>
@@ -109,9 +101,9 @@
     <div class="tl-year" *ngFor="let m of yearMarks" [style.top.px]="m.y"><span>{{ m.year }}</span></div>
 
     <ng-container *ngFor="let c of cards">
-      <div class="tl-marker" [class.small]="!c.front" [class.future]="c.future" [class.other]="isOtherSide(c)"
-           [style.top.px]="c.y"></div>
+      <!-- The point of the card, in the middle of it, touching the ribbon -->
       <div class="tl-connector" [class.left]="c.side === 'left'" [class.future]="c.future"
+           [class.photo]="!!c.members[c.shown].coverUrl"
            [class.other]="isOtherSide(c)" [style.top.px]="c.y"></div>
       <div class="tl-card" [class.left]="c.side === 'left'" [class.behind]="!c.front"
            [class.other]="isOtherSide(c)" [style.top.px]="c.y" [style.height.px]="cardHeight" [style.zIndex]="c.z + 2" (click)="onCardTap(c)"

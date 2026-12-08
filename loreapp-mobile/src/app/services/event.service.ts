@@ -43,6 +43,15 @@ export class EventService {
     return this.http.post<any>(`${environment.apiUrl}/events/${eventId}/comments`, { content });
   }
 
+  /** Title, description, date and participants: only the event's creator or the group's administrator. */
+  updateEvent(eventId: number, changes: { title: string; description: string; eventDate: string; participantIds: number[] }) {
+    return this.http.put<any>(`${environment.apiUrl}/events/${eventId}`, changes);
+  }
+
+  deleteEvent(eventId: number) {
+    return this.http.delete<void>(`${environment.apiUrl}/events/${eventId}`);
+  }
+
   /** An event or photo comment: only its author or the group's administrator. */
   deleteComment(commentId: number) {
     return this.http.delete<void>(`${environment.apiUrl}/comments/${commentId}`);

@@ -45,6 +45,9 @@ public class User {
     @Column(name = "notify_group_photo", nullable = false, columnDefinition = "boolean not null default true")
     private boolean notifyGroupPhoto = true;
 
+    @Column(name = "notify_activity", nullable = false, columnDefinition = "boolean not null default true")
+    private boolean notifyActivity = true;
+
     /** The language of their app ("en", "ca"...), for the notifications. Null until their phone says it. */
     @Column(length = 8)
     private String language;
@@ -69,6 +72,8 @@ public class User {
     public void setPhotoVersion(Long photoVersion) { this.photoVersion = photoVersion; }
     public String getPhotoFormat() { return photoFormat; }
     public void setPhotoFormat(String photoFormat) { this.photoFormat = photoFormat; }
+    public boolean isNotifyActivity() { return notifyActivity; }
+    public void setNotifyActivity(boolean notifyActivity) { this.notifyActivity = notifyActivity; }
     public boolean isNotifyChat() { return notifyChat; }
     public void setNotifyChat(boolean notifyChat) { this.notifyChat = notifyChat; }
     public boolean isNotifyPlans() { return notifyPlans; }

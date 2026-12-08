@@ -13,7 +13,8 @@ import java.util.Map;
  * choose the song: only who created the event, not while it is a plan, and only during the 48 hours from its day.
  * {@code future}: the event is after today (a plan). {@code attendanceOpen}: each member can still mark or unmark
  * themselves as a participant (until the day of the event, that day included). {@code canTestReminders}: the viewer is
- * an administrator and the server has the development test tools on.
+ * an administrator and the server has the development test tools on. {@code canEdit}: the viewer may change or delete the
+ * event (its creator or the group administrator).
  */
 public record EventResponse(
     Long id,
@@ -31,7 +32,9 @@ public record EventResponse(
     long totalHearts,
     boolean future,
     boolean attendanceOpen,
-    boolean canTestReminders
+    boolean canTestReminders,
+    Long groupId,
+    boolean canEdit
 ) {
     /**
      * {@code names}: the group's active nicknames, from DisplayNameService.names. {@code totalHearts}: the hearts of all
@@ -39,7 +42,7 @@ public record EventResponse(
      */
     public static EventResponse from(Event event, String coverUrl, int mediaCount, MediaStorage storage,
                                      Map<Long, String> names, boolean canSetMusic, long totalHearts,
-                                     boolean canTestReminders) {
+                                     boolean canTestReminders, boolean canEdit) {
         MusicResponse music = event.getMusicTrackId() == null ? null : new MusicResponse(
             event.getMusicTrackId(), event.getMusicTitle(), event.getMusicArtist(),
             event.getMusicCoverUrl(), event.getMusicPreviewUrl(), event.getMusicLink());
@@ -60,7 +63,9 @@ public record EventResponse(
             totalHearts,
             event.isFuture(),
             event.isAttendanceOpen(),
-            canTestReminders
+            canTestReminders,
+            event.getGroup().getId(),
+            canEdit
         );
     }
 }

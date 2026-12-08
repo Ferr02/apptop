@@ -15,4 +15,5 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 
     long countByMedia(EventMedia media);
     void deleteByMedia(EventMedia media);
+    void deleteByEvent(Event event);
 }

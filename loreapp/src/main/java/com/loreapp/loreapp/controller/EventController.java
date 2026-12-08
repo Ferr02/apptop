@@ -2,6 +2,7 @@ package com.loreapp.loreapp.controller;
 
 import com.loreapp.loreapp.dto.request.CreateCommentRequest;
 import com.loreapp.loreapp.dto.request.CreateEventRequest;
+import com.loreapp.loreapp.dto.request.UpdateEventRequest;
 import com.loreapp.loreapp.dto.request.SetAttendanceRequest;
 import com.loreapp.loreapp.dto.request.TestRemindersRequest;
 import com.loreapp.loreapp.dto.response.TestRemindersResponse;
@@ -46,6 +47,24 @@ public class EventController {
             @AuthenticationPrincipal UserDetails userDetails,
             @PathVariable Long eventId) {
         return ResponseEntity.ok(eventService.getEvent(userDetails.getUsername(), eventId));
+    }
+
+    /** Changes an event: its creator or the group administrator. */
+    @PutMapping("/events/{eventId}")
+    public ResponseEntity<EventResponse> updateEvent(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @PathVariable Long eventId,
+            @RequestBody @Valid UpdateEventRequest request) {
+        return ResponseEntity.ok(eventService.updateEvent(userDetails.getUsername(), eventId, request));
+    }
+
+    /** Deletes an event with everything in it: its creator or the group administrator. */
+    @DeleteMapping("/events/{eventId}")
+    public ResponseEntity<Void> deleteEvent(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @PathVariable Long eventId) {
+        eventService.deleteEvent(userDetails.getUsername(), eventId);
+        return ResponseEntity.noContent().build();
     }
 
     /** Sets the event's song: only its creator, not while it is a plan, and only during the 48 hours from its day. */

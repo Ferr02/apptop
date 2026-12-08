@@ -1,9 +1,11 @@
 import { FEATURES } from '../../features';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, IonContent } from '@ionic/angular/lazy';
+import { AlertController, IonContent, NavController } from '@ionic/angular/lazy';
 import { forkJoin } from 'rxjs';
 import { EventService } from '../../services/event.service';
+import { GroupService } from '../../services/group.service';
+import { MemoriesService } from '../../services/memories.service';
 import { AuthService } from '../../services/auth.service';
 import { SelectedGroupService } from '../../services/selected-group.service';
 import { MAX_PHOTOS_PER_EVENT as MAX_PHOTOS, resizeToJpeg } from '../../utils/image';
@@ -51,7 +53,10 @@ export class EventDetailPage implements OnInit {
     private alertCtrl: AlertController,
     private cdr: ChangeDetectorRef,
     private auth: AuthService,
-    private groups: SelectedGroupService
+    private groups: SelectedGroupService,
+    private groupService: GroupService,
+    private memories: MemoriesService,
+    private nav: NavController
   ) {}
 
   // ---------- Swiping to the next or previous event in time ----------
@@ -289,6 +294,100 @@ export class EventDetailPage implements OnInit {
     }
   }
 
+  // ---------- Editing and deleting ----------
+
+  /** The form while it is open. */
+  edit: { title: string; description: string; eventDate: string; participantIds: number[] } | null = null;
+  members: any[] = [];
+  saving = false;
+  editError = '';
+
+  get editIsFuture(): boolean {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return !!this.edit && this.edit.eventDate > `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+
+  openEdit() {
+    if (!this.event?.canEdit) return;
+    this.editError = '';
+    this.members = [];
+    this.edit = {
+      title: this.event.title,
+      description: this.event.description ?? '',
+      eventDate: this.event.eventDate,
+      participantIds: this.event.participants.map((p: any) => p.id)
+    };
+    this.groupService.getMembers(this.event.groupId).subscribe({
+      next: (members) => { this.members = members.map(m => ({ id: m.userId ?? m.id, username: m.username })); }
+    });
+  }
+
+  closeEdit() {
+    if (!this.saving) this.edit = null;
+  }
+
+  isChosen(id: number): boolean {
+    return !!this.edit?.participantIds.includes(id);
+  }
+
+  toggleParticipant(id: number) {
+    if (!this.edit) return;
+    this.edit.participantIds = this.isChosen(id)
+      ? this.edit.participantIds.filter(p => p !== id)
+      : [...this.edit.participantIds, id];
+  }
+
+  saveEdit() {
+    if (!this.edit || this.saving) return;
+    if (!this.edit.title.trim()) { this.editError = t('edit.needsTitle'); return; }
+    this.saving = true;
+    this.editError = '';
+    this.eventService.updateEvent(this.eventId, this.edit).subscribe({
+      next: (updated) => {
+        this.event = updated;
+        this.saving = false;
+        this.edit = null;
+        this.memories.invalidate();
+        this.loadNeighbours();   // the date may have moved it
+      },
+      error: (err) => {
+        this.editError = apiErrorMessage(err, t('edit.saveFailed'));
+        this.saving = false;
+      }
+    });
+  }
+
+  async confirmDeleteEvent() {
+    const alert = await this.alertCtrl.create({
+      header: t('edit.delete'),
+      message: t('edit.deleteConfirm'),
+      buttons: [
+        { text: t('common.cancel'), role: 'cancel' },
+        { text: t('common.delete'), role: 'destructive', handler: () => this.deleteEvent() }
+      ]
+    });
+    await alert.present();
+  }
+
+  private deleteEvent() {
+    this.saving = true;
+    this.editError = '';
+    this.eventService.deleteEvent(this.eventId).subscribe({
+      next: () => {
+        this.saving = false;
+        this.edit = null;
+        this.memories.invalidate();
+        // Not "back": where we came from may still be showing the deleted event.
+        this.nav.navigateRoot('/tabs/tab1');
+      },
+      error: (err) => {
+        this.editError = apiErrorMessage(err, t('edit.deleteFailed'));
+        this.saving = false;
+      }
+    });
+  }
+
   // ---------- Photo viewer ----------
 
   /** The events the viewer can go through: the group's, or at least this one while they are not known yet. */
@@ -316,13 +415,22 @@ export class EventDetailPage implements OnInit {
   }
 
   // Leaving the page (back button, another tab) must silence the viewer's music; coming back resumes it.
-  ionViewWillLeave() { this.viewerRef?.pause(); }
+  ionViewWillLeave() { this.viewerRef?.pause(); document.body.classList.remove('on-event'); }
+
+  goBack() {
+    if (window.history.length > 1) this.nav.back();
+    else this.nav.navigateBack('/tabs/tab1');
+  }
+
   ionViewWillEnter() {
+    // The strip under the tab bar takes the colour of this page.
+    document.body.classList.add('on-event');
     // This page is kept when another tab is chosen, and it may have moved to a neighbouring event since it was opened.
     // Whoever comes back here asked for the event of the address, so that is the one to show.
     const asked = Number(this.route.snapshot.paramMap.get('id'));
     if (asked !== this.eventId) {
       this.viewer = null;
+      this.edit = null;
       this.event = null;   // not even for a moment the other one
       this.comments = [];
       this.media = [];

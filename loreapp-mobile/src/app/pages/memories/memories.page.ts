@@ -45,7 +45,7 @@ export class MemoriesPage implements OnInit, OnDestroy {
   }
 
   ionViewWillEnter() {
-    if (this.keep && this.startId !== null && this.groups.selected?.id === this.groupId) {
+    if (this.keep && !this.memories.stale && this.startId !== null && this.groups.selected?.id === this.groupId) {
       this.keep = false;
       this.viewer?.resume();
       return;
@@ -62,6 +62,7 @@ export class MemoriesPage implements OnInit, OnDestroy {
   jump() {
     if (this.loading) return;
     this.loading = true;
+    this.memories.stale = false;
     this.error = '';
     this.startId = null;   // takes the viewer away: the new one starts afresh
     this.cdr.detectChanges();

@@ -13,6 +13,10 @@ export class MemoriesService {
   /** Somebody wants another moment. */
   readonly another$ = this.asked.asObservable();
   private shown: number[] = [];
+  /** An event was changed or deleted: what the Memories tab had on screen may no longer be true. */
+  stale = false;
+
+  invalidate() { this.stale = true; }
 
   another() { this.asked.next(); }
 

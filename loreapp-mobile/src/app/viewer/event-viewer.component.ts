@@ -76,7 +76,20 @@ export class EventViewerComponent implements OnInit, OnDestroy {
     this.muted = this.startMuted;
     this.list = this.events.filter(e => e.mediaCount > 0)
       .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.id - b.id);
+    // The Memories tab shows the events in a random order (from the one it starts at); from an event they go by date.
+    if (this.embedded) this.shuffleFrom(this.startEventId);
     this.show(this.startEventId, this.startIndex);
+  }
+
+  /** Mixes the list at random, leaving the event it starts at first. */
+  private shuffleFrom(firstId: number) {
+    const l = this.list;
+    for (let i = l.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [l[i], l[j]] = [l[j], l[i]];
+    }
+    const at = l.findIndex(e => e.id === firstId);
+    if (at > 0) l.unshift(...l.splice(at, 1));
   }
 
   ngOnDestroy() {

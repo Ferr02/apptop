@@ -31,8 +31,8 @@ export class UserService {
     return this.http.get<any>(`${environment.apiUrl}/users/me/notifications`);
   }
 
-  saveNotificationSettings(chat: boolean, plans: boolean, groupPhoto: boolean) {
-    return this.http.put<any>(`${environment.apiUrl}/users/me/notifications`, { chat, plans, groupPhoto });
+  saveNotificationSettings({ chat, plans, groupPhoto, activity }: { chat: boolean; plans: boolean; groupPhoto: boolean; activity: boolean }) {
+    return this.http.put<any>(`${environment.apiUrl}/users/me/notifications`, { chat, plans, groupPhoto, activity });
   }
 
   muteGroup(groupId: number, duration: string) {

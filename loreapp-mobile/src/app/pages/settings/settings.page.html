@@ -1,13 +1,9 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button [defaultHref]="section ? '/tabs/settings' : '/tabs/tab3'" text="" icon="arrow-back-outline"></ion-back-button>
-    </ion-buttons>
-    <ion-title>{{ title }}</ion-title>
-  </ion-toolbar>
-</ion-header>
-
 <ion-content class="settings-content">
+  <!-- Botó flotant per tornar, i el títol escrit a la pàgina -->
+  <a slot="fixed" class="float-btn back" [routerLink]="section ? '/tabs/settings' : '/tabs/tab3'" routerDirection="back"
+     [attr.aria-label]="'common.back' | transloco"><ion-icon name="chevron-back-outline"></ion-icon></a>
+  <h1 class="page-title">{{ title }}</h1>
+
   <ng-container *ngIf="section === 'notifications'">
     <p class="error block" *ngIf="notificationsError">{{ notificationsError }}</p>
     <p class="error block" *ngIf="blockedByPhone">
@@ -86,6 +82,20 @@
         <button type="submit" class="save" [disabled]="busy">{{ 'common.save' | transloco }}</button>
       </form>
     </div>
+
+    <div class="card">
+      <button type="button" class="row danger" [attr.aria-expanded]="open === 'delete'" (click)="toggle('delete')">
+        <ion-icon name="trash-outline"></ion-icon>
+        <span class="label">{{ 'settings.deleteAccount' | transloco }}</span>
+        <ion-icon class="chevron" [name]="open === 'delete' ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+      </button>
+      <form class="form" *ngIf="open === 'delete'" (ngSubmit)="deleteAccount()">
+        <p class="warning" [innerHTML]="'settings.deleteWarning' | transloco"></p>
+        <input type="password" name="password" [(ngModel)]="password" [placeholder]="'settings.currentPassword' | transloco" autocomplete="current-password">
+        <p class="error" *ngIf="error">{{ error }}</p>
+        <button type="submit" class="save delete" [disabled]="busy">{{ 'settings.deleteAccount' | transloco }}</button>
+      </form>
+    </div>
   </ng-container>
 
   <ng-container *ngIf="!section">
@@ -154,20 +164,6 @@
         <ion-icon name="log-out-outline"></ion-icon>
         <span class="label">{{ 'settings.signOut' | transloco }}</span>
       </button>
-    </div>
-
-    <div class="card">
-      <button type="button" class="row danger" [attr.aria-expanded]="open === 'delete'" (click)="toggle('delete')">
-        <ion-icon name="trash-outline"></ion-icon>
-        <span class="label">{{ 'settings.deleteAccount' | transloco }}</span>
-        <ion-icon class="chevron" [name]="open === 'delete' ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
-      </button>
-      <form class="form" *ngIf="open === 'delete'" (ngSubmit)="deleteAccount()">
-        <p class="warning" [innerHTML]="'settings.deleteWarning' | transloco"></p>
-        <input type="password" name="password" [(ngModel)]="password" [placeholder]="'settings.currentPassword' | transloco" autocomplete="current-password">
-        <p class="error" *ngIf="error">{{ error }}</p>
-        <button type="submit" class="save delete" [disabled]="busy">{{ 'settings.deleteAccount' | transloco }}</button>
-      </form>
     </div>
 
     <p class="version" *ngIf="version">{{ 'settings.version' | transloco:{ version: version } }}</p>

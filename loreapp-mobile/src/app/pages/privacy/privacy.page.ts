@@ -11,4 +11,8 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class PrivacyPage {}
+export class PrivacyPage {
+  // The strip under the tab bar takes the flat colour of this page.
+  ionViewWillEnter() { document.body.classList.add('flat-bg'); }
+  ionViewWillLeave() { document.body.classList.remove('flat-bg'); }
+}
