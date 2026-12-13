@@ -1,11 +1,11 @@
 .profile-content {
-  --background: #e8dccb;
+  --background: #f1e3d5;
   --padding-top: var(--ion-safe-area-top, env(safe-area-inset-top, 0px));
 }
 
 // The sky of the "Última llum" look, the same as the Timeline.
 .profile-content::part(background) {
-  background-image: linear-gradient(180deg, #a9c9d8 0%, #e8dccb 34%, #f6c3a0 68%, #e8977c 100%);
+  background-image: linear-gradient(180deg, #b9d4df 0%, #f1e3d5 34%, #f9d2b7 68%, #f2b496 100%);
 }
 
 // Round cream buttons floating at the top: back (left) and settings (right).
@@ -87,7 +87,7 @@
   padding: 18px;
   box-shadow: 0 8px 20px rgba(31, 58, 71, 0.25);
 
-  .nicknames-label { color: #f6c3a0; }
+  .nicknames-label { color: #f9d2b7; }
 }
 
 .vote-item {
@@ -132,7 +132,7 @@
   font-weight: 800;
 
   // "Yes" is the first one: the peach button.
-  &:first-child { border-color: transparent; background: linear-gradient(160deg, #f6c3a0 0%, #e8977c 100%); color: #1f3a47; font-weight: 900; }
+  &:first-child { border-color: transparent; background: linear-gradient(160deg, #f9d2b7 0%, #f2b496 100%); color: #1f3a47; font-weight: 900; }
 }
 
 .vote-error { margin: 8px 0 0; font-size: 13px; color: #c00; }
@@ -179,7 +179,7 @@
 }
 
 .save-btn {
-  --background: linear-gradient(160deg, #f6c3a0 0%, #e8977c 100%);
+  --background: linear-gradient(160deg, #f9d2b7 0%, #f2b496 100%);
   --color: #1f3a47;
   --border-radius: 18px;
   font-weight: 900;

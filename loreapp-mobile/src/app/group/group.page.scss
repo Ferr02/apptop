@@ -1,12 +1,12 @@
 .group-content {
-  --background: #e8dccb;
+  --background: #f1e3d5;
   // Room for the status bar; the switcher of groups floats over the top.
   --padding-top: var(--ion-safe-area-top, env(safe-area-inset-top, 0px));
 }
 
 // The sky of the "Última llum" look, the same as the Timeline.
 .group-content::part(background) {
-  background-image: linear-gradient(180deg, #a9c9d8 0%, #e8dccb 34%, #f6c3a0 68%, #e8977c 100%);
+  background-image: linear-gradient(180deg, #b9d4df 0%, #f1e3d5 34%, #f9d2b7 68%, #f2b496 100%);
 }
 
 // The name of the group in the header: only a label (the group is changed from Perfil).
@@ -144,7 +144,7 @@ ion-popover.group-more-popover {
   box-sizing: border-box;
   border-radius: 11px;
   border: 2px solid #fffdf8;
-  background: #e8977c;
+  background: #f2b496;
   color: #1f3a47;
   font-size: 11px;
   font-weight: 900;
@@ -160,7 +160,7 @@ ion-popover.group-more-popover {
   border-radius: 50%;
   border: 4px solid #fffdf8;
   box-sizing: border-box;
-  background: linear-gradient(160deg, #f6c3a0 0%, #e8977c 100%);
+  background: linear-gradient(160deg, #f9d2b7 0%, #f2b496 100%);
   color: #1f3a47;
   display: flex;
   align-items: center;
@@ -223,7 +223,7 @@ ion-popover.group-more-popover {
   font-weight: 800;
   box-shadow: 0 6px 14px rgba(31, 58, 71, 0.2);
 
-  ion-icon { font-size: 20px; color: #f6c3a0; }
+  ion-icon { font-size: 20px; color: #f9d2b7; }
   &:active { transform: scale(0.97); }
 }
 
@@ -271,7 +271,7 @@ ion-popover.group-more-popover {
   padding: 0 6px;
   box-sizing: border-box;
   border-radius: 11px;
-  background: #f6c3a0;
+  background: #f9d2b7;
   color: #1f3a47;
   font-size: 12px;
   font-weight: 900;
@@ -345,7 +345,7 @@ ion-popover.group-more-popover {
   color: #fff3e4;
   font-weight: 800;
 
-  &.chosen { background: linear-gradient(160deg, #f6c3a0 0%, #e8977c 100%); border-color: transparent; color: #1f3a47; font-weight: 900; }
+  &.chosen { background: linear-gradient(160deg, #f9d2b7 0%, #f2b496 100%); border-color: transparent; color: #1f3a47; font-weight: 900; }
 }
 
 // ---------- Adoptees ----------
@@ -415,7 +415,7 @@ ion-popover.group-more-popover {
   font-size: 13px;
   font-weight: 800;
 
-  ion-icon { font-size: 16px; color: #f6c3a0; }
+  ion-icon { font-size: 16px; color: #f9d2b7; }
   &:active { transform: scale(0.96); }
   &:disabled { opacity: 0.5; }
 }
@@ -525,7 +525,7 @@ ion-popover.group-more-popover {
   margin-left: 8px;
   padding: 2px 8px;
   border-radius: 9px;
-  background: #f6c3a0;
+  background: #f9d2b7;
   color: #1f3a47;
   font-size: 10px;
   font-weight: 900;
@@ -659,7 +659,7 @@ ion-popover.group-more-popover {
 
   ion-icon { font-size: 22px; }
   &:disabled { opacity: 0.4; }
-  &.accept { background: linear-gradient(160deg, #f6c3a0 0%, #e8977c 100%); color: #1f3a47; }
+  &.accept { background: linear-gradient(160deg, #f9d2b7 0%, #f2b496 100%); color: #1f3a47; }
   &.reject { background: rgba(31, 58, 71, 0.1); color: #1f3a47; }
 }
 
@@ -740,7 +740,7 @@ ion-popover.group-more-popover {
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    background: linear-gradient(160deg, #f6c3a0 0%, #e8977c 100%);
+    background: linear-gradient(160deg, #f9d2b7 0%, #f2b496 100%);
     color: #1f3a47;
   }
 

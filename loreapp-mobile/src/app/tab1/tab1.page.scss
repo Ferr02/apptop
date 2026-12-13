@@ -6,7 +6,7 @@
 // the cards seem to float.
 .timeline-content::part(background) {
   // The sky of the "Última llum" look: from the cool blue at the top to the salmon at the bottom.
-  background-image: linear-gradient(180deg, #a9c9d8 0%, #e8dccb 34%, #f6c3a0 68%, #e8977c 100%);
+  background-image: linear-gradient(180deg, #b9d4df 0%, #f1e3d5 34%, #f9d2b7 68%, #f2b496 100%);
 }
 
 // Pulling past the top (or the bottom) moves the timeline itself: no stretch or glow from the system.
@@ -225,7 +225,7 @@ $edge: 16px;        // margin between a card and the screen edge
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #f6c3a0;
+  background: #f9d2b7;
   box-shadow: 0 0 18px 6px rgba(255, 215, 170, 0.9);
   transform: translate(-50%, -50%);
   z-index: 3;

@@ -37,7 +37,7 @@ ion-tab-bar {
 // The Timeline, Group and Profile end in the salmon of their sky, and so does the strip under the bar.
 ion-tabs:has(ion-tab-button[tab='tab1'].tab-selected) ion-tab-bar,
 ion-tabs:has(ion-tab-button[tab='group'].tab-selected) ion-tab-bar,
-ion-tabs:has(ion-tab-button[tab='tab3'].tab-selected) ion-tab-bar { background: #e8977c; }
+ion-tabs:has(ion-tab-button[tab='tab3'].tab-selected) ion-tab-bar { background: #f2b496; }
 
 // Settings and its sections (and the privacy policy) have no tab bar.
 :host-context(body.flat-bg) ion-tab-bar { display: none !important; }
@@ -77,7 +77,7 @@ ion-tab-button {
 }
 
 // The tab you are in: the round peach button behind its icon, with a dark icon.
-ion-tab-button.tab-selected .tab-pill { background: linear-gradient(160deg, #f6c3a0 0%, #e8977c 100%); }
+ion-tab-button.tab-selected .tab-pill { background: linear-gradient(160deg, #f9d2b7 0%, #f2b496 100%); }
 ion-tab-button:active .tab-pill { transform: scale(0.9); }
 
 // The page next door slides in from outside while swiping between the main views.
