@@ -8,7 +8,7 @@
 
 ## What the user sees
 
-From the Group tab, *Wrapped 2026* (for now **only for the administrator of the group**) opens a full-screen page (no tab bar). The
+From the Group tab, *Wrapped 2026* opens a full-screen page (no tab bar). The
 header has the back arrow, a **mute button** (only if the year has songs) and a year switcher (‹ 2026 ›).
 
 Below it, a **slideshow of the year's best photos**: **one photo per slide**, up to 8, best first, at most 2 per event.

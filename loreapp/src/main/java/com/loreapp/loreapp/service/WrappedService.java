@@ -72,10 +72,7 @@ public class WrappedService {
         if (!groupMemberRepository.existsByGroupAndUser(group, viewer)) {
             throw new ApiException("group.notMember");
         }
-        // For now only the administrator of the group can see the wrapped.
-        boolean admin = groupMemberRepository.findByGroupAndUser(group, viewer)
-            .map(m -> "ADMIN".equals(m.getRole())).orElse(false);
-        if (!admin) throw new ApiException("wrapped.adminOnly");
+        // Every member of the group can see the wrapped, any day of the year (the year so far).
         int year = requestedYear == null ? LocalDate.now().getYear() : requestedYear;
         if (year < 2000 || year > 2100) throw new ApiException("wrapped.badYear");
 
